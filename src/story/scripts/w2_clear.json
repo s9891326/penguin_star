@@ -19,20 +19,20 @@
       "type": "say",
       "speaker": "blue",
       "expression": "surprised",
-      "text": "沙地上有個銀色的小東西……這是小黑的銀徽章！"
+      "text": "沙地上有個銀色的小東西……這是黑企鵝的銀徽章！"
     },
     {
       "type": "say",
       "speaker": "blue",
       "expression": "worried",
-      "text": "徽章背面刻了字：「往森林」。是小黑偷偷刻的！"
+      "text": "徽章背面刻了字：「往森林」。是黑企鵝偷偷刻的！"
     },
     { "type": "playAnim", "character": "blue", "anim": "idea" },
     {
       "type": "say",
       "speaker": "blue",
       "expression": "idea",
-      "text": "小黑好厲害，被抓走了還能留記號。我們追上去！"
+      "text": "黑企鵝好厲害，被抓走了還能留記號。我們追上去！"
     }
   ]
 }

@@ -14,7 +14,7 @@ import {
 describe('progressLogic：通關紀錄', () => {
   const t0 = 1000
 
-  it('新存檔：沒有通關、只解鎖小藍', () => {
+  it('新存檔：沒有通關、只解鎖藍企鵝', () => {
     const slot = newSlot(t0)
     expect(isCleared(slot, 'w1-1')).toBe(false)
     expect(slot.unlockedCharacters).toEqual(['blue'])

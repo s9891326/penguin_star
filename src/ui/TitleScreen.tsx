@@ -6,7 +6,7 @@ import { useProgressStore } from '../store/progressStore'
 import { PenguinCanvas } from './PenguinCanvas'
 import { SettingsPanel } from './SettingsPanel'
 
-/** 標題畫面：小藍 idle、開始 / 繼續 / 設定。 */
+/** 標題畫面：藍企鵝 idle、開始 / 繼續 / 設定。 */
 export function TitleScreen() {
   const [view, setView] = useState<'main' | 'settings'>('main')
   const latest = useProgressStore((s) => latestSlotIndex(s.slots))

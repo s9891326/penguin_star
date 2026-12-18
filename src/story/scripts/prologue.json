@@ -14,7 +14,7 @@
       "type": "say",
       "speaker": "blue",
       "expression": "happy",
-      "text": "小黑你看！極光好漂亮，今年的比去年還要亮！"
+      "text": "黑企鵝你看！極光好漂亮，今年的比去年還要亮！"
     },
     {
       "type": "say",
@@ -68,20 +68,20 @@
     },
     { "type": "playAnim", "character": "black", "anim": "jump" },
     { "type": "say", "speaker": "black", "expression": "serious", "text": "站住！把星核還來！" },
-    { "type": "say", "speaker": "narrator", "text": "小黑縱身一躍追了上去——卻被黑霧一把捲走。" },
+    { "type": "say", "speaker": "narrator", "text": "黑企鵝縱身一躍追了上去——卻被黑霧一把捲走。" },
     { "type": "hide", "character": "black" },
     { "type": "playAnim", "character": "blue", "anim": "hurt" },
-    { "type": "say", "speaker": "blue", "expression": "surprised", "text": "小黑——！！" },
+    { "type": "say", "speaker": "blue", "expression": "surprised", "text": "黑企鵝——！！" },
     { "type": "wait", "ms": 800 },
     {
       "type": "say",
       "speaker": "narrator",
-      "text": "海盜船帶著星核和小黑，消失在夜空。極光祭，只剩下一片安靜的黑暗。"
+      "text": "海盜船帶著星核和黑企鵝，消失在夜空。極光祭，只剩下一片安靜的黑暗。"
     },
     { "type": "bgm", "name": "departure" },
     { "type": "image", "src": "prologue_depart" },
     { "type": "playAnim", "character": "blue", "anim": "idle" },
-    { "type": "say", "speaker": "blue", "expression": "worried", "text": "……小黑，你等我。" },
+    { "type": "say", "speaker": "blue", "expression": "worried", "text": "……黑企鵝，你等我。" },
     { "type": "playAnim", "character": "blue", "anim": "idea" },
     {
       "type": "say",
@@ -93,7 +93,7 @@
     {
       "type": "say",
       "speaker": "narrator",
-      "text": "小藍戴好帽子、別上警徽。冒險，從雪松小鎮出發！"
+      "text": "藍企鵝戴好帽子、別上警徽。冒險，從雪松小鎮出發！"
     }
   ]
 }

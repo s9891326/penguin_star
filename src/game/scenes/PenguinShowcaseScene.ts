@@ -7,7 +7,7 @@ import { loadPenguinTextures } from '../art/textureFactory'
 export interface PenguinLook {
   action: ActionName
   facing: 'left' | 'right'
-  /** 調色盤（預設小藍） */
+  /** 調色盤（預設藍企鵝） */
   palette?: PaletteId
 }
 

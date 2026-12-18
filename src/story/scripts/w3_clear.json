@@ -19,19 +19,19 @@
       "type": "say",
       "speaker": "blue",
       "expression": "surprised",
-      "text": "紙條上的字很小很整齊……是小黑寫的！"
+      "text": "紙條上的字很小很整齊……是黑企鵝寫的！"
     },
     {
       "type": "say",
       "speaker": "narrator",
-      "text": "「小藍：我沒事。海盜船往海底的冰宮去了。別逞強，記得帶上能力帽。——黑」"
+      "text": "「藍企鵝：我沒事。海盜船往海底的冰宮去了。別逞強，記得帶上能力帽。——黑」"
     },
     { "type": "playAnim", "character": "blue", "anim": "cheer" },
     {
       "type": "say",
       "speaker": "blue",
       "expression": "happy",
-      "text": "嘿嘿，連叮嚀都這麼像小黑。好，下一站——珊瑚冰宮！"
+      "text": "嘿嘿，連叮嚀都這麼像黑企鵝。好，下一站——珊瑚冰宮！"
     }
   ]
 }

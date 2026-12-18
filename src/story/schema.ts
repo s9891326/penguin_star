@@ -18,8 +18,8 @@ export const EXPRESSIONS: Record<Exclude<SpeakerId, 'narrator'>, readonly string
 }
 
 export const SPEAKER_NAMES: Record<SpeakerId, string> = {
-  blue: '小藍',
-  black: '小黑',
+  blue: '藍企鵝',
+  black: '黑企鵝',
   baron: '海象男爵',
   narrator: '',
 }

@@ -199,7 +199,7 @@ def save(im: Image.Image, dest: Path) -> None:
 
 
 def blue_to_black(im: Image.Image) -> Image.Image:
-    """小藍身體 → 小黑身體：只換藍色羽毛，保留描邊、白肚子與肚子的淡藍陰影。"""
+    """藍企鵝身體 → 黑企鵝身體：只換藍色羽毛，保留描邊、白肚子與肚子的淡藍陰影。"""
     px = np.asarray(im, dtype=np.float32)
     rgb = px[..., :3]
     t = np.clip((rgb[..., 2] - rgb[..., 0] - 40) / 110, 0, 1)[..., None]
@@ -209,7 +209,7 @@ def blue_to_black(im: Image.Image) -> Image.Image:
 
 
 def match_body_blue(im: Image.Image) -> Image.Image:
-    """小藍翅膀：藍色壓深到和身體同色，描邊不動。"""
+    """藍企鵝翅膀：藍色壓深到和身體同色，描邊不動。"""
     px = np.array(im, dtype=np.float32)
     t = np.clip((px[..., 2] - px[..., 0] - 40) / 110, 0, 1)[..., None]
     px[..., :3] = np.clip(px[..., :3] - t * np.array([37, 25, 17]), 0, 255)

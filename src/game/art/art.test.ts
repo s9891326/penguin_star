@@ -68,7 +68,7 @@ describe('取樣', () => {
 })
 
 describe('部件 SVG', () => {
-  it('依調色盤上色，小黑才有領巾', () => {
+  it('依調色盤上色，黑企鵝才有領巾', () => {
     expect(getPartArt(PALETTES.blue, 'body')!.svg).toContain('#3F7FD6')
     expect(getPartArt(PALETTES.black, 'body')!.svg).toContain('#2B2D3A')
     expect(getPartArt(PALETTES.blue, 'scarf')).toBeNull()

@@ -35,7 +35,7 @@ const ACTION_LABELS: Record<ActionName, string> = {
   guard: '撐傘',
 }
 
-const PALETTE_LABELS = { blue: '小藍', black: '小黑' }
+const PALETTE_LABELS = { blue: '藍企鵝', black: '黑企鵝' }
 
 const set = useCharacterPreview.setState
 

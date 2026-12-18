@@ -26,7 +26,7 @@
       "type": "say",
       "speaker": "blue",
       "expression": "worried",
-      "text": "這是小黑的紅領巾！他一定經過這裡。"
+      "text": "這是黑企鵝的紅領巾！他一定經過這裡。"
     },
     { "type": "camera", "ms": 700 },
     { "type": "playAnim", "character": "blue", "anim": "idea" },
@@ -34,7 +34,7 @@
       "type": "say",
       "speaker": "blue",
       "expression": "idea",
-      "text": "太好了，小黑還平安，而且留下了線索！我們繼續往前找！"
+      "text": "太好了，黑企鵝還平安，而且留下了線索！我們繼續往前找！"
     }
   ]
 }

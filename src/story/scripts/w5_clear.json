@@ -21,7 +21,7 @@
       "type": "say",
       "speaker": "blue",
       "expression": "worried",
-      "text": "那一定就是暴風要塞。小黑和星核，都在那裡。"
+      "text": "那一定就是暴風要塞。黑企鵝和星核，都在那裡。"
     },
     { "type": "playAnim", "character": "blue", "anim": "idea" },
     {

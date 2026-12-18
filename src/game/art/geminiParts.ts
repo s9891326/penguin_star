@@ -8,7 +8,7 @@ import type { PartKind } from './penguinParts'
 
 export const PENGUIN_ART_DIR = 'art/penguin'
 
-/** 小藍、小黑共用的部件（眼、喙、腮紅、腳、能力帽）檔名前綴是 shared。 */
+/** 藍企鵝、黑企鵝共用的部件（眼、喙、腮紅、腳、能力帽）檔名前綴是 shared。 */
 export function geminiPartFile(
   palette: string,
   part: PartKind,
@@ -72,7 +72,7 @@ export const PART_LAYOUT: Record<string, PartLayout> = {
   shared_hat_thunder: { w: 54, px: 0.5, py: 0.85 },
   shared_hat_sharpshooter: { w: 54, px: 0.5, py: 0.8 },
   shared_hat_whirlwind: { w: 54, px: 0.5, py: 0.85 },
-  shared_hat_hardhat: { w: 42, px: 0.5, py: 0.82 },
+  shared_hat_hardhat: { w: 54, px: 0.5, py: 0.81 },
   shared_hat_bomb: { w: 54, px: 0.5, py: 0.85 },
   shared_hat_umbrella: { w: 54, px: 0.5, py: 0.86 },
 }

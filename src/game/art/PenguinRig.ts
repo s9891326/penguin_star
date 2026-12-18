@@ -178,7 +178,7 @@ export class PenguinRig extends Phaser.GameObjects.Container {
     const key = texKey(this.paletteId, part, variant)
     if (!this.scene.textures.exists(key)) {
       if (part === 'scarf') {
-        img.setVisible(false) // 只有小黑有領巾
+        img.setVisible(false) // 只有黑企鵝有領巾
         return
       }
       throw new Error(`企鵝貼圖尚未載入：${key}（請先 await loadPenguinTextures）`)

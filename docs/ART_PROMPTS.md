@@ -137,15 +137,15 @@ facing the lower right, centered. Character: <角色描述>. Expression: <表情
 Solid magenta (#FF00FF) background, no shadow, no gradient, no text, no frame.
 ```
 
-  - 小藍：`a chubby round blue penguin sheriff (body #3F7FD6, white belly oval, big black eyes with one large and one small white highlight, pink cheek blush, small orange beak), wearing a brown cowboy hat (#A86B3C) with a darker hat band and a golden five-pointed sheriff star badge on the left chest`
-  - 小黑：`the same chubby round penguin design but with a near-black body (#2B2D3A, darker shade #1C1D27), white belly oval, a dark-grey cowboy hat, a red neckerchief and a silver five-pointed sheriff star badge; calm, quiet personality`
+  - 藍企鵝：`a chubby round blue penguin sheriff (body #3F7FD6, white belly oval, big black eyes with one large and one small white highlight, pink cheek blush, small orange beak), wearing a brown cowboy hat (#A86B3C) with a darker hat band and a golden five-pointed sheriff star badge on the left chest`
+  - 黑企鵝：`the same chubby round penguin design but with a near-black body (#2B2D3A, darker shade #1C1D27), white belly oval, a dark-grey cowboy hat, a red neckerchief and a silver five-pointed sheriff star badge; calm, quiet personality`
   - 海象男爵：`a big chubby walrus pirate captain, warm grey-brown skin, two thick cream-white tusks, small round eyes, bushy whisker dots, wearing a dark-navy captain's tricorn hat and a navy coat with gold buttons, a wisp of dark purple fog curling around him; villain but cute, never scary`
-- **角色一致性**：小藍與小黑務必「同一個設計換配色」；每個角色第一張生成後，之後的表情用「以前一張為參考圖，保持角色設定完全一致，只改表情」。
+- **角色一致性**：藍企鵝與黑企鵝務必「同一個設計換配色」；每個角色第一張生成後，之後的表情用「以前一張為參考圖，保持角色設定完全一致，只改表情」。
 - **檢查重點**：同一角色五官位置、比例、帽子形狀一致；表情一眼看得出差異；沒有多餘文字或邊框。
 
 ## 6. 劇情過場插圖（P7）
 
-- **用途**：過場背景（`ui/CutscenePlayer.tsx` 依劇本的 `image` 指令載入，缺圖時露出預設夜空）。企鵝是程式疊上去的，**插圖裡不要畫小藍與小黑**。
+- **用途**：過場背景（`ui/CutscenePlayer.tsx` 依劇本的 `image` 指令載入，缺圖時露出預設夜空）。企鵝是程式疊上去的，**插圖裡不要畫藍企鵝與黑企鵝**。
 - **路徑**：`public/art/story/<名稱>.png`，共 9 張。
 - **最終尺寸**：**640×360**（16:9，不透明）。請生成 1280×720 或更大的 16:9 圖再用最近鄰／BOX 縮小。
 - **構圖要求**：畫面下方約 40% 是對話框與企鵝站的位置，**重要主體放在上半部**；下方留平靜的雪地或地面。
@@ -163,11 +163,11 @@ because a dialog box will cover it. Important details sit in the upper half.
 | `prologue_festival.png` | 極光祭之夜：深藍夜空中有綠色與粉紫色的極光帶，雪鎮屋頂掛著小燈串，遠處有小攤位與雪人，溫暖熱鬧 | 序章第一段 |
 | `prologue_fog.png` | 同一個夜空，極光正在熄滅，一團黑紫色霧氣從天頂壓下來，遠處出現一艘冰霧海盜船的剪影（木船、破舊風帆、船首像是海象） | 劇本會把鏡頭推向畫面上方，船放上方正中 |
 | `prologue_capture.png` | 全黑的夜空，海盜船停在半空，船下垂著黑霧觸手，船上亮著一顆被黑霧纏繞的發光星核（圓形水晶球），雪鎮在下方暗成一片 | 海象男爵台詞用 |
-| `prologue_depart.png` | 清晨的雪松小鎮入口：木牌、積雪的松樹、小路向右延伸到遠方的雪山，天空剛透出一點微光 | 序章結尾，小藍出發 |
-| `clue_w1.png` | 雪地裡躺著一小塊撕下來的紅色布條（領巾碎片），旁邊散落幾顆雪球，背景是雪松林；布條放在畫面中間偏右、約離上緣 45% 處 | 小黑的紅領巾 |
-| `clue_w2.png` | 仙人掌峽谷的黃昏沙地，一枚銀色五角警長星徽章半埋在沙裡，閃著反光，背景是橘紅色岩壁與仙人掌；徽章放在中間偏右 | 小黑的銀徽章 |
-| `clue_w3.png` | 極光森林的夜晚，發光的藤蔓與樹木，樹下一張摺起來的紙條，旁邊落著一根貓頭鷹羽毛；紙條放在中間偏右 | 小黑的紙條 |
-| `clue_w4.png` | 珊瑚冰宮的水面，一頂深灰色牛仔帽漂在發光的水面上，水下是粉色與藍色的珊瑚；帽子放在中間偏右 | 小黑的帽子 |
+| `prologue_depart.png` | 清晨的雪松小鎮入口：木牌、積雪的松樹、小路向右延伸到遠方的雪山，天空剛透出一點微光 | 序章結尾，藍企鵝出發 |
+| `clue_w1.png` | 雪地裡躺著一小塊撕下來的紅色布條（領巾碎片），旁邊散落幾顆雪球，背景是雪松林；布條放在畫面中間偏右、約離上緣 45% 處 | 黑企鵝的紅領巾 |
+| `clue_w2.png` | 仙人掌峽谷的黃昏沙地，一枚銀色五角警長星徽章半埋在沙裡，閃著反光，背景是橘紅色岩壁與仙人掌；徽章放在中間偏右 | 黑企鵝的銀徽章 |
+| `clue_w3.png` | 極光森林的夜晚，發光的藤蔓與樹木，樹下一張摺起來的紙條，旁邊落著一根貓頭鷹羽毛；紙條放在中間偏右 | 黑企鵝的紙條 |
+| `clue_w4.png` | 珊瑚冰宮的水面，一頂深灰色牛仔帽漂在發光的水面上，水下是粉色與藍色的珊瑚；帽子放在中間偏右 | 黑企鵝的帽子 |
 | `clue_w5.png` | 雲端鐘塔的窗邊，窗外是雲海與遠處被暴風雲包圍的黑色要塞剪影，窗台上放著一枚發光的極光碎片（五角星形的碎片，綠藍色光）| 暴風要塞預告 |
 
 - **檢查重點**：九張風格與前面的圖塊／背景一致；沒有畫到企鵝；上半部重點明確、下方不雜；`clue_*` 的線索物件大到縮成 640×360 還看得清楚。
@@ -178,8 +178,8 @@ because a dialog box will cover it. Important details sit in the upper half.
 
 - **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）依 `geminiParts.ts` 的 `PART_LAYOUT`（每張圖的寬度與軸心）擺放，**不做自動對齊**；換圖時要一起重新量版位，並用 `?dev=character` 檢查。缺哪張就用程式版補哪張，可以分批放。
 - **原圖放哪**：`art_src/penguin/<檔名>.png`（洋紅底、1024 以上的正方形大圖即可，不用縮）。放好後跟我說一聲，或自己跑 `python scripts/process_art.py`（去背、裁邊、拆表格、輸出到 `public/art/penguin/`，並列出還缺哪些）。
-- **目前採用的圖**：身體、翅膀、腳、警徽、領巾、眼睛、牛仔帽、火焰帽、冰晶帽都從 `art_src/penguin/` 的合輯圖裁出，來源與裁切框在 `scripts/process_art.py` 的 `PENGUIN_CROPS`、`EYES`（身體例外：用單張 `blue_body.png`，小黑身體由它換色）。下面的單張檔名只剩身體、喙、腮紅與 6 頂能力帽還在用；其他部件要換圖，請改裁切表。
-- **共用參考圖**：每次生成都**附上 `art_src/portraits_1024/blue_normal.png`**（小黑用 `black_normal.png`）當角色與畫風參考，提示詞加一句 `Match the character design, colors and rendering style of the attached reference image exactly.`**身體例外**：不要附頭像，見 7.2.1。
+- **目前採用的圖**：身體、翅膀、腳、警徽、領巾、眼睛、牛仔帽、火焰帽、冰晶帽都從 `art_src/penguin/` 的合輯圖裁出，來源與裁切框在 `scripts/process_art.py` 的 `PENGUIN_CROPS`、`EYES`（身體例外：用單張 `blue_body.png`，黑企鵝身體由它換色）。下面的單張檔名只剩身體、喙、腮紅與 6 頂能力帽還在用；其他部件要換圖，請改裁切表。
+- **共用參考圖**：每次生成都**附上 `art_src/portraits_1024/blue_normal.png`**（黑企鵝用 `black_normal.png`）當角色與畫風參考，提示詞加一句 `Match the character design, colors and rendering style of the attached reference image exactly.`**身體例外**：不要附頭像，見 7.2.1。
 - **每張都要**：完整貼上上面的〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`（身體例外，見 7.2.1）
 - **關鍵**：這是「拆開的零件」，**不要**畫成完整的企鵝。每張只有該部件，其他部位（臉、翅膀、腳、帽子…）都不能出現。
 
@@ -187,12 +187,12 @@ because a dialog box will cover it. Important details sit in the upper half.
 
 | 原圖檔名（`art_src/penguin/`） | 內容 | 形狀比例（寬:高） | 張數 |
 |---|---|---|---|
-| `blue_body.png` | 小藍的頭＋身體（**含白色臉與肚子**，沒有五官、翅膀、腳），微側面 | 約 2 : 3 | 1 |
-| `blue_wing.png` | 小藍單邊翅膀 | 16 : 28 | 1 |
+| `blue_body.png` | 藍企鵝的頭＋身體（**含白色臉與肚子**，沒有五官、翅膀、腳），微側面 | 約 2 : 3 | 1 |
+| `blue_wing.png` | 藍企鵝單邊翅膀 | 16 : 28 | 1 |
 | `blue_badge.png` | 金色警長星 | 1 : 1 | 1 |
 | `blue_hat_cowboy.png` | 棕色牛仔帽 | 58 : 34 | 1 |
-| `black_body.png` / `black_wing.png` / `black_badge.png` / `black_hat_cowboy.png` | 小黑版（同形換色） | 同上 | 4 |
-| `black_scarf.png` | 小黑紅領巾 | 34 : 23 | 1 |
+| `black_body.png` / `black_wing.png` / `black_badge.png` / `black_hat_cowboy.png` | 黑企鵝版（同形換色） | 同上 | 4 |
+| `black_scarf.png` | 黑企鵝紅領巾 | 34 : 23 | 1 |
 | `shared_foot.png` | 橘色單腳（右腳程式會左右翻轉） | 18 : 10 | 1 |
 | `shared_blush.png` | 左右兩片腮紅 | 44 : 10 | 1 |
 | `shared_hat_fire.png` | 火焰帽（兩隻企鵝共用） | 58 : 46 | 1 |
@@ -217,17 +217,17 @@ centered, filling about 80% of the image, front view, perfectly upright.
 | `blue_body`／`black_body` | **不要用上面的骨架**，改用下方 7.2.1 的獨立提示詞 |
 | `blue_wing` | `one single penguin flipper hanging straight down, a rounded paddle shape, narrower at the top (the shoulder) and widest near the lower third, rounded tip at the bottom, 1:2 tall (16:28). Blue (#3F7FD6, shadow #2E62B0). No arm, no body` |
 | `blue_badge` | `a golden five-pointed sheriff star badge, slightly rounded points, small round dimple in the center, warm gold (#E9B44C, shade #B8862B) with a tiny white highlight, 1:1` |
-| `blue_hat_cowboy` | `a brown cowboy hat seen from the front: brim curved up at both sides and drooping slightly in the middle, a crown with a soft pinch in the top, a darker hat band. Hat brown #A86B3C, shade #8A5530, band #6B4226. Wider than tall (58:34). No snow, no head under it` |
+| `blue_hat_cowboy` | **不要用上面的骨架**，改用下方 7.2.2 的獨立提示詞（以雷電帽為底圖換色） |
 | `black_*`（身體除外） | 同上，但先附上已生成好的 `blue_*` 那張當第二張參考圖，加一句 `Same shape, same pose, same proportions; only recolor it.`，配色見下方。**`black_hat_cowboy` 特別注意**：必須是深灰色帽子（`#555868`、暗部 `#40424F`、帽帶 `#23242E`），**不可以是棕色**；請再加一句 `The hat must be dark grey, NOT brown. Keep the exact same hat shape as the attached brown hat.`（曾經生成成和藍色版一模一樣的棕色，要重生成） |
 | `shared_foot` | `one single orange penguin foot seen from above and slightly front: three rounded chubby toes joined by a small web, orange #F5A524, wider than tall (18:10)` |
 | `shared_blush` | `two soft pink cheek blush ovals (#F6A9B5) side by side in the same image, far apart: the empty gap between them is about twice the width of one oval. No outline, very wide and short (44:10)` |
 | `shared_hat_fire` | `a red-orange cowboy hat (#E8552F, shade #C13F1E, golden-yellow band #FFD25A), same shape and size as a normal cowboy hat, with a cartoon flame (#FFB02E outer, #FFE45C inner) licking up from the top of the crown. Slightly taller than wide (58:46)` |
 | `shared_hat_ice` | `a pale-blue cowboy hat (#8CCDEE, shade #5FA9D6, white-blue band #E8F8FF), same shape and size as a normal cowboy hat, WITH A WIDE CURVED BRIM (brim curved up at both sides, NOT a fur hat, NOT ear flaps, NOT a crown or tiara), with three tall pointed ice crystals (#D8F4FF with white highlights) sticking up from the top of the crown only. Slightly taller than wide (58:46)`。重生成時附上 `shared_hat_fire.png` 當第二張參考圖，加一句 `Same hat shape and brim as the attached fire hat; only change the colors and the decoration on top.` |
 
-**小黑配色**（`black_*`）：身體與翅膀 `#2B2D3A`（暗部 `#1C1D27`），白色臉罩不變；警徽改銀色 `#C9CED6`（暗部 `#8E95A3`）；牛仔帽深灰 `#555868`（暗部 `#40424F`、帽帶 `#23242E`）。
+**黑企鵝配色**（`black_*`）：身體與翅膀 `#2B2D3A`（暗部 `#1C1D27`），白色臉罩不變；警徽改銀色 `#C9CED6`（暗部 `#8E95A3`）；牛仔帽深灰 `#555868`（暗部 `#40424F`、帽帶 `#23242E`）。
 **`black_scarf`** 描述：`a red neckerchief seen from the front: a curved band across the top, with a triangular piece hanging down in the middle like a bandana, red #D9383A, shadow #A92427, wider than tall (34:23)`。
 
-#### 7.2.1 身體專用提示詞（小藍、小黑）
+#### 7.2.1 身體專用提示詞（藍企鵝、黑企鵝）
 
 **目標造型**：`art_src/penguin/ref_blue_full.png`（圓頭＋胖身體、脖子微微內縮、微側面朝右、臉中間有藍色鼻樑）。
 
@@ -237,7 +237,7 @@ centered, filling about 80% of the image, front view, perfectly upright.
 2. 下面整段直接貼上，**不要加共用風格前綴**。做法是「編輯這張圖、把零件拿掉」，不是重新畫一隻。
 3. 畫布選直式 2:3。結果不對就開新對話重來。
 
-**小藍 `blue_body.png`**：
+**藍企鵝 `blue_body.png`**：
 
 ```
 Edit the attached image. Keep this exact penguin, but remove the removable parts so that only its
@@ -271,7 +271,7 @@ FRAMING
   no feet, no hat and no accessories.
 ```
 
-**小黑 `black_body.png`**：先完成小藍，再開新對話，只附**完成的小藍身體圖**，貼上：
+**黑企鵝 `black_body.png`**：先完成藍企鵝，再開新對話，只附**完成的藍企鵝身體圖**，貼上：
 
 ```
 Edit the attached image. Change ONLY the blue areas to near-black; this is a pure recolor.
@@ -286,7 +286,28 @@ Edit the attached image. Change ONLY the blue areas to near-black; this is a pur
 
 **檢查重點**：頭頂是完整圓形；頭和身體分得出來；藍色鼻樑還在、但沒有喙的殘影；沒有翅膀、腳、五官；底部完整、四邊都有洋紅空白。
 
-> 腳本直接讀 `art_src/penguin/blue_body.png`，`black_body` 由它自動換色，**小黑不必另外生成**。換新的身體圖後跑 `python scripts/process_art.py body`；若尺寸或構圖不同，要同步改 `PENGUIN_CROPS` 的裁切框、`PART_LAYOUT` 與 `PenguinRig.ts` 的 `REST`（五官、翅膀、帽子、腳的位置）。
+> 腳本直接讀 `art_src/penguin/blue_body.png`，`black_body` 由它自動換色，**黑企鵝不必另外生成**。換新的身體圖後跑 `python scripts/process_art.py body`；若尺寸或構圖不同，要同步改 `PENGUIN_CROPS` 的裁切框、`PART_LAYOUT` 與 `PenguinRig.ts` 的 `REST`（五官、翅膀、帽子、腳的位置）。
+
+#### 7.2.2 棕色牛仔帽專用提示詞（`blue_hat_cowboy`）
+
+**目標**：和能力帽（雷電、旋風、雨傘、炸彈…）是同一頂帽子，只差顏色和沒有頂飾。舊圖的問題：右側帽沿下面多一片垂下來的尖角、帽沿底部中間挖得太高、描邊比其他帽子細。
+
+**參考圖**：只附 `art_src/penguin/shared_hat_thunder.png`，**不要附舊的 `blue_hat_cowboy.png`**（會把錯的帽型帶回來）。用「編輯這張圖」的方式生成。
+
+```
+<共用風格前綴>
+Edit the attached yellow cowboy hat image. Make only two changes:
+1. Remove the lightning bolt completely. Where it stood, complete the top of the crown with the same soft pinched outline, so it is a plain cowboy hat with nothing on top.
+2. Recolor the hat: hat brown #A86B3C, shade #8A5530, hat band #6B4226.
+Keep everything else identical to the attached image: same crown, same band position, same brim, same viewing angle, same thick dark outline, same highlights and shading style.
+BRIM (must match the attached hat): one continuous S-shaped brim. On the LEFT it sweeps down and ends in a single drooping tip. On the RIGHT it curls upward into one clean rounded edge, with NOTHING hanging below it: no second tip, no flap, no folded corner on the right side. The lower edge of the brim is a smooth shallow curve, not a deep arch cut out for a head.
+The hat is wider than tall (about 58:27). Both ends of the brim are fully visible, no part cut off.
+No head, no snow, no decoration, no badge, no text.
+Solid magenta (#FF00FF) background, no shadow, no gradient. Only this one hat, centered, filling about 80% of the image width.
+```
+
+- **檢查重點**：和 `shared_hat_thunder.png` 疊在一起，帽冠與帽沿輪廓要幾乎重合；右下角沒有多出來的尖角。
+- 放好後跑 `python scripts/process_art.py blue_hat_cowboy`，再重新量 `PART_LAYOUT.blue_hat_cowboy.py`（預估約 0.76，現為 0.75）。
 
 ### 7.3 表格（一次生成多列，腳本自動拆開）
 
@@ -327,7 +348,7 @@ Solid magenta (#FF00FF) background, no shadow, no gradient, no text.
 - 所有部件和 `portraits/blue_normal.png` 同一種畫風（描邊粗細、陰影方式、配色）。
 - `body` 的臉罩**完全空白**；翅膀是單邊、垂直向下；帽子沒有頭、沒有積雪；腳是單隻。
 - 眼睛表格每列大小一致、5 種表情一眼看得出差別；喙兩列同比例。
-- 放好後開 `?dev=character` 看：切換 18 個動作、小藍／小黑、帽子下拉（cowboy／fire／ice）。哪個部件位置怪，告訴我，我在程式裡微調（不用重生成）。
+- 放好後開 `?dev=character` 看：切換 18 個動作、藍企鵝／黑企鵝、帽子下拉（cowboy／fire／ice）。哪個部件位置怪，告訴我，我在程式裡微調（不用重生成）。
 
 ---
 
@@ -392,8 +413,8 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
   ```
   HAT GEOMETRY (must follow exactly, same as the attached cowboy hat): the hat base is the attached brown cowboy hat redrawn in the new colors, NOT a new shape. The wide brim is the widest part and touches the LEFT and RIGHT edges of the image; the brim is horizontal and symmetric, its lowest edge is a smooth shallow curve sitting at about 86% of the image height, with the bottom 14% left empty. The crown is wide and short, about 60% of the brim width, standing on the brim, with its base at least as wide as a penguin head. The decoration stands on the crown top and uses only the top 35% of the image height and at most 45% of the width, centered; it never widens the hat and never hangs over the brim. Perfectly front view and level, no tilt, no perspective. The brim must be fully visible with no part cut off.
   ```
-- **參考圖改為**：`art_src/penguin/blue_hat_cowboy.png`（帽型）＋ `shared_hat_thunder.png`（比例），不再附火焰帽或冰晶帽（它們的帽沿比例不一致）。加一句 `Reuse the exact brim and crown of the attached brown cowboy hat; only recolor it and add the decoration.`
-- **工地帽例外**：安全帽的帽沿是平的圓環而不是上翹的牛仔帽沿，但**寬度必須和牛仔帽沿相同、左右貼齊圖邊**（整頂帽子的視覺大小要和其他帽子一樣），圓頂約帽沿的 65% 寬、高度和牛仔帽冠相當。把上面的 brim 規格改成 `a flat round brim ring as wide as the cowboy brim, touching both image edges`。
+- **參考圖改為**：`art_src/penguin/blue_hat_cowboy.png`（帽型；要先依 §7.2.2 重生成，舊圖帽型不對，還沒換之前只附雷電帽）＋ `shared_hat_thunder.png`（比例），不再附火焰帽或冰晶帽（它們的帽沿比例不一致）。加一句 `Reuse the exact brim and crown of the attached brown cowboy hat; only recolor it and add the decoration.`
+- **工地帽不再例外**：和其他能力帽用同一個牛仔帽型（以雷電帽為底圖），直接編輯雷電帽原圖，**不必貼上面的幾何規格**（那段指的是棕帽），不要再畫圓頂安全帽或平的圓環帽沿。「工地」感靠橘色塑膠質感、白色帽帶和頂上的鐵鎚表現。
 - **重新生成優先順序**：先重做和雷電帽比例差最多的 `ice`（太扁）、`sharpshooter`（羽毛撐高、帽沿偏窄）、`fire`、`hardhat`、`whirlwind`、`umbrella`、`bomb`。
 
 | 檔名（`art_src/penguin/`） | 能力 | `<描述>`（接在共用前綴後面） |
@@ -401,12 +422,12 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | `shared_hat_thunder.png` | 雷電帽 | `a yellow cowboy hat (#F5C842, shade #D9A621, dark slate band #3A3D4D), same shape and size as a normal cowboy hat, with a bold bright-yellow lightning bolt (#FFF06A with white highlight) standing up from the top of the crown` |
 | `shared_hat_sharpshooter.png` | 神槍手帽 | `a sandy-tan cowboy hat (#C9A16A, shade #A98050, dark brown band #6B4226), same shape and size as a normal cowboy hat, with a single red feather (#E2574C) tucked into the band and curving up past the crown, plus a tiny round bullseye badge on the band` |
 | `shared_hat_whirlwind.png` | 旋風帽 | `a mint-teal cowboy hat (#7FD6C2, shade #55B5A0, white-mint band #E8FFF8), same shape and size as a normal cowboy hat, with a small white propeller (like a bamboo-copter) spinning on a short stick on top of the crown, two wing-blades visible` |
-| `shared_hat_hardhat.png` | 工地帽 | `a yellow-orange construction hard hat (#F2B632, shade #D18E1A, white band #F7F7F7) with a raised ridge down the middle of the dome and a small silver rivet on the front. SIZE MATCHES THE COWBOY HAT: it has a flat, round, horizontal brim ring that is exactly as wide as the brim of the attached brown cowboy hat and touches the LEFT and RIGHT edges of the image (the brim is clearly wider than the dome, sticking out about 20% on each side); the dome stands on the brim, about 65% of the brim width, as tall as the crown of the cowboy hat. Do not draw a small hat: the whole hat must fill the full image width`。**曾經生成成帽沿只和圓頂差不多寬、整頂比牛仔帽小一圈（遊戲內明顯偏小），要重生成；程式端 `PART_LAYOUT.shared_hat_hardhat.w` 現為 42，新圖符合上述規格後改回 54** |
+| `shared_hat_hardhat.png` | 工地帽 | `Edit the attached yellow cowboy hat image. Keep the hat itself identical: same crown, same band position, same S-shaped brim, same viewing angle, same thick dark outline. Make only these changes: 1. Recolor the hat to safety orange (#F08A2E, shade #C4651A) with a plain white band (#F7F7F7) and a small round silver rivet in the middle of the band, with slightly glossy highlights like a plastic construction helmet. 2. Replace the lightning bolt with a small chunky cartoon hammer standing upright on top of the crown, centered: a short wooden handle (#B9783F) with a big blocky steel-grey head (#AEB8C4, white highlight) at the top. NOT a round dome helmet, NOT a flat ring brim`。**只附 `shared_hat_thunder.png` 一張參考圖**（不附現在的圓頂工地帽）。橘色是為了和同帽型的雷電帽黃色區分。**新圖放好後，`PART_LAYOUT.shared_hat_hardhat` 的 `w` 要從 42 改回 54，並重新量 `py`** |
 | `shared_hat_bomb.png` | 炸彈帽 | `a dark slate-grey cowboy hat (#4A4D5E, shade #33364A, red band #E2574C), same shape and size as a normal cowboy hat, with a small round black cartoon bomb (#2A2C38, white highlight) sitting on top of the crown, its short fuse with an orange spark (#FFB02E) on top` |
 | `shared_hat_umbrella.png` | 雨傘帽 | `a blue cowboy hat (#4F8FD6, shade #3A6FB0, white band #FFFFFF), same shape and size as a normal cowboy hat, with a small open red umbrella (#E2574C, scalloped edge, thin handle) mounted on the top of the crown like a canopy` |
 
-- **檢查重點**：六頂帽子和火焰帽、冰晶帽放在一起要像同一套（描邊粗細、陰影方式、帽沿大小一致）；頂飾輪廓大而簡單，縮到約 40 px 寬還認得出（閃電、羽毛、竹蜻蜓、安全帽、炸彈、小傘）；帽子上**沒有頭、沒有積雪、沒有文字**。
-- 放好後開 `?dev=character`：帽子下拉選單選每一頂，看小藍與小黑戴起來的位置；或 `?dev=abilities` 一鍵換上能力實際戴著跑。哪頂位置怪告訴我，我在程式裡微調。
+- **檢查重點**：六頂帽子和火焰帽、冰晶帽放在一起要像同一套（描邊粗細、陰影方式、帽沿大小一致）；頂飾輪廓大而簡單，縮到約 40 px 寬還認得出（閃電、羽毛、竹蜻蜓、鐵鎚、炸彈、小傘）；帽子上**沒有頭、沒有積雪、沒有文字**。
+- 放好後開 `?dev=character`：帽子下拉選單選每一頂，看藍企鵝與黑企鵝戴起來的位置；或 `?dev=abilities` 一鍵換上能力實際戴著跑。哪頂位置怪告訴我，我在程式裡微調。
 
 ---
 

@@ -221,7 +221,7 @@ function badge(p: Palette): PartArt {
   }
 }
 
-// ───────────── 領巾（只有小黑）─────────────
+// ───────────── 領巾（只有黑企鵝）─────────────
 function scarf(p: Palette): PartArt | null {
   if (!p.scarf) return null
   const band = 'M2 3C10 7 24 7 32 3L32 7C24 11 10 11 2 7Z'
@@ -332,7 +332,7 @@ export function texKey(
   return `pg:${palette}:${part}:${variant}`
 }
 
-/** 取得單一部件的美術；該調色盤沒有這個部件（例如小藍沒有領巾）時回傳 null。 */
+/** 取得單一部件的美術；該調色盤沒有這個部件（例如藍企鵝沒有領巾）時回傳 null。 */
 export function getPartArt(p: Palette, part: PartKind, variant = 'default'): PartArt | null {
   switch (part) {
     case 'body':

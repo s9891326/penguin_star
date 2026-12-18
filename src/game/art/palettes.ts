@@ -18,7 +18,7 @@ export interface Palette {
   badge: string
   badgeShade: string
   outline: string
-  /** 只有小黑有領巾 */
+  /** 只有黑企鵝有領巾 */
   scarf: string | null
   scarfShade: string
 }
