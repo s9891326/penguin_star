@@ -2,20 +2,23 @@
 
 export const DEFAULT_TUNING = {
   // 水平移動
-  walkSpeed: 110,
-  runSpeed: 170,
-  runAfter: 0.4,
-  groundAccel: 900,
-  groundDecel: 1200,
-  airAccel: 650,
-  airDecel: 250,
+  walkSpeed: 130,
+  runSpeed: 190,
+  runAfter: 0.18,
+  groundAccel: 1100,
+  groundDecel: 1600,
+  turnDecel: 2600,
+  airAccel: 1000,
+  airDecel: 500,
   // 跳躍
-  jumpVelocity: 330,
+  jumpVelocity: 350,
   jumpCut: 0.45,
   gravity: 900,
+  fallGravityMul: 1.25,
   maxFall: 400,
   coyoteTime: 0.1,
-  jumpBuffer: 0.1,
+  jumpBuffer: 0.12,
+  actionBuffer: 0.18,
   dropTime: 0.2,
   // 拍翅
   flapMax: 5,
@@ -43,10 +46,10 @@ export const DEFAULT_TUNING = {
   knockbackX: 120,
   knockbackY: 200,
   // 套索與帽子
-  lassoRange: 48,
-  lassoOutSpeed: 420,
-  lassoPullSpeed: 300,
-  lassoBackSpeed: 520,
+  lassoRange: 96,
+  lassoOutSpeed: 640,
+  lassoPullSpeed: 420,
+  lassoBackSpeed: 800,
   // 套索盪勾環（W2）
   ringReachX: 72,
   ringReachUp: 96,
@@ -59,16 +62,14 @@ export const DEFAULT_TUNING = {
   swingReleaseHop: 40,
   hatFullSpeedMul: 0.75,
   hatFullFlapMax: 2,
-  starSpeed: 280,
+  starSpeed: 360,
   starDamage: 2,
   hatLostTime: 8,
   // 地形貼合與攝影機
   snapDown: 5,
-  lookAhead: 48,
-  cameraLerpX: 0.12,
-  cameraLerpY: 0.1,
-  deadzoneW: 24,
-  deadzoneH: 90,
+  cameraHalfW: 52,
+  cameraHalfH: 50,
+  cameraFollow: 9,
 }
 
 export type TuningKey = keyof typeof DEFAULT_TUNING
@@ -110,6 +111,7 @@ export const TUNING_GROUPS: { title: string; fields: TuningField[] }[] = [
       f('runAfter', '進入跑步(秒)', 0, 1.5, 0.05),
       f('groundAccel', '地面加速', 200, 3000, 50),
       f('groundDecel', '地面減速', 200, 3000, 50),
+      f('turnDecel', '轉身煞車', 200, 5000, 50),
       f('airAccel', '空中加速', 100, 2000, 50),
       f('airDecel', '空中減速', 0, 1500, 50),
     ],
@@ -120,9 +122,11 @@ export const TUNING_GROUPS: { title: string; fields: TuningField[] }[] = [
       f('jumpVelocity', '起跳速度', 150, 600, 5),
       f('jumpCut', '放開截斷比', 0.1, 1, 0.05),
       f('gravity', '重力', 300, 2000, 50),
+      f('fallGravityMul', '下墜重力倍率', 1, 2, 0.05),
       f('maxFall', '最大下墜速', 150, 600, 10),
       f('coyoteTime', 'Coyote(秒)', 0, 0.3, 0.01),
       f('jumpBuffer', '跳躍緩衝(秒)', 0, 0.3, 0.01),
+      f('actionBuffer', '技能緩衝(秒)', 0, 0.4, 0.01),
       f('dropTime', '穿平台(秒)', 0.1, 0.5, 0.01),
     ],
   },
@@ -188,7 +192,7 @@ export const TUNING_GROUPS: { title: string; fields: TuningField[] }[] = [
   {
     title: '套索與帽子',
     fields: [
-      f('lassoRange', '套索射程(px)', 16, 120, 4),
+      f('lassoRange', '套索射程(px)', 16, 160, 4),
       f('lassoOutSpeed', '甩出速度', 100, 900, 10),
       f('lassoPullSpeed', '拉回速度(抓到)', 100, 900, 10),
       f('lassoBackSpeed', '收回速度(落空)', 100, 900, 10),
@@ -203,11 +207,9 @@ export const TUNING_GROUPS: { title: string; fields: TuningField[] }[] = [
     title: '貼地與攝影機',
     fields: [
       f('snapDown', '下坡貼地(px)', 0, 12, 1),
-      f('lookAhead', '前方預看(px)', 0, 120, 4),
-      f('cameraLerpX', '水平跟隨', 0.02, 1, 0.01),
-      f('cameraLerpY', '垂直跟隨', 0.02, 1, 0.01),
-      f('deadzoneW', '死區寬', 0, 200, 4),
-      f('deadzoneH', '垂直死區高', 0, 240, 4),
+      f('cameraHalfW', '不動區半寬(px)', 0, 160, 4),
+      f('cameraHalfH', '不動區半高(px)', 0, 140, 2),
+      f('cameraFollow', '跟隨速度(每秒)', 1, 30, 1),
     ],
   },
 ]

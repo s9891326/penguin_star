@@ -1,4 +1,60 @@
-import Phaser from 'phaser'
+import type Phaser from 'phaser'
+import { FX, FX_SIZE } from '../art/fxTextures'
+import type { FxKey } from '../art/fxTextures'
+import { GAME_HEIGHT, GAME_WIDTH, SCREEN_X, SCREEN_Y } from '../view'
+
+export interface SpriteFx {
+  x: number
+  y: number
+  /** 直徑（世界單位） */
+  size: number
+  color?: number
+  /** 秒 */
+  life: number
+  /** 壽命內移動的距離 */
+  dx?: number
+  dy?: number
+  /** 結束時的大小倍率（> 1 = 擴散） */
+  grow?: number
+  alpha?: number
+  /** 起始角度與壽命內轉多少（度） */
+  angle?: number
+  spin?: number
+  /** 壓扁 / 拉長：高度相對寬度的倍率 */
+  ratio?: number
+  flipX?: boolean
+  depth?: number
+  ease?: string
+}
+
+/** 放一張特效貼圖，移動、縮放、淡出後自動消失。 */
+export function spriteFx(scene: Phaser.Scene, key: FxKey, o: SpriteFx) {
+  const s = o.size / FX_SIZE
+  const ratio = o.ratio ?? 1
+  const grow = o.grow ?? 0.3
+  const img = scene.add
+    .image(o.x, o.y, key)
+    .setScale(s, s * ratio)
+    .setTint(o.color ?? 0xffffff)
+    .setAlpha(o.alpha ?? 1)
+    .setAngle(o.angle ?? 0)
+    .setFlipX(o.flipX ?? false)
+    .setDepth(o.depth ?? 7)
+  const ease = o.ease ?? 'Quad.easeOut'
+  scene.tweens.add({
+    targets: img,
+    x: o.x + (o.dx ?? 0),
+    y: o.y + (o.dy ?? 0),
+    scaleX: s * grow,
+    scaleY: s * ratio * grow,
+    angle: (o.angle ?? 0) + (o.spin ?? 0),
+    // 前半段保持清楚，後半段才淡出
+    alpha: { value: 0, ease: 'Cubic.easeIn' },
+    duration: o.life * 1000,
+    ease,
+    onComplete: () => img.destroy(),
+  })
+}
 
 export interface BurstOptions {
   count?: number
@@ -26,45 +82,80 @@ export function burst(scene: Phaser.Scene, x: number, y: number, opts: BurstOpti
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.8
     const dist = spread * (0.5 + Math.random() * 0.7)
-    const color = colors[i % colors.length]
-    const r = radius * (0.7 + Math.random() * 0.6)
-    const dot = star
-      ? scene.add.star(x, y, 5, r * 0.5, r * 1.3, color)
-      : scene.add.circle(x, y, r, color)
-    dot.setDepth(opts.depth ?? 8)
-    scene.tweens.add({
-      targets: dot,
-      x: x + Math.cos(angle) * dist,
-      y: y + Math.sin(angle) * dist - 6,
-      alpha: 0,
-      scale: 0.3,
-      angle: star ? 180 : 0,
-      duration: life * 1000,
-      ease: 'Quad.easeOut',
-      onComplete: () => dot.destroy(),
+    spriteFx(scene, star ? FX.star : FX.dot, {
+      x,
+      y,
+      dx: Math.cos(angle) * dist,
+      dy: Math.sin(angle) * dist - 6,
+      size: radius * (star ? 3.6 : 2) * (0.7 + Math.random() * 0.6),
+      color: colors[i % colors.length],
+      life,
+      spin: star ? 180 : 0,
+      depth: opts.depth ?? 8,
     })
   }
 }
 
+/** 往外擴散的衝擊圈，radius = 最後的半徑。 */
+export function shockRing(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  radius: number,
+  color = 0xffffff,
+  ratio = 1,
+) {
+  spriteFx(scene, FX.ring, {
+    x,
+    y,
+    size: radius * 0.6,
+    grow: 1 / 0.3,
+    color,
+    ratio,
+    life: 0.28,
+    alpha: 0.95,
+    ease: 'Cubic.easeOut',
+  })
+}
+
+/** 腳邊的煙塵：dir = 往哪邊飄（0 = 兩側各一團，落地用）。 */
+export function dust(scene: Phaser.Scene, x: number, feetY: number, dir: -1 | 0 | 1, size = 9) {
+  for (const d of dir === 0 ? [-1, 1] : [dir])
+    spriteFx(scene, FX.puff, {
+      x: x + d * 5,
+      y: feetY - size * 0.3,
+      dx: d * (10 + Math.random() * 6),
+      dy: -3 - Math.random() * 4,
+      size,
+      grow: 1.5,
+      alpha: 0.9,
+      life: 0.36,
+      depth: 4,
+    })
+}
+
 /** 畫面上緩緩飄落的雪花（貼在鏡頭上，不隨地圖捲動）。 */
-export function snowfall(scene: Phaser.Scene, count = 28) {
-  const { width, height } = scene.scale
+export function snowfall(scene: Phaser.Scene, count = 34) {
   for (let i = 0; i < count; i++) {
+    const near = Math.random() // 越近越大、越快
+    const size = 1.6 + near * 3.2
     const flake = scene.add
-      .circle(Math.random() * width, 0, 1 + Math.random() * 1.4, 0xffffff, 0.75)
+      .image(SCREEN_X + Math.random() * GAME_WIDTH, 0, near > 0.8 ? FX.flake : FX.dot)
+      .setScale((size * (near > 0.8 ? 1.5 : 1)) / FX_SIZE)
+      .setAlpha(0.45 + near * 0.45)
       .setScrollFactor(0)
-      .setDepth(9)
-    const drift = 14 + Math.random() * 22
-    scene.tweens.add({
+      .setDepth(near > 0.5 ? 9 : -5)
+    const fall = scene.tweens.add({
       targets: flake,
-      y: { from: -6, to: height + 6 },
-      duration: 6000 + Math.random() * 5000,
-      delay: Math.random() * 6000,
+      y: { from: SCREEN_Y - 6, to: SCREEN_Y + GAME_HEIGHT + 6 },
+      angle: 180,
+      duration: 12000 - near * 6000 + Math.random() * 2000,
       repeat: -1,
     })
+    fall.seek(Math.random() * 6000) // 一開始就散在整個畫面
     scene.tweens.add({
       targets: flake,
-      x: flake.x + drift,
+      x: flake.x + 14 + Math.random() * 22,
       duration: 1800 + Math.random() * 1800,
       yoyo: true,
       repeat: -1,

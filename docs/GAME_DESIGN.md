@@ -105,7 +105,7 @@
 - 手感細節：coyote time 0.1 秒、跳躍緩衝 0.1 秒、可變跳高
 
 ### 4.3 套索收服（招牌動作）
-1. 按 X 甩出**套索**（前方約 3 格），抓住敵人或小道具
+1. 按 X 甩出**套索**（前方約 6 格），抓住敵人或小道具
 2. 被抓的東西會被拉回來**收進牛仔帽**，角色變成「帽子鼓鼓」狀態
 3. 此時：
    - 按 X → 把它當**星星子彈**射出去
@@ -176,7 +176,7 @@
 
 ## 6. 畫面與 UI
 
-- 解析度基準：640×360，整數倍縮放（像素清晰），角色高約 48–64px
+- 解析度基準：世界視野 640×360，畫布 1920×1080（鏡頭放大 3 倍，見 `src/game/view.ts`），角色高約 48–64px
 - 畫面：React 負責 UI（標題、HUD、對話、暫停、選單、世界地圖），Phaser 負責遊戲畫面
 - HUD：左上血量（魚）+ 能力帽圖示與名稱；右上殘機、星星數；BOSS 戰下方 BOSS 血條
 - 世界地圖：節點式路線圖，已通過/未通過/收集進度一目了然
@@ -237,11 +237,12 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - `entities/playerTuning.ts`：所有手感數值；`?dev=tuning` 進入測試關卡並可用右側面板即時調整（`R` 重生、`H` 測試受傷）。
 - `systems/input.ts`：鍵盤 + 手把 → 抽象指令（`commandState.ts` 為不依賴 Phaser 的純邏輯）。
 - 斜坡：Arcade 沒有斜面，用 4px 寬的階梯碰撞 + 下坡貼地（`snapDown`）模擬；單向平台為 8px 厚的靜態體（只擋上方），按住 ↓ + 跳可穿過。
-- 測試關卡改用 Tiled 製作（`public/levels/test.tmj`，見 §7.7）；`art/tiles.ts` 的圖塊是程式繪製的 stand-in，已輸出成 `public/art/tilesets/snow.png`。
+- 測試關卡改用 Tiled 製作（`public/levels/test.tmj`，見 §7.7）；`art/tiles.ts` 的圖塊是程式繪製的 stand-in，已輸出成 `public/art/tilesets/snow.png`（現在只在 Tiled 裡編輯用；遊戲中的地形由 `art/terrain.ts` 依圖塊種類畫成高解析）。
+- `systems/camera.ts`：鏡頭只在玩家走出中央視窗（`cameraHalfW/H`）時才移動，原地轉身不會動；重生時直接切換。
 ### 7.4 套索與能力（P3）
 
 - **帽子狀態機** `abilities/hatState.ts`（純邏輯）：`none → full（套索收進帽子）→ ability（↓ 吸收）`；`full` 按 X 吐星星回 `none`；`ability` 受傷 → 帽子彈飛（`hatLost` 事件）、按 C 丟棄（不產生可撿的帽子）。帽子鼓鼓時受傷不會失去收著的東西，也不能蹲 / 滑行（↓ 是吸收）。
-- **套索** `systems/lasso.ts`（純邏輯）：甩出 → 命中 `Grabbable`（`grabbable === true`）→ 拉回 → 收進帽子；射程 48px（約 3 格）、撞牆會收回。甩出期間鎖定面向。數值在 `playerTuning.ts`「套索與帽子」。
+- **套索** `systems/lasso.ts`（純邏輯）：甩出 → 命中 `Grabbable`（`grabbable === true`）→ 拉回 → 收進帽子；射程 96px（約 6 格）、撞牆會收回。甩出期間鎖定面向。數值在 `playerTuning.ts`「套索與帽子」。
 - **能力** `abilities/`：`types.ts` 定義 `Ability`（id、名稱、hatKey、冷卻、傷害、onActivate/onHold/onRelease/update）；能力是無狀態資料物件，執行期狀態放在玩家持有的 `AbilityRuntime`。新增能力＝寫一個檔案 + `registry.ts` 註冊一行 + `art/abilityHats.ts` 註冊帽子造型。能力檔只可 `import type` Phaser（讓 Vitest 能在 node 載入）。
   - 火焰帽：按住前方噴火；空中按 = 火焰衝刺 0.28 秒。
   - 冰晶帽：按一下吹冰息，範圍內敵人被凍成 `IceBlock`（可站、側面走 / 跑 / 滑撞到會被踢出去滑行並撞傷敵人、7 秒後融化）。
@@ -293,7 +294,7 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **W1 地圖**：`scripts/gen_w1_levels.mjs` 產生 `public/levels/w1_1/2/3.tmj`、隱藏房間 `w1_2_room`/`w1_3_room`、BOSS 場地 `w1_boss`（世界地圖的 W1 節點已指到它們）。W1-1 只教走、跳、拍翅、星星，結尾遇到海豹寶寶；W1-2 教套索、星星子彈，中段取得火焰帽，冰牆小屋裡藏碎片 3；W1-3 綜合（冰面滑行、跳跳魚水池、雪球精靈 / 冰晶帽、火苗雞 + 冰牆）。每關 3 個警徽碎片（1 簡單、1 要探索〔高處平台或隱藏房間的門〕、1 要特定技巧或能力〔W1-1 是拍翅連跳、W1-2 / W1-3 是火焰燒冰牆〕）。
 - **教學提示**：`hint` 物件（見 LEVEL_GUIDE）。`systems/hints.ts`：`formatHint` 把 `{jump}` 等換成目前按鍵、`shouldShowHint` 查「設定開了 + 這個存檔沒看過」；看過的旗標存在存檔的 `flags['hint:<id>']`（開發頁沒有存檔，只記在記憶體）。`LevelScene.updateHints` 在玩家站進 / 離開提示區時更新 `sessionStore.hint`，React `HUD` 顯示成下方氣泡。設定面板有「教學提示」開關（`settingsStore.tutorialHints`）。
 - **冰牆** `entities/IceWall.ts`：實心牆，`HitTarget.burn()`（火焰帽每次噴火 / 衝刺都會呼叫，3 下融化）；一般傷害無效。融化後從碰撞幾何與物理群組移除，鍵記進 `run.collected`（同一輪不再出現）。
-- **BOSS 框架** `entities/bosses/`：`BossBase`（繼承 `Enemy`）負責入場演出（從畫面上方掉下來、大名字）、血條（`sessionStore.boss`，React `HUD` 畫在下方）、階段切換（血量過半）、受擊（無擊退、0.5 秒無敵）、擊敗演出（閃爍 + 粒子 + 晃動）→ `onDefeated` → 關卡在地面掉出極光碎片，撿到才過關（`LevelResultData.aurora` → 結算顯示「極光碎片」並 `addAuroraShard`）。BOSS 不能套、不被冰凍。純邏輯（階段、招式順序、冰柱位置）在 `bossLogic.ts`（有測試）。BOSS 關死亡會從頭重打（縮短入場）。
+- **BOSS 框架** `entities/bosses/`：`BossBase`（繼承 `Enemy`）負責入場演出（從畫面上方掉下來、大名字）、血條（`sessionStore.boss`，React `HUD` 畫在右上）、階段切換（血量過半）、受擊（無擊退、0.5 秒無敵）、擊敗演出（閃爍 + 粒子 + 晃動）→ `onDefeated` → 關卡在地面掉出極光碎片，撿到才過關（`LevelResultData.aurora` → 結算顯示「極光碎片」並 `addAuroraShard`）。BOSS 不能套、不被冰凍。純邏輯（階段、招式順序、冰柱位置）在 `bossLogic.ts`（有測試）。BOSS 關死亡會從頭重打（縮短入場）。
 - **滾雪球大熊** `SnowBear.ts`：血量 10（星星子彈 2 傷害 = 5 發）。三招輪流：①丟小雪球（`SmallSnowball`，**可套**，落地後朝玩家滾；套住後吐星星打 BOSS 是主要輸出方式）②滾大雪球橫越場地（貼地滾，要跳過或站平台）③跳起震地，天花板先閃紅色預告再掉冰柱。血量過半：休息時間 1.3→0.8 秒、雪球 120→175 速度且一次滾兩顆、多丟一顆小雪球、冰柱 3→5 根。場地 `w1_boss.tmj`（一個畫面大，左右牆，兩塊單向平台可躲大雪球）。
 - **打磨** `systems/fx.ts` + `LevelScene`：命中停頓（打中敵人 50ms、打中 BOSS 90ms、玩家受傷 70ms；停頓時世界凍結且不取樣輸入，按鍵不會漏）、受傷畫面晃動（沿用「畫面晃動」設定）、粒子（受擊星星、死亡星星 + 煙、冰牆融化、落地雪花、極光碎片光點、畫面飄雪）。
 - **美術**：大熊、小雪球、極光碎片的 Gemini 提示詞在 `docs/ART_PROMPTS.md` §9；缺圖時用簡單形狀補位（`art/bossArt.ts`）。**BOSS 相關項目要等圖放好並實際載入驗證才打勾。**

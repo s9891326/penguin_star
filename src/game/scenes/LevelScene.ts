@@ -6,7 +6,9 @@ import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
 import { BOSS_ART, BOSS_TEX, createBossTextures } from '../art/bossArt'
+import { ART_SCALE } from '../art/artScale'
 import { createEnemyTextures, ENEMY_ART } from '../art/enemyArt'
+import { createFxTextures, FX, FX_SIZE } from '../art/fxTextures'
 import {
   BG_LAYERS,
   bgKey,
@@ -19,8 +21,10 @@ import {
   tilesetPath,
 } from '../art/levelArt'
 import { texKey } from '../art/penguinParts'
+import { buildTerrain, terrainBodyColor } from '../art/terrain'
 import { loadPenguinTextures } from '../art/textureFactory'
 import { TILE_SIZE, TILESET_KEY } from '../art/tiles'
+import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, SCREEN_X, SCREEN_Y, setupCamera } from '../view'
 import type { BossBase, BossContext } from '../entities/bosses/BossBase'
 import { createBoss } from '../entities/bosses'
 import { Collectible } from '../entities/Collectible'
@@ -36,19 +40,17 @@ import { overlaps } from '../entities/playerLogic'
 import type { Rect } from '../entities/playerLogic'
 import { tuning } from '../entities/playerTuning'
 import type { HitTarget, PlayerLink } from '../entities/targets'
-import { DEFAULT_SPAWN, mapBackground, mapTileset, parseTiledMap } from '../levels/tiled'
+import { Water } from '../entities/Water'
+import { DEFAULT_SPAWN, mapBackground, mapTileset, parseTiledMap, tileGrid } from '../levels/tiled'
 import type { LevelData, LevelItem, TiledMap } from '../levels/tiled'
+import { FollowCamera } from '../systems/camera'
 import { markAbilitySeen } from '../systems/codex'
 import { DamageSystem } from '../systems/damage'
-import { burst, snowfall } from '../systems/fx'
+import { burst, shockRing, snowfall } from '../systems/fx'
 import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
 import type { LevelResultData } from '../systems/levelRun'
-
-const HELP =
-  '←→ 移動　Z/空白 跳（空中再按=拍翅）　↓ 蹲／跑動中按=滑行　↑ 進門　Esc/P 暫停　H 受傷　R 重來\n' +
-  'X 甩套索　鼓帽時 X 吐星星、↓ 吸收　有能力時 X 使用、C 丟棄　被打到會掉帽子，撿回來'
 
 const FISH_HEAL = 2
 const DEATH_TIME = 1.3
@@ -60,14 +62,15 @@ const AURORA_REACH = 14
 const BASE = import.meta.env.BASE_URL
 const GRADIENT_KEY = 'bg-gradient'
 
-/** 圖層名稱 → 深度（水在玩家前面）。圖層規範見 docs/LEVEL_GUIDE.md。 */
-const LAYER_DEPTH: [string, number][] = [
-  ['decor', 0],
-  ['ground', 1],
-  ['ice', 1],
-  ['oneway', 1],
-  ['water', 10],
-]
+/** 圖層深度：水在玩家前面。圖層規範見 docs/LEVEL_GUIDE.md。 */
+const DECOR_DEPTH = 0
+const TERRAIN_DEPTH = 1
+const WATER_DEPTH = 10
+
+/** 掉幀時一次最多推進這麼久（毫秒），避免一步跨太遠穿過地形 */
+const MAX_STEP_MS = 34
+/** 兩次命中停頓至少間隔這麼久（秒）：持續型技能（火焰、旋風）才不會讓畫面一直卡住 */
+const HIT_STOP_GAP = 0.35
 
 const mapKey = (level: string) => `level-${level}`
 
@@ -103,7 +106,9 @@ export class LevelScene extends Phaser.Scene {
     number,
     { view: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle; x: number; y: number }
   >()
-  private parallax: { sprite: Phaser.GameObjects.TileSprite; factor: number }[] = []
+  private parallax: { sprites: Phaser.GameObjects.Image[]; width: number; factor: number }[] = []
+  private follow!: FollowCamera
+  private water?: Water
   private enemyGroup!: Phaser.Physics.Arcade.Group
   private iceGroup!: Phaser.Physics.Arcade.Group
   private pickupGroup!: Phaser.Physics.Arcade.Group
@@ -121,6 +126,7 @@ export class LevelScene extends Phaser.Scene {
   private aurora?: { x: number; y: number; view: Phaser.GameObjects.Image }
   /** 命中停頓：> 0 = 世界凍結中（秒） */
   private hitStopLeft = 0
+  private hitStopGap = 0
   /** 正站在哪個教學提示區（id）、這個提示有沒有真的顯示出來 */
   private hintId: string | null = null
   private hintShown = false
@@ -167,6 +173,7 @@ export class LevelScene extends Phaser.Scene {
     this.bossDefeated = false
     this.aurora = undefined
     this.hitStopLeft = 0
+    this.hitStopGap = 0
     this.hintId = null
     this.hintShown = false
     useSessionStore.getState().setBoss(null)
@@ -229,7 +236,15 @@ export class LevelScene extends Phaser.Scene {
       session.reset()
     }
 
-    this.cameras.main.setBackgroundColor('#cfe6f7')
+    this.follow = new FollowCamera({
+      viewW: GAME_WIDTH,
+      viewH: GAME_HEIGHT,
+      levelW: this.level.width,
+      levelH: this.level.height,
+    })
+    this.follow.snap(this.entry.x, this.entry.y)
+    setupCamera(this.cameras.main).setBackgroundColor('#cfe6f7')
+    this.applyCamera()
     this.gameInput = new GameInput(this)
     this.keyR = this.input.keyboard!.addKey('R')
     this.keyH = this.input.keyboard!.addKey('H')
@@ -250,30 +265,46 @@ export class LevelScene extends Phaser.Scene {
 
     createEnemyTextures(this.textures)
     createBossTextures(this.textures)
+    createFxTextures(this.textures)
     this.buildBackground()
     if (this.level.background === 'snow') snowfall(this)
-    this.buildTiles()
+    this.buildTiles(raw.data)
     this.buildMarkers()
-    const text = { fontFamily: 'sans-serif', fontSize: '10px', color: '#3a2a20' }
-    this.add.text(8, 54, HELP, text).setScrollFactor(0).setDepth(20)
+    this.updateParallax()
+
+    // 物理改由 update() 推進（見 config.ts 的 customUpdate）
+    const syncBodies = () => this.physics.world.postUpdate()
+    const pose = () => this.enemies.forEach((e) => e.beginPose())
+    const unpose = () => this.enemies.forEach((e) => e.endPose())
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, syncBodies)
+    this.events.on(Phaser.Scenes.Events.PRE_RENDER, pose)
+    this.events.on(Phaser.Scenes.Events.RENDER, unpose)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, syncBodies)
+      this.events.off(Phaser.Scenes.Events.PRE_RENDER, pose)
+      this.events.off(Phaser.Scenes.Events.RENDER, unpose)
+    })
 
     void loadPenguinTextures(this.textures).then(() => {
       if (!this.gone) this.buildPlayer()
     })
   }
 
-  update(_time: number, delta: number) {
+  update(time: number, rawDelta: number) {
     const player = this.player
     if (!player) return
-    const dt = Math.min(delta, 50) / 1000
+    const delta = Math.min(rawDelta, MAX_STEP_MS)
+    const dt = delta / 1000
+    this.water?.update(dt)
     if (this.hitStopLeft > 0) {
       // 命中停頓：世界凍結一下（輸入不取樣，按鍵不會漏掉）
       this.hitStopLeft -= delta / 1000
       if (this.hitStopLeft <= 0) this.physics.world.resume()
       return
     }
+    this.hitStopGap = Math.max(0, this.hitStopGap - dt)
+    this.physics.world.update(time, delta)
     this.gameInput.update()
-    this.updateParallax()
 
     if (this.transitioning) return
     if (this.finishing) {
@@ -307,11 +338,19 @@ export class LevelScene extends Phaser.Scene {
     this.updateTriggers()
     this.updateHints()
 
-    const cam = this.cameras.main
-    const lookX = -player.facing * tuning.lookAhead
-    cam.followOffset.x += (lookX - cam.followOffset.x) * 0.06
-    cam.setDeadzone(tuning.deadzoneW, tuning.deadzoneH)
-    cam.setLerp(tuning.cameraLerpX, tuning.cameraLerpY)
+    this.follow.update(dt, player.x, player.y, {
+      halfW: tuning.cameraHalfW,
+      halfH: tuning.cameraHalfH,
+      follow: tuning.cameraFollow,
+    })
+    this.applyCamera()
+    this.updateParallax()
+  }
+
+  private applyCamera() {
+    // BOSS 場地是一個畫面大：鏡頭固定在場地底部，不跟著玩家捲動
+    if (this.level.boss) this.follow.snap(GAME_WIDTH / 2, this.level.height)
+    this.cameras.main.centerOn(this.follow.x, this.follow.y)
   }
 
   // ───────────── 暫停 / 重來 ─────────────
@@ -349,12 +388,18 @@ export class LevelScene extends Phaser.Scene {
 
   /** 命中停頓：讓世界凍結 ms 毫秒（打擊感）。 */
   private hitStop(ms: number) {
-    if (this.hitStopLeft <= 0) this.physics.world.pause()
+    if (this.hitStopLeft <= 0) {
+      if (this.hitStopGap > 0) return
+      this.physics.world.pause()
+    }
+    this.hitStopGap = HIT_STOP_GAP
     this.hitStopLeft = Math.max(this.hitStopLeft, ms / 1000)
   }
 
   private shake(ms: number, intensity: number) {
-    if (useSettingsStore.getState().screenShake) this.cameras.main.shake(ms, intensity)
+    // Phaser 的晃動量會乘上畫布寬度與鏡頭倍率，各除一次才是世界座標的幅度
+    if (useSettingsStore.getState().screenShake)
+      this.cameras.main.shake(ms, intensity / RENDER_SCALE ** 2)
   }
 
   private onPlayerHit() {
@@ -500,7 +545,10 @@ export class LevelScene extends Phaser.Scene {
     const at = respawnPoint(run.checkpoint, this.levelName, this.entry)
     this.player?.respawn(at.x, at.y)
     this.damage?.reset()
-    this.cameras.main.followOffset.x = 0
+    this.follow.snap(at.x, at.y) // 直接切到重生點，不要整個畫面捲過去
+    this.applyCamera()
+    this.updateParallax()
+    this.cameras.main.fadeIn(FADE_MS, 255, 255, 255)
     for (const b of this.blocks) b.destroy()
     for (const p of this.pickups) p.destroy()
     this.blocks = []
@@ -547,44 +595,93 @@ export class LevelScene extends Phaser.Scene {
 
   /** 背景：單色漸層打底；視差圖（art/bg/<組名>_far|mid|near.png）有放才疊上去。 */
   private buildBackground() {
-    const { width, height } = this.scale
-    if (!this.textures.exists(GRADIENT_KEY)) {
+    const desert = this.level.background === 'desert'
+    const gradient = `${GRADIENT_KEY}-${this.level.background}`
+    const height = GAME_HEIGHT
+    if (!this.textures.exists(gradient)) {
       // 視差圖缺檔時的漸層後備
-      const canvas = this.textures.createCanvas(GRADIENT_KEY, 1, height)!
+      const canvas = this.textures.createCanvas(gradient, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)
-      fill.addColorStop(0, '#8fc7ee')
-      fill.addColorStop(1, '#eaf5fc')
+      fill.addColorStop(0, desert ? '#6cc0e8' : '#8fc7ee')
+      if (desert) fill.addColorStop(0.55, '#ffe3b0')
+      fill.addColorStop(1, desert ? '#f7b27a' : '#eaf5fc')
       ctx.fillStyle = fill
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
     }
     this.add
-      .image(0, 0, GRADIENT_KEY)
+      .image(SCREEN_X, SCREEN_Y, gradient)
       .setOrigin(0)
-      .setDisplaySize(width, height)
+      .setDisplaySize(GAME_WIDTH, height)
       .setScrollFactor(0)
       .setDepth(-20)
 
     BG_LAYERS.forEach(({ name, factor }, i) => {
       const key = bgKey(this.level.background, name)
       if (!this.textures.exists(key)) return
-      const sprite = this.add
-        .tileSprite(0, 0, width, height, key)
-        .setOrigin(0)
-        .setScrollFactor(0)
-        .setDepth(-10 + i)
-      this.parallax.push({ sprite, factor })
+      // 兩張接著放、循環使用（圖左右可無縫相接）
+      const sprites = [0, 1].map(() => {
+        const img = this.add.image(0, SCREEN_Y, key).setOrigin(0).setScrollFactor(0)
+        return img.setScale(GAME_HEIGHT / img.height).setDepth(-10 + i)
+      })
+      this.parallax.push({ sprites, width: sprites[0].displayWidth, factor })
     })
+    // 右上角的陽光，以及底部的一層薄霧：讓背景退後、前面的角色和地形跳出來
+    const glow = (x: number, y: number, size: number, color: number, alpha: number, ratio = 1) =>
+      this.add
+        .image(SCREEN_X + x, SCREEN_Y + y, FX.glow)
+        .setScale(size / FX_SIZE, (size / FX_SIZE) * ratio)
+        .setTint(color)
+        .setAlpha(alpha)
+        .setScrollFactor(0)
+        .setDepth(-6)
+    glow(GAME_WIDTH * 0.86, 10, 620, 0xfffaea, 0.6)
+    glow(GAME_WIDTH / 2, GAME_HEIGHT, 1300, desert ? 0xffe2b8 : 0xe8f5ff, 0.7, 0.32)
   }
 
   private updateParallax() {
-    const cam = this.cameras.main
-    for (const { sprite, factor } of this.parallax) sprite.tilePositionX = cam.scrollX * factor
+    const left = this.follow.x - GAME_WIDTH / 2
+    for (const { sprites, width, factor } of this.parallax) {
+      const x = SCREEN_X - Phaser.Math.Wrap(left * factor, 0, width)
+      sprites[0].x = x
+      sprites[1].x = x + width
+    }
   }
 
-  private buildTiles() {
+  private buildTiles(tiled: TiledMap) {
     const { width, height } = this.level
+    const grids = {
+      ground: tileGrid(tiled, 'ground'),
+      ice: tileGrid(tiled, 'ice'),
+      oneway: tileGrid(tiled, 'oneway'),
+    }
+    // 比畫面小的房間：四周補成岩層，看起來像挖在地底的小洞
+    const mx = Math.max(0, (GAME_WIDTH - width) / 2)
+    const my = Math.max(0, (GAME_HEIGHT - height) / 2)
+    const rock = terrainBodyColor(this.level.tileset)
+    const fill = (x: number, y: number, w: number, h: number) =>
+      w > 0 && h > 0 && this.add.rectangle(x, y, w, h, rock).setOrigin(0).setDepth(TERRAIN_DEPTH)
+    fill(-mx, -my, GAME_WIDTH, my)
+    fill(-mx, height, GAME_WIDTH, my)
+    fill(-mx, 0, mx, height)
+    fill(width, 0, mx, height)
+
+    const free = buildTerrain(
+      this,
+      (layer, c, r) => grids[layer][r]?.[c] ?? -1,
+      tiled.width,
+      tiled.height,
+      this.level.tileset,
+      TERRAIN_DEPTH,
+    )
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, free)
+    this.water = new Water(this, this.level.geometry.water, WATER_DEPTH)
+    this.water.update(0)
+
+    this.physics.world.setBounds(0, 0, width, height, true, true, true, false)
+
+    // decor 圖層仍然用圖塊集
     const map = this.make.tilemap({ key: mapKey(this.levelName) })
     const tilesetName = this.level.tileset
     const tileset = map.addTilesetImage(
@@ -596,11 +693,7 @@ export class LevelScene extends Phaser.Scene {
       0,
     )
     if (!tileset) throw new Error(`圖塊集圖片沒載入（public/${tilesetPath(tilesetName)}）`)
-    for (const [name, depth] of LAYER_DEPTH)
-      if (map.getLayer(name)) map.createLayer(name, tileset)!.setDepth(depth)
-
-    this.physics.world.setBounds(0, 0, width, height, true, true, true, false)
-    this.cameras.main.setBounds(0, 0, width, height)
+    if (map.getLayer('decor')) map.createLayer('decor', tileset)!.setDepth(DECOR_DEPTH)
   }
 
   /** 門、檢查點、終點旗：有圖就用圖（腳底對齊物件底邊），沒有就畫半透明色塊。 */
@@ -610,6 +703,7 @@ export class LevelScene extends Phaser.Scene {
         return this.add
           .image(rect.x + rect.w / 2, rect.y + rect.h, art.key)
           .setOrigin(0.5, 1)
+          .setScale(1 / ART_SCALE)
           .setDepth(2)
           .setAlpha(alpha)
       // TODO: 換成 Gemini 圖（見 docs/ART_PROMPTS.md）
@@ -695,10 +789,12 @@ export class LevelScene extends Phaser.Scene {
       playerBounds: () => this.playerBounds(),
       playerShielded: () => this.player?.shielded ?? false,
       hurtPlayer: (dir) => this.hurtPlayer(dir),
-      onFreeze: (bounds) => this.blocks.push(new IceBlock(this, bounds, this.iceGroup)),
+      onFreeze: (bounds, texture, flipX) =>
+        this.blocks.push(new IceBlock(this, bounds, this.iceGroup, texture, flipX)),
       onDrop: (x, y, kind) => this.collectibles.push(new Collectible(this, x, y, kind)),
       impact: (x, y, power) => {
-        this.hitStop(power === 'big' ? 90 : 50)
+        this.hitStop(power === 'big' ? 80 : 35)
+        shockRing(this, x, y, power === 'big' ? 34 : 22, 0xfff3b0)
         burst(this, x, y, {
           count: power === 'big' ? 8 : 4,
           colors: [0xfff3b0, 0xffffff],
@@ -710,9 +806,9 @@ export class LevelScene extends Phaser.Scene {
       shake: (ms, intensity) => this.shake(ms, intensity),
       arena: {
         x: 0,
-        y: this.level.height - this.scale.height,
+        y: this.level.height - GAME_HEIGHT,
         w: this.level.width,
-        h: this.scale.height,
+        h: GAME_HEIGHT,
       },
       onDefeated: (x) => this.onBossDefeated(x),
     }
@@ -784,15 +880,6 @@ export class LevelScene extends Phaser.Scene {
     const carried = useSessionStore.getState().abilityId
     if (this.carry && carried) player.collectHat(carried, false)
 
-    const cam = this.cameras.main
-    cam.startFollow(player.zone, true, tuning.cameraLerpX, tuning.cameraLerpY)
-    cam.setFollowOffset(0, 0)
-    // BOSS 場地是一個畫面大：鏡頭固定在場地底部，不跟著玩家捲動
-    if (this.level.boss) {
-      cam.stopFollow()
-      cam.setScroll(0, this.level.height - this.scale.height)
-    }
-
     this.spawnEnemies()
     this.spawnCollectibles()
 
@@ -825,7 +912,10 @@ export class LevelScene extends Phaser.Scene {
     useSessionStore.getState().setBoss(null)
     // 掉在地面上（站著就撿得到）
     const y = (this.level.boss?.feetY ?? 0) - 18
-    const view = this.add.image(x, y, BOSS_TEX.aurora).setDepth(5)
+    const view = this.add
+      .image(x, y, BOSS_TEX.aurora)
+      .setDepth(5)
+      .setScale(1 / ART_SCALE)
     this.tweens.add({
       targets: view,
       y: view.y - 6,

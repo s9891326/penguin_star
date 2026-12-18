@@ -51,6 +51,16 @@ describe('CommandState', () => {
     expect(s.justReleased('jump')).toBe(true)
     expect(s.isDown('jump')).toBe(false)
   })
+
+  it('兩次取樣之間快速點一下（已放開）也算按到；放開又按算新的一次', () => {
+    const s = new CommandState()
+    s.update(raw({}), new Set(['jump'] as const))
+    expect(s.justPressed('jump')).toBe(true)
+    s.update(raw({ jump: true }), new Set(['jump'] as const))
+    expect(s.justPressed('jump')).toBe(true)
+    s.update(raw({}))
+    expect(s.justReleased('jump')).toBe(true)
+  })
 })
 
 describe('手感數值', () => {

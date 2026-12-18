@@ -39,10 +39,10 @@ export const sharpshooter: Ability = {
     host.launch({
       x: host.x + host.facing * 14,
       y: host.y - 3,
-      vx: host.facing * (big ? 360 : 270),
+      vx: host.facing * (big ? 520 : 420),
       vy: 0,
       gravity: 0,
-      radius: big ? 5 : 3,
+      radius: big ? 9 : 5,
       color: 0xd9a066,
       stroke: 0x6b4226,
       life: big ? 1.3 : 1,

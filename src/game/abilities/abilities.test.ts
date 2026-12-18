@@ -150,8 +150,8 @@ describe('套索', () => {
     expect(l.target).toBeNull()
   })
 
-  it('預設射程約 3 格（16px/格）', () => {
-    expect(DEFAULT_TUNING.lassoRange).toBe(48)
+  it('預設射程約 6 格（16px/格）', () => {
+    expect(DEFAULT_TUNING.lassoRange).toBe(96)
   })
 })
 
@@ -205,9 +205,10 @@ function fakeHost(opts: { onFloor?: boolean; targets?: HitTarget[] } = {}) {
     limits: [] as number[],
     shields: 0,
   }
-  const sprite = { setDepth: () => sprite, destroy() {} }
+  // 特效用的假物件：任何方法都回傳自己
+  const sprite: unknown = new Proxy({}, { get: () => () => sprite })
   const host: AbilityHost = {
-    scene: { add: { circle: () => sprite }, tweens: { add() {} } } as never,
+    scene: { add: { image: () => sprite, graphics: () => sprite }, tweens: { add() {} } } as never,
     x: 100,
     y: 100,
     facing: 1,

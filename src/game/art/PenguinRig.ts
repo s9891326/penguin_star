@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
-import { ACTIONS, sampleAction } from './animations'
-import type { ActionName, FullPose } from './animations'
+import { ACTIONS, blendPoses, sampleAction } from './animations'
+import type { ActionName, FullPose, Poses } from './animations'
 import type { PaletteId } from './palettes'
 import { DEFAULT_HAT, FX_PALETTE, texKey } from './penguinParts'
 import type { BeakKind, EyeKind, HatKey, PartKind } from './penguinParts'
@@ -41,6 +41,8 @@ const FX_PARTS = ['bulb', 'sparkleA', 'sparkleB', 'sparkleC'] as const
 
 const DEG = Math.PI / 180
 const S = 1 / TEXTURE_SCALE
+/** 換動作時，從目前姿勢混合到新動作的時間（毫秒），不會瞬間跳一下 */
+const BLEND_MS = 90
 /** 帽子比身體略小，比例更接近參考圖 */
 const HAT_SCALE = 0.85
 
@@ -54,6 +56,10 @@ export class PenguinRig extends Phaser.GameObjects.Container {
   private hatKey: HatKey = DEFAULT_HAT
   private action: ActionName = 'idle'
   private elapsed = 0
+  /** 目前畫面上的姿勢，與換動作那一刻的姿勢（混合起點） */
+  private shown?: Poses
+  private blendFrom?: Poses
+  private blendLeft = 0
   private onComplete?: () => void
   private hatBulge = false
 
@@ -116,6 +122,8 @@ export class PenguinRig extends Phaser.GameObjects.Container {
   play(action: ActionName, opts: { onComplete?: () => void } = {}) {
     this.action = action
     this.elapsed = 0
+    this.blendFrom = this.shown
+    this.blendLeft = this.shown ? BLEND_MS : 0
     this.onComplete = opts.onComplete
     this.apply()
     return this
@@ -151,6 +159,7 @@ export class PenguinRig extends Phaser.GameObjects.Container {
   /** 定格到目前動作的某個位置（0~1），開發預覽用。 */
   seek(fraction: number) {
     this.elapsed = fraction * ACTIONS[this.action].duration
+    this.blendLeft = 0
     this.apply()
     return this
   }
@@ -158,6 +167,7 @@ export class PenguinRig extends Phaser.GameObjects.Container {
   preUpdate(_time: number, delta: number) {
     if (this.speed === 0) return
     this.elapsed += delta * this.speed
+    this.blendLeft = Math.max(0, this.blendLeft - delta * this.speed)
     this.apply()
   }
 
@@ -207,7 +217,11 @@ export class PenguinRig extends Phaser.GameObjects.Container {
   private apply() {
     const def = ACTIONS[this.action]
     const sample = sampleAction(def, this.elapsed)
-    const P = sample.poses
+    const P =
+      this.blendFrom && this.blendLeft > 0
+        ? blendPoses(this.blendFrom, sample.poses, 1 - this.blendLeft / BLEND_MS)
+        : sample.poses
+    this.shown = P
 
     this.place(this.rootC, { x: 0, y: 0 }, 0, P.root)
     this.place(this.torsoC, TORSO, 0, P.torso)

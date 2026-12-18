@@ -133,7 +133,7 @@ function requireString(map: string, o: TiledObject, name: string): string {
 }
 
 /** 圖層轉成「圖塊編號（從 0 開始）」二維陣列，空格 = -1。 */
-function tileGrid(map: TiledMap, name: string): number[][] {
+export function tileGrid(map: TiledMap, name: string): number[][] {
   const layer = map.layers.find((l) => l.type === 'tilelayer' && l.name === name)
   const first = map.tilesets[0]?.firstgid ?? 1
   const rows = Array.from({ length: map.height }, () => Array<number>(map.width).fill(-1))

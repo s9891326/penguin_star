@@ -1,6 +1,8 @@
 import type Phaser from 'phaser'
 import type { AbilityId } from '../../abilities/types'
-import { burst } from '../../systems/fx'
+import { ART_SCALE } from '../../art/artScale'
+import { FX } from '../../art/fxTextures'
+import { burst, spriteFx } from '../../systems/fx'
 import type { Geometry, Rect } from '../playerLogic'
 import type { Grabbable } from '../targets'
 import { isGround, patrolDir } from './enemyLogic'
@@ -16,7 +18,7 @@ export interface EnemyContext {
   /** 玩家正舉著雨傘嗎？（從上方來的彈會被擋住） */
   playerShielded(): boolean
   hurtPlayer(knockDir: 1 | -1): void
-  onFreeze(bounds: Rect): void
+  onFreeze(bounds: Rect, texture: string, flipX: boolean): void
   onDrop(x: number, y: number, kind: DropKind): void
   /** 打中時的小演出：命中停頓 + 星星粒子（big = 大怪 / BOSS，停得更久） */
   impact(x: number, y: number, power: 'small' | 'big'): void
@@ -60,6 +62,8 @@ export abstract class Enemy implements Grabbable {
   private readonly patrol: [number, number]
   private hp: number
   private knock = 0
+  /** 擺動動畫的相位（走越快擺越快）；每隻錯開 */
+  protected sway = Math.random() * Math.PI * 2
 
   constructor(
     ctx: EnemyContext,
@@ -74,13 +78,18 @@ export abstract class Enemy implements Grabbable {
     this.abilityId = def.abilityId
     this.hp = def.hp
     const { scene } = ctx
-    this.sprite = scene.physics.add.sprite(x, feetY, def.texture).setDepth(4)
+    this.sprite = scene.physics.add
+      .sprite(x, feetY, def.texture)
+      .setDepth(4)
+      .setScale(1 / ART_SCALE)
     ctx.group.add(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
-    this.body.setSize(def.w, def.h)
-    this.body.setOffset((this.sprite.width - def.w) / 2, this.sprite.height - def.h)
+    // 碰撞盒以貼圖像素計（會跟著 sprite 縮放）
+    const [w, h] = [def.w * ART_SCALE, def.h * ART_SCALE]
+    this.body.setSize(w, h)
+    this.body.setOffset((this.sprite.width - w) / 2, this.sprite.height - h)
     this.body.setCollideWorldBounds(true)
-    this.body.reset(x, feetY - this.sprite.height / 2) // 腳底對齊 feetY
+    this.body.reset(x, feetY - this.sprite.displayHeight / 2) // 腳底對齊 feetY
   }
 
   get grabbable() {
@@ -102,6 +111,30 @@ export abstract class Enemy implements Grabbable {
     this.knock = Math.max(0, this.knock - dt)
     if (this.knock <= 0) this.behave(dt)
     this.sprite.setFlipX(this.dir < 0)
+    this.sway += dt * (3 + Math.abs(this.body.velocity.x) * 0.25)
+  }
+
+  /**
+   * 畫之前擺出姿勢（走路搖擺、呼吸、被打中壓扁），畫完由 endPose 還原。
+   * 碰撞盒會跟著 sprite 縮放，所以只能在繪製的瞬間改。
+   */
+  beginPose() {
+    if (!this.alive) return
+    const s = this.sprite
+    const moving = Math.min(1, Math.abs(this.body.velocity.x) / 20)
+    const hit = this.knock / KNOCK_TIME
+    const squash = Math.sin(this.sway * 2) * 0.035 - hit * 0.22
+    s.setScale((1 - squash) / ART_SCALE, (1 + squash) / ART_SCALE)
+    s.y += (s.height / ART_SCALE / 2) * -squash // 腳底不動
+    s.angle = this.held ? Math.sin(this.sway) * 8 : Math.sin(this.sway) * 5 * moving
+  }
+
+  endPose() {
+    if (!this.alive) return
+    const s = this.sprite
+    s.y += (s.height / ART_SCALE / 2) * (s.scaleY * ART_SCALE - 1)
+    s.setScale(1 / ART_SCALE)
+    s.angle = 0
   }
 
   protected abstract behave(dt: number): void
@@ -135,7 +168,7 @@ export abstract class Enemy implements Grabbable {
   /** 冰凍：原地變成冰塊（不掉落東西）。 */
   freeze() {
     if (!this.alive) return
-    this.ctx.onFreeze(this.bounds())
+    this.ctx.onFreeze(this.bounds(), this.def.texture, this.dir < 0)
     this.destroy()
   }
 
@@ -165,14 +198,7 @@ export abstract class Enemy implements Grabbable {
     this.destroy()
     this.ctx.onDrop(x, y, this.def.drop)
     burst(scene, x, y, { count: 7, colors: [0xffffff, 0xd8f4ff, 0xffd96b], spread: 26, star: true })
-    const puff = scene.add.circle(x, y, 10, 0xffffff, 0.9).setDepth(7)
-    scene.tweens.add({
-      targets: puff,
-      scale: 2,
-      alpha: 0,
-      duration: 250,
-      onComplete: () => puff.destroy(),
-    })
+    spriteFx(scene, FX.puff, { x, y, size: 26, grow: 1.7, life: 0.32 })
   }
 
   destroy() {

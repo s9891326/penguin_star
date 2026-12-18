@@ -8,7 +8,7 @@
 輸入  art_src/penguin/*.png   企鵝部件（單張或表格，見 docs/ART_PROMPTS.md §7）
       art_src/enemies/*.png   怪物與道具（見 §8、§9、§11）
 輸出  public/art/penguin/*.png            去背＋裁邊（尺寸由遊戲載入時對齊部件框）
-      public/art/enemies/*.png、public/art/items/*.png   去背＋裁邊＋縮成最終像素尺寸
+      public/art/enemies/*.png、public/art/items/*.png   去背＋裁邊＋縮成遊戲內尺寸的 4 倍（ART_SCALE）
 """
 
 from __future__ import annotations
@@ -27,10 +27,19 @@ MAX_SIDE = 512  # 企鵝部件最長邊上限（遊戲內最大的部件只需�
 
 # ── 企鵝部件 ────────────────────────────────────────────────
 PENGUIN_SINGLES = [
-    "shared_blush",
+    "shared_blush", "shared_hat_ice",
     # P9 的 6 頂能力帽
-    "shared_hat_thunder", "shared_hat_sharpshooter", "shared_hat_whirlwind",
-    "shared_hat_hardhat", "shared_hat_bomb", "shared_hat_umbrella",
+    "shared_hat_thunder",
+    "shared_hat_hardhat",  # 單張圖優先於合輯
+    "blue_hat_cowboy",
+]  # fmt: skip
+
+# 一張圖放 6 頂帽子（洋紅底、互不相連）：依「由上到下、由左到右」對應的輸出名稱
+HAT_SHEET = "hats_sheet2"
+HAT_SHEET_NAMES = [
+    "shared_hat_sharpshooter", "shared_hat_whirlwind",
+    "shared_hat_hardhat", "shared_hat_bomb",
+    "shared_hat_umbrella", "shared_hat_fire",
 ]  # fmt: skip
 
 # 表格：由上到下依序是哪些變體；anchor 是每列在共同畫布裡的垂直對齊
@@ -44,7 +53,6 @@ SHEET_BODY = "blue_body"  # 單張原圖：微側面的頭＋身體
 SHEET_PARTS_A = "565aa156-ec13-437b-b541-889de9a784f8"
 SHEET_PARTS_B = "c04444dc-71f9-4e5c-9023-66a786fe9cc0"
 SHEET_HATS = "578099e3-0fe3-440d-aff5-7ae697115620"
-SHEET_ICE = "1798cd4e-2b55-43ac-b60b-b89b2c35bd10"
 PENGUIN_CROPS = {
     "blue_body": (SHEET_BODY, (0, 0, 1024, 1536)),
     "black_body": (SHEET_BODY, (0, 0, 1024, 1536)),  # 同一張換色，兩隻的臉部位置才會完全相同
@@ -54,10 +62,7 @@ PENGUIN_CROPS = {
     "blue_badge": (SHEET_PARTS_B, (650, 430, 885, 650)),
     "black_badge": (SHEET_PARTS_B, (935, 430, 1165, 650)),
     "black_scarf": (SHEET_PARTS_B, (1217, 125, 1512, 300)),
-    "shared_hat_fire": (SHEET_PARTS_B, (1190, 380, 1512, 690)),
-    "blue_hat_cowboy": (SHEET_HATS, (15, 660, 605, 930)),
     "black_hat_cowboy": (SHEET_HATS, (980, 155, 1520, 410)),
-    "shared_hat_ice": (SHEET_ICE, (1178, 118, 1525, 325)),
 }
 
 # 眼睛（SHEET_HATS 右下的白底面板）：表情 → (左眼框, 右眼框, 上下翻轉, 往下移 px)
@@ -71,7 +76,8 @@ EYES = {
 EYES_CANVAS = (346, 173)  # 所有表情共用的畫布
 EYES_HALF_GAP = 76  # 左右眼中心到畫布中線的距離
 
-# ── 怪物與道具：(輸出資料夾, 檔名) → 最終尺寸 (w, h)、對齊 ─────────
+# ── 怪物與道具：(輸出資料夾, 檔名) → 遊戲內尺寸 (w, h)、對齊；實際輸出是 ART_SCALE 倍 ─────────
+ART_SCALE = 4  # 和 src/game/art/artScale.ts 一致
 ENEMIES = {
     "seal": ("enemies", (32, 24), "bottom"),
     "jumpfish": ("enemies", (16, 26), "bottom"),
@@ -210,23 +216,6 @@ def match_body_blue(im: Image.Image) -> Image.Image:
     return Image.fromarray(px.astype(np.uint8), "RGBA")
 
 
-def open_headband(im: Image.Image) -> Image.Image:
-    """火焰帽：挖掉頭帶底部看得到內側的橢圓，戴上時頭才會從帽子裡露出來。"""
-    px = np.array(im)
-    lower = int(im.height * 0.8)
-    r, g, b = (px[..., i].astype(int) for i in range(3))
-    inner = (r > 90) & (r < 170) & (g < 45) & (b < 45) & (px[..., 3] > 200)
-    inner[:lower] = False
-    cols = np.where(inner.sum(axis=0) >= 4)[0]
-    tops = np.array([np.where(inner[:, x])[0][0] for x in cols])
-    # 以平滑弧線當新的下緣（逐欄直接裁會有鋸齒），再補一條描邊
-    rim = np.polyval(np.polyfit(cols, tops, 2), np.arange(im.width))[None, :]
-    ys = np.arange(im.height)[:, None]
-    px[..., :3][(ys > rim - 5) & (px[..., 3] > 0)] = (58, 30, 18)
-    px[..., 3] = (px[..., 3] * np.clip(rim - ys + 0.5, 0, 1)).astype(np.uint8)
-    return trim(Image.fromarray(px, "RGBA"))
-
-
 def key_white_outside(im: Image.Image) -> Image.Image:
     """白底的眼睛 → 透明；只去掉外圍的白，眼睛裡的反光保留。"""
     lum = np.asarray(im.convert("L"), dtype=np.float32)
@@ -264,8 +253,6 @@ def process_crops(only: str | None) -> list[str]:
                 im = match_body_blue(im)
         elif name == "shared_foot":
             im = im.transpose(Image.FLIP_LEFT_RIGHT)  # 基準是左腳，腳趾朝外
-        elif name == "shared_hat_fire":
-            im = open_headband(im)
         save(cap_side(im), OUT / "penguin" / f"{name}.png")
 
     if (not only or only in "shared_eyes") and (raw := sheet(SHEET_HATS)):
@@ -282,6 +269,47 @@ def process_crops(only: str | None) -> list[str]:
     return sorted(missing)
 
 
+def split_objects(im: Image.Image, n: int, name: str) -> list[Image.Image]:
+    """把去背後互不相連的 n 個物件切開，依由上到下、由左到右排序。"""
+    step = 4  # 縮小後做連通分析
+    a = np.asarray(im.getchannel("A")) > 10
+    h, w = a.shape[0] // step, a.shape[1] // step
+    small = a[: h * step, : w * step].reshape(h, step, w, step).any(axis=(1, 3))
+    label = np.zeros(small.shape, dtype=int)
+    count = 0
+    for y, x in zip(*np.where(small)):
+        if label[y, x]:
+            continue
+        count += 1
+        label[y, x] = count
+        stack = [(y, x)]
+        while stack:
+            cy, cx = stack.pop()
+            for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                if 0 <= ny < h and 0 <= nx < w and small[ny, nx] and not label[ny, nx]:
+                    label[ny, nx] = count
+                    stack.append((ny, nx))
+    found = []
+    for i in range(1, count + 1):
+        ys, xs = np.where(label == i)
+        if len(ys) >= 25:  # 忽略雜點
+            found.append((i, xs.min() * step, ys.min() * step, (xs.max() + 1) * step, (ys.max() + 1) * step))
+    if len(found) != n:
+        raise ValueError(f"{name}：預期 {n} 個物件，實際找到 {len(found)} 個，請確認物件之間有純洋紅空白。")
+    row_h = im.height / (n / 2)  # 兩欄排列
+    found.sort(key=lambda f: (int((f[2] + f[4]) / 2 // row_h), f[1]))
+    out = []
+    for i, *box in found:
+        # 只保留自己的連通區，框內鄰近物件探進來的部分清成透明
+        own = np.kron(label == i, np.ones((step, step), dtype=bool))
+        mask = np.zeros((im.height, im.width), dtype=bool)
+        mask[: own.shape[0], : own.shape[1]] = own
+        solo = np.array(im)
+        solo[~mask, 3] = 0
+        out.append(trim(Image.fromarray(solo, "RGBA").crop(tuple(box))))
+    return out
+
+
 def process_penguin(only: str | None) -> list[str]:
     missing = process_crops(only)
     for name in PENGUIN_SINGLES:
@@ -292,6 +320,16 @@ def process_penguin(only: str | None) -> list[str]:
             missing.append(str(src.relative_to(ROOT)))
             continue
         save(cap_side(trim(load_keyed(src))), OUT / "penguin" / f"{name}.png")
+    hat_src = SRC / "penguin" / f"{HAT_SHEET}.png"
+    if hat_src.exists():
+        hats = split_objects(load_keyed(hat_src), len(HAT_SHEET_NAMES), HAT_SHEET)
+        for name, hat in zip(HAT_SHEET_NAMES, hats):
+            if name in PENGUIN_SINGLES:
+                continue  # 已有單張原圖，不被合輯覆蓋
+            if name not in PENGUIN_SINGLES and (not only or only in name):
+                save(cap_side(hat), OUT / "penguin" / f"{name}.png")
+    else:
+        missing.append(str(hat_src.relative_to(ROOT)))
     for name, (variants, anchor) in PENGUIN_SHEETS.items():
         if only and only not in name:
             continue
@@ -315,6 +353,7 @@ def process_enemies(only: str | None) -> list[str]:
             missing.append(str(src.relative_to(ROOT)))
             continue
         im = trim(load_keyed(src))
+        w, h = w * ART_SCALE, h * ART_SCALE
         s = min(w / im.width, h / im.height)
         nw, nh = max(1, round(im.width * s)), max(1, round(im.height * s))
         small = resize(im, (nw, nh))

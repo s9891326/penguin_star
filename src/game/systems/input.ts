@@ -10,6 +10,8 @@ const START_BUTTON = 9
 export class GameInput {
   private state = new CommandState()
   private keys = {} as Record<Command, Phaser.Input.Keyboard.Key[]>
+  /** 上次取樣後按下的鍵：掉幀或命中停頓時快速點一下也不會漏掉 */
+  private taps = new Set<Command>()
 
   private scene: Phaser.Scene
 
@@ -19,6 +21,7 @@ export class GameInput {
     const bindings = useSettingsStore.getState().keys // 設定裡改的按鍵，下次進關卡生效
     for (const c of COMMANDS) {
       this.keys[c] = kb ? bindings[c].map((k) => kb.addKey(k)) : []
+      for (const k of this.keys[c]) k.on('down', () => this.taps.add(c))
     }
   }
 
@@ -39,7 +42,8 @@ export class GameInput {
       raw.drop ||= pad.Y
       raw.pause ||= pad.buttons[START_BUTTON]?.pressed ?? false
     }
-    this.state.update(raw)
+    this.state.update(raw, this.taps)
+    this.taps = new Set()
   }
 
   isDown(c: Command) {

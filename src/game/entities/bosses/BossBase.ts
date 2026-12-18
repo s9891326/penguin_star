@@ -60,6 +60,7 @@ export abstract class BossBase extends Enemy {
     this.invuln = Math.max(0, this.invuln - dt)
     if (this.dying > 0) return this.tickDying(dt)
     this.tick(dt)
+    this.sway += dt * (2 + Math.abs(this.body.velocity.x) * 0.08)
     this.sprite.setFlipX(this.dir < 0)
   }
 

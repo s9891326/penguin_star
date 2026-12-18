@@ -1,3 +1,6 @@
+import { FX } from '../art/fxTextures'
+import type { FxKey } from '../art/fxTextures'
+import { spriteFx } from '../systems/fx'
 import type { Rect } from '../entities/playerLogic'
 import { overlaps } from '../entities/playerLogic'
 import type { AbilityHost } from './types'
@@ -30,18 +33,25 @@ interface Particle {
   radius: number
   color: number
   life: number
+  /** 貼圖（預設圓點）、結束時的大小倍率、旋轉 */
+  key?: FxKey
+  grow?: number
+  spin?: number
 }
 
-/** 一顆往 (vx, vy) 飛、邊飛邊變小淡出的小圓粒子。 */
+/** 一顆往 (vx, vy) 飛、邊飛邊變小（grow > 1 則變大）淡出的粒子。 */
 export function particle(host: AbilityHost, p: Particle) {
-  const dot = host.scene.add.circle(p.x, p.y, p.radius, p.color).setDepth(7)
-  host.scene.tweens.add({
-    targets: dot,
-    x: p.x + p.vx * p.life,
-    y: p.y + p.vy * p.life,
-    alpha: 0,
-    scale: 0.3,
-    duration: p.life * 1000,
-    onComplete: () => dot.destroy(),
+  spriteFx(host.scene, p.key ?? FX.dot, {
+    x: p.x,
+    y: p.y,
+    dx: p.vx * p.life,
+    dy: p.vy * p.life,
+    size: p.radius * 2,
+    color: p.color,
+    life: p.life,
+    grow: p.grow,
+    angle: Math.random() * 360,
+    spin: p.spin,
+    ease: 'Linear',
   })
 }

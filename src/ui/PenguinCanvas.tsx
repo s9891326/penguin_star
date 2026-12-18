@@ -20,8 +20,8 @@ export function PenguinCanvas({
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: hostRef.current!,
-      width: 192,
-      height: 192,
+      width: 400,
+      height: 400,
       transparent: true,
       banner: false,
       audio: { noAudio: true },

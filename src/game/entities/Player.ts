@@ -8,6 +8,7 @@ import type { ActionName } from '../art/animations'
 import type { PaletteId } from '../art/palettes'
 import { PenguinRig } from '../art/PenguinRig'
 import { DEFAULT_HAT } from '../art/penguinParts'
+import { burst, dust } from '../systems/fx'
 import type { GameInput } from '../systems/input'
 import { Lasso } from '../systems/lasso'
 import { ringInReach, startSwing, stepSwing, swingPosition, swingVelocity } from '../systems/swing'
@@ -27,6 +28,8 @@ export const BODY_W = 18
 export const BODY_H = 30
 export const CROUCH_H = 18
 const RIG_SCALE = 0.75
+/** 跑步時每隔幾秒揚起一團煙塵 */
+const RUN_DUST_INTERVAL = 0.16
 
 /**
  * 玩家：Arcade 碰撞盒（Zone）+ PenguinRig 外觀。重力由自己施加（才能在水中、受傷時改變）。
@@ -76,6 +79,16 @@ export class Player implements AbilityHost {
   private wasOnFloor = false
   private onOneWayOnly = false
   private dead = false
+  /** 技能鍵緩衝：冷卻快結束、動作快做完時按下也會接著發動 */
+  private actionBuffer = 0
+  /** 動畫要從頭播（連續使用同一招時） */
+  private restartAnim = false
+  /** 身體的伸縮彈性：正 = 拉長（起跳）、負 = 壓扁（落地），會彈回 0 */
+  private stretch = 0
+  private stretchV = 0
+  private spinTime = 0
+  private dustTimer = 0
+  private fallSpeed = 0
 
   constructor(
     scene: Phaser.Scene,
@@ -226,6 +239,9 @@ export class Player implements AbilityHost {
     this.flapAnim = 0
     this.coyote = 0
     this.buffer = 0
+    this.actionBuffer = 0
+    this.stretch = 0
+    this.stretchV = 0
     this.runTime = 0
     this.facing = 1
     this.rig.play('idle')
@@ -271,6 +287,10 @@ export class Player implements AbilityHost {
     this.probeGround(onFloor)
     const head = this.overrides[0]
     if (head && (head.left -= dt) <= 0) this.overrides.shift()
+    this.actionBuffer = inp.justPressed('action')
+      ? t.actionBuffer
+      : Math.max(0, this.actionBuffer - dt)
+    this.updateBounce(dt, onFloor)
 
     // ───────── 受傷硬直 ─────────
     if (this.state === 'hurt') {
@@ -315,7 +335,7 @@ export class Player implements AbilityHost {
       this.dashTime -= dt
       b.velocity.x = this.dashVx
       b.velocity.y = 0
-      if (this.dashTime <= 0) b.velocity.x = this.dashVx * 0.4
+      if (this.dashTime <= 0) b.velocity.x = this.dashVx * 0.65
       this.state = 'fall'
       this.finish(false)
       return
@@ -354,9 +374,9 @@ export class Player implements AbilityHost {
     // ───────── 水平移動 ─────────
     if (!this.sliding) {
       if (dir !== 0 && !this.crouched && !this.lasso.active) this.facing = dir as 1 | -1
-      if (dir === 0 || dir !== this.lastDir) this.runTime = 0
+      // 換方向不歸零：跑步中轉身還是跑，不會突然變慢
+      if (dir === 0) this.runTime = 0
       else this.runTime += dt
-      if (onFloor && Math.abs(b.velocity.x) < t.walkSpeed * 0.5) this.runTime = 0
 
       const full = this.hat.kind === 'full' ? t.hatFullSpeedMul : 1
       const maxV = (this.runTime >= t.runAfter ? t.runSpeed : t.walkSpeed) * full
@@ -367,7 +387,10 @@ export class Player implements AbilityHost {
         b.velocity.x = approach(vx, 0, decel * dt)
       } else {
         const braking = Math.sign(vx) === -dir
-        b.velocity.x = approach(vx, dir * maxV, (braking ? Math.max(accel, decel) : accel) * dt)
+        const brake = onFloor && !this.onIce ? t.turnDecel : Math.max(accel, decel)
+        b.velocity.x = approach(vx, dir * maxV, (braking ? brake : accel) * dt)
+        if (dir !== this.lastDir && onFloor && Math.abs(vx) > t.walkSpeed)
+          dust(this.scene, this.x, b.bottom, dir === 1 ? -1 : 1, 11) // 急轉身揚起煙塵
       }
     }
     this.lastDir = dir
@@ -387,12 +410,16 @@ export class Player implements AbilityHost {
         this.buffer = 0
         this.coyote = 0
         jumpedNow = true
+        this.stretchV = 3.2
+        dust(this.scene, this.x, b.bottom, 0, 8)
       }
     } else if (inp.justPressed('jump') && !onFloor && this.flapsLeft > 0) {
       b.velocity.y = -t.flapVelocity
       this.flapsLeft--
       this.flapAnim = t.flapAnimTime
       this.jumping = false
+      this.stretchV = 2
+      dust(this.scene, this.x, b.bottom + 2, 0, 7)
     }
 
     if (this.jumping) {
@@ -403,7 +430,8 @@ export class Player implements AbilityHost {
       }
     }
 
-    b.velocity.y = Math.min(b.velocity.y + t.gravity * dt, t.maxFall, this.vyLimit)
+    const gravity = t.gravity * (b.velocity.y > 0 ? t.fallGravityMul : 1)
+    b.velocity.y = Math.min(b.velocity.y + gravity * dt, t.maxFall, this.vyLimit)
 
     // ───────── 狀態與動畫 ─────────
     const airborne = !onFloor || jumpedNow
@@ -464,6 +492,33 @@ export class Player implements AbilityHost {
     this.overrides.push({ name, left: seconds })
   }
 
+  /** 出招：立刻換成這個動作、從頭播（不排在前一招後面，連按才跟得上）。 */
+  private startAnim(name: ActionName, seconds: number) {
+    this.overrides = [{ name, left: seconds }]
+    this.restartAnim = true
+  }
+
+  /** 起跳拉長、落地壓扁、跑步煙塵。 */
+  private updateBounce(dt: number, onFloor: boolean) {
+    const landed = onFloor && !this.wasOnFloor && this.fallSpeed > 120
+    if (landed) {
+      this.stretchV = -this.fallSpeed / 90
+      dust(this.scene, this.x, this.body.bottom, 0, 7 + this.fallSpeed / 60)
+    }
+    this.fallSpeed = onFloor ? 0 : this.body.velocity.y
+    // 阻尼彈簧
+    this.stretchV += (-this.stretch * 420 - this.stretchV * 24) * dt
+    this.stretch += this.stretchV * dt
+
+    this.spinTime = this.overrides[0]?.name === 'spin' ? this.spinTime + dt : 0
+    this.dustTimer -= dt
+    const fast = onFloor && Math.abs(this.body.velocity.x) > tuning.walkSpeed * 1.05
+    if (fast && this.dustTimer <= 0) {
+      this.dustTimer = this.sliding ? RUN_DUST_INTERVAL / 2 : RUN_DUST_INTERVAL
+      dust(this.scene, this.x, this.body.bottom, this.body.velocity.x > 0 ? -1 : 1)
+    }
+  }
+
   /** 套索的出手點：胸口高度、面向方向一點點。 */
   private hand() {
     return { x: this.x + this.facing * 8, y: this.body.bottom - 20 }
@@ -507,11 +562,14 @@ export class Player implements AbilityHost {
     }
     switch (this.hat.kind) {
       case 'none':
-        if (inp.justPressed('action') && !this.sliding) this.throwLasso()
+        if (this.actionBuffer > 0 && !this.sliding) {
+          this.actionBuffer = 0
+          this.throwLasso()
+        }
         break
       case 'full':
         if (inp.justPressed('down')) this.swallow()
-        else if (inp.justPressed('action')) this.spit()
+        else if (this.actionBuffer > 0) this.spit()
         break
       case 'ability':
         this.updateAbility(dt)
@@ -532,7 +590,7 @@ export class Player implements AbilityHost {
     )
     if (ring) return this.grabRing(ring)
     this.lasso.start()
-    this.queueAnim('lasso', 0.3)
+    this.startAnim('lasso', 0.3)
   }
 
   private swingParams(): SwingParams {
@@ -561,7 +619,7 @@ export class Player implements AbilityHost {
       this.swingParams(),
     )
     this.swingTime = 0
-    this.queueAnim('lasso', 0.3)
+    this.startAnim('lasso', 0.3)
   }
 
   /** 盪的時候：← → 推擺，跳 / 套索鍵 / 撞到東西就鬆手飛出去。 */
@@ -600,6 +658,7 @@ export class Player implements AbilityHost {
     const target = lasso.target
     if (target && !target.alive) lasso.retract()
 
+    const reached = lasso.len
     const { caught } = lasso.update(
       dt,
       {
@@ -608,7 +667,7 @@ export class Player implements AbilityHost {
         pullSpeed: t.lassoPullSpeed,
         backSpeed: t.lassoBackSpeed,
       },
-      (len) => this.probeGrab(len),
+      (len) => this.probeGrab(reached, len),
       (len) => {
         const tip = this.tip(len)
         return pointInRects(tip.x, tip.y, this.geo.solids)
@@ -620,6 +679,13 @@ export class Player implements AbilityHost {
     }
     if (caught) {
       caught.consume()
+      this.actionBuffer = 0 // 拉回途中連按的 X 不要馬上把它吐掉
+      this.stretchV = -2.5
+      burst(this.scene, this.x, this.body.top - 4, {
+        count: 8,
+        colors: [0xffd96b, 0xffffff],
+        star: true,
+      })
       this.setHat(hatState.grab(this.hat, caught.abilityId ?? null))
     }
   }
@@ -629,9 +695,16 @@ export class Player implements AbilityHost {
     return { x: hand.x + this.facing * len, y: hand.y }
   }
 
-  private probeGrab(len: number): Grabbable | null {
-    const tip = this.tip(len)
-    const box: Rect = { x: tip.x - 5, y: tip.y - 10, w: 10, h: 20 }
+  /** 繩圈這一幀從 from 掃到 to 的範圍（甩得快也不會跳過中間的敵人）。 */
+  private probeGrab(from: number, to: number): Grabbable | null {
+    const a = this.tip(from)
+    const b = this.tip(to)
+    const box: Rect = {
+      x: Math.min(a.x, b.x) - 8,
+      y: a.y - 16,
+      w: Math.abs(b.x - a.x) + 16,
+      h: 32,
+    }
     return (
       this.link.grabbables().find((g) => g.alive && g.grabbable && overlaps(box, g.bounds())) ??
       null
@@ -642,15 +715,17 @@ export class Player implements AbilityHost {
   private swallow() {
     const { state, gained } = hatState.swallow(this.hat)
     this.setHat(state)
-    this.queueAnim('swallow', 0.5)
+    this.startAnim('swallow', 0.5)
     if (gained) this.queueAnim('cheer', 0.9)
   }
 
   /** X 吐星星。 */
   private spit() {
     const { state } = hatState.spit(this.hat)
+    this.actionBuffer = 0
     this.setHat(state)
-    this.queueAnim('spit', 0.38)
+    this.startAnim('spit', 0.38)
+    this.stretchV = 2
     const hand = this.hand()
     new StarBullet(
       this.scene,
@@ -669,11 +744,12 @@ export class Player implements AbilityHost {
     const inp = this.input
     rt.cooldownLeft = Math.max(0, rt.cooldownLeft - dt)
 
-    if (!rt.holding && inp.justPressed('action') && rt.cooldownLeft <= 0) {
+    if (!rt.holding && this.actionBuffer > 0 && rt.cooldownLeft <= 0) {
+      this.actionBuffer = 0
       rt.holding = true
       rt.holdTime = 0
       const anim = ability.anim ?? (ability.holdAnim ? null : 'lasso')
-      if (anim) this.queueAnim(anim, ACTIONS[anim].duration / 1000)
+      if (anim) this.startAnim(anim, ACTIONS[anim].duration / 1000)
       ability.onActivate?.(this, rt)
     }
     if (rt.holding) {
@@ -719,20 +795,38 @@ export class Player implements AbilityHost {
     if (!this.lasso.active) return
     const hand = this.hand()
     const tip = this.tip(this.lasso.len)
-    g.lineStyle(2, 0xc98a55)
-    g.lineBetween(hand.x, hand.y, tip.x, tip.y)
-    g.lineStyle(2, 0x6b4226)
-    g.strokeEllipse(tip.x, tip.y, 10, 14)
+    // 甩出去時繩子帶一點波浪，拉直後變平
+    const wave = this.lasso.phase === 'out' ? 5 : 2
+    const pts = Array.from({ length: 13 }, (_, i) => {
+      const s = i / 12
+      return {
+        x: hand.x + (tip.x - this.facing * 9 - hand.x) * s,
+        y: hand.y + Math.sin(s * Math.PI * 3) * wave * (1 - s),
+      }
+    })
+    g.lineStyle(4, 0x4a2c1c)
+    g.strokePoints(pts)
+    g.lineStyle(2, 0xe8b06a)
+    g.strokePoints(pts)
+    // 繩圈：深色描邊 + 亮色繩子
+    g.lineStyle(4.5, 0x4a2c1c)
+    g.strokeEllipse(tip.x, tip.y, 18, 26)
+    g.lineStyle(2.4, 0xe8b06a)
+    g.strokeEllipse(tip.x, tip.y, 18, 26)
   }
 
   private play(action: ActionName) {
-    if (this.rig.currentAction !== action) this.rig.play(action)
+    if (this.rig.currentAction !== action || this.restartAnim) this.rig.play(action)
+    this.restartAnim = false
   }
 
   private syncRig() {
     const b = this.body
     this.rig.setPosition(b.position.x + b.halfWidth, b.position.y + b.height)
     this.rig.setFacing(this.facing > 0 ? 'right' : 'left')
+    const s = Phaser.Math.Clamp(this.stretch, -0.28, 0.28)
+    const turn = this.spinTime > 0 ? Math.cos(this.spinTime * 22) : 1 // 旋風：整隻轉圈
+    this.rig.setScale(RIG_SCALE * (1 - s * 0.8) * turn, RIG_SCALE * (1 + s))
   }
 
   /** 偵測腳下是什麼：冰面、只有單向平台。 */

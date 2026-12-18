@@ -1,6 +1,8 @@
 import Phaser from 'phaser'
 import type { ProjectileSpec } from '../abilities/types'
-import { burst } from '../systems/fx'
+import { FX } from '../art/fxTextures'
+import { burst, shockRing, spriteFx } from '../systems/fx'
+import { BallView } from './ballView'
 import { overlaps, pointInRects } from './playerLogic'
 import type { Rect } from './playerLogic'
 import type { PlayerLink } from './targets'
@@ -14,7 +16,7 @@ export class PlayerProjectile {
   private spec: ProjectileSpec
   private link: PlayerLink
   private walls: Rect[]
-  private shape: Phaser.GameObjects.Arc
+  private shape: BallView
   private vy: number
   private life: number
 
@@ -25,10 +27,7 @@ export class PlayerProjectile {
     this.walls = walls
     this.vy = spec.vy
     this.life = spec.life
-    this.shape = scene.add
-      .circle(spec.x, spec.y, spec.radius, spec.color)
-      .setStrokeStyle(1.5, spec.stroke)
-      .setDepth(6)
+    this.shape = new BallView(scene, spec)
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.step, this)
   }
 
@@ -38,8 +37,7 @@ export class PlayerProjectile {
     const prevX = shape.x
     const prevY = shape.y
     this.vy += spec.gravity * dt
-    shape.x += spec.vx * dt
-    shape.y += this.vy * dt
+    shape.move(spec.vx * dt, this.vy * dt, dt)
     this.life -= dt
 
     const r = spec.radius
@@ -62,32 +60,44 @@ export class PlayerProjectile {
     const { blast } = this.spec
     if (blast) this.explode(x, y, blast.radius, blast.damage)
     else {
-      const spark = this.scene.add.circle(x, y, this.spec.radius, this.spec.color, 0.8).setDepth(7)
-      this.scene.tweens.add({
-        targets: spark,
-        scale: 2,
-        alpha: 0,
-        duration: 160,
-        onComplete: () => spark.destroy(),
-      })
+      shockRing(this.scene, x, y, this.spec.radius * 3, 0xfff3b0)
+      burst(this.scene, x, y, { count: 5, colors: [0xffffff, 0xffe9a8], star: true, spread: 18 })
     }
   }
 
   private explode(x: number, y: number, radius: number, damage: number) {
-    burst(this.scene, x, y, {
-      count: 12,
-      colors: [0xffe45c, 0xffb02e, 0xf2704a],
-      spread: radius,
-      radius: 4,
-      life: 0.4,
+    // 閃光 → 火團往外炸開 → 衝擊圈 + 火星，範圍就是實際傷害範圍
+    spriteFx(this.scene, FX.glow, {
+      x,
+      y,
+      size: radius * 3,
+      color: 0xfff3b0,
+      grow: 1.2,
+      life: 0.22,
     })
-    const flash = this.scene.add.circle(x, y, radius, 0xfff3b0, 0.7).setDepth(7)
-    this.scene.tweens.add({
-      targets: flash,
-      scale: 1.25,
-      alpha: 0,
-      duration: 220,
-      onComplete: () => flash.destroy(),
+    const fire = [0xf2502e, 0xff8a2e, 0xffd24a]
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12 + Math.random() * 0.4
+      const d = radius * (0.35 + Math.random() * 0.35)
+      spriteFx(this.scene, FX.puff, {
+        x: x + Math.cos(a) * d * 0.4,
+        y: y + Math.sin(a) * d * 0.4,
+        dx: Math.cos(a) * d,
+        dy: Math.sin(a) * d,
+        size: radius * (0.55 + Math.random() * 0.3),
+        color: fire[i % 3],
+        grow: 1.1,
+        spin: 60,
+        life: 0.3 + Math.random() * 0.18,
+      })
+    }
+    shockRing(this.scene, x, y, radius * 1.1, 0xffffff)
+    burst(this.scene, x, y, {
+      count: 10,
+      colors: fire,
+      spread: radius * 1.2,
+      star: true,
+      life: 0.5,
     })
     const area: Rect = { x: x - radius, y: y - radius, w: radius * 2, h: radius * 2 }
     for (const t of [...this.link.targets()]) {

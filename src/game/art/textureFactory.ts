@@ -7,7 +7,7 @@ import type { Palette, PaletteId } from './palettes'
 import type { PartArt, PartKind } from './penguinParts'
 
 /** SVG 以此倍率點陣化，rig 內每個部件再縮回 1/TEXTURE_SCALE，放大時才不會糊。 */
-export const TEXTURE_SCALE = 3
+export const TEXTURE_SCALE = 4
 
 const BASE = import.meta.env.BASE_URL
 

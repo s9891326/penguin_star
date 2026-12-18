@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { ART_SCALE } from './artScale'
 
 /** BOSS 與極光碎片的貼圖 key。 */
 export const BOSS_TEX = {
@@ -10,7 +11,7 @@ export const BOSS_TEX = {
 } as const
 
 /**
- * Gemini 版圖（提示詞見 docs/ART_PROMPTS.md §9）：由 LevelScene.preload 載入，尺寸必須等於下面 SPECS 的 w×h。
+ * Gemini 版圖（提示詞見 docs/ART_PROMPTS.md §9）：由 LevelScene.preload 載入，尺寸必須等於下面 SPECS 的 w×h 乘上 ART_SCALE。
  * 缺圖時 createBossTextures 會用下面的簡單形狀補上同一個 key（TODO: 換成 Gemini 圖）。
  */
 export const BOSS_ART: [key: string, path: string][] = [
@@ -139,9 +140,11 @@ export function createBossTextures(textures: Phaser.Textures.TextureManager) {
   for (const { key, w, h, draw } of SPECS) {
     if (textures.exists(key)) continue
     const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    draw(canvas.getContext('2d')!)
+    canvas.width = w * ART_SCALE
+    canvas.height = h * ART_SCALE
+    const ctx = canvas.getContext('2d')!
+    ctx.scale(ART_SCALE, ART_SCALE)
+    draw(ctx)
     textures.addCanvas(key, canvas)
   }
 }

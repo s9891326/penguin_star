@@ -1,9 +1,11 @@
+import { FX } from '../art/fxTextures'
+import { shockRing } from '../systems/fx'
 import { forTargetsIn, particle, sideOf } from './effects'
 import type { Ability } from './types'
 
-const RANGE_W = 56
-const RANGE_H = 46
-const HIT_INTERVAL = 0.22
+const RANGE_W = 124
+const RANGE_H = 84
+const HIT_INTERVAL = 0.2
 const RISE_SPEED = 48
 /** 一次起飛最多能緩緩上升多久，落地才恢復。 */
 const RISE_TIME = 1.5
@@ -29,13 +31,25 @@ export const whirlwind: Ability = {
     rt.data.fx -= dt
     if (rt.data.fx <= 0) {
       rt.data.fx = 0.05
+      // 一圈圈壓扁的氣流由下往上變寬，看起來像龍捲風
+      rt.data.turn = ((rt.data.turn ?? 0) + 1) % 4
+      const level = rt.data.turn
+      shockRing(
+        host.scene,
+        host.x,
+        host.y + RANGE_H * (0.36 - level * 0.22),
+        RANGE_W * (0.3 + level * 0.07),
+        COLORS[level % COLORS.length],
+        0.3,
+      )
       const a = Math.random() * Math.PI * 2
       particle(host, {
-        x: host.x + Math.cos(a) * 22,
-        y: host.y + Math.sin(a) * 18,
-        vx: -Math.sin(a) * 60,
-        vy: Math.cos(a) * 50,
-        radius: 2 + Math.random() * 1.5,
+        key: FX.puff,
+        x: host.x + Math.cos(a) * RANGE_W * 0.38,
+        y: host.y + Math.sin(a) * RANGE_H * 0.38,
+        vx: -Math.sin(a) * 150,
+        vy: Math.cos(a) * 60 - 40,
+        radius: 4 + Math.random() * 3,
         color: COLORS[Math.floor(Math.random() * COLORS.length)],
         life: 0.25,
       })

@@ -823,8 +823,10 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
 
 // ───────────── 取樣（純函式，方便測試）─────────────
 
+export type Poses = Record<PartId, FullPose>
+
 export interface Sample {
-  poses: Record<PartId, FullPose>
+  poses: Poses
   eyes: EyeKind
   beak: BeakKind
   finished: boolean
@@ -850,6 +852,17 @@ function trackAt<T>(track: Track<T>, u: number): T {
 }
 
 const CHANNELS = ['x', 'y', 'r', 'sx', 'sy', 'a'] as const
+
+/** 兩組姿勢之間的混合（s = 0 → a，1 → b）。 */
+export function blendPoses(a: Poses, b: Poses, s: number): Poses {
+  const out = {} as Poses
+  for (const part of PART_IDS) {
+    const pose = {} as FullPose
+    for (const ch of CHANNELS) pose[ch] = a[part][ch] + (b[part][ch] - a[part][ch]) * s
+    out[part] = pose
+  }
+  return out
+}
 
 export function sampleAction(def: ActionDef, elapsedMs: number): Sample {
   const { u, finished } = normalizeTime(def, elapsedMs)

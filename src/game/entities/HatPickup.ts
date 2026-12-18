@@ -1,11 +1,12 @@
 import type Phaser from 'phaser'
 import type { AbilityId } from '../abilities/types'
+import { TEXTURE_SCALE } from '../art/textureFactory'
 import { tuning } from './playerTuning'
 
 const PICKUP_DELAY = 0.6
 const BLINK_AT = 2
-/** 貼圖是 3 倍點陣，戴在頭上的縮放 = 1/3 × 0.9（帽子比例）× 0.75（玩家縮放） */
-const SCALE = (1 / 3) * 0.9 * 0.75
+/** 戴在頭上的縮放 = 1/TEXTURE_SCALE × 0.9（帽子比例）× 0.75（玩家縮放） */
+const SCALE = (1 / TEXTURE_SCALE) * 0.9 * 0.75
 
 /** 受傷時彈飛的能力帽：落地後可撿回，hatLostTime 秒後消失（最後兩秒閃爍）。 */
 export class HatPickup {

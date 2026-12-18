@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import type { ActionName } from '../game/art/animations'
 import { PenguinRig } from '../game/art/PenguinRig'
 import { loadPenguinTextures } from '../game/art/textureFactory'
-import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
+import { GAME_HEIGHT, GAME_WIDTH, setupCamera } from '../game/view'
 import { useCharacterPreview } from './characterPreviewStore'
 
 const GROUND_Y = GAME_HEIGHT - 40
@@ -19,7 +19,7 @@ export class DevCharacterScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setBackgroundColor('#cfe6f7').setRoundPixels(false)
+    setupCamera(this.cameras.main).setBackgroundColor('#cfe6f7')
     this.add
       .rectangle(GAME_WIDTH / 2, GROUND_Y + 20, GAME_WIDTH, 40, 0xffffff)
       .setStrokeStyle(2, 0x9bb8d3)

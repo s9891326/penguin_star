@@ -1,4 +1,7 @@
 import Phaser from 'phaser'
+import { FX } from '../../art/fxTextures'
+import { spriteFx } from '../../systems/fx'
+import { BallView } from '../ballView'
 import { overlaps, pointInRects } from '../playerLogic'
 import type { EnemyContext } from './Enemy'
 
@@ -18,7 +21,7 @@ export interface ProjectileSpec {
 export class EnemyProjectile {
   private ctx: EnemyContext
   private spec: ProjectileSpec
-  private shape: Phaser.GameObjects.Arc
+  private shape: BallView
   private vy: number
   private life: number
 
@@ -27,10 +30,7 @@ export class EnemyProjectile {
     this.spec = spec
     this.vy = spec.vy
     this.life = spec.life
-    this.shape = ctx.scene.add
-      .circle(spec.x, spec.y, spec.radius, spec.color)
-      .setStrokeStyle(1.5, spec.stroke)
-      .setDepth(6)
+    this.shape = new BallView(ctx.scene, spec)
     ctx.scene.events.on(Phaser.Scenes.Events.UPDATE, this.step, this)
   }
 
@@ -38,8 +38,7 @@ export class EnemyProjectile {
     const dt = Math.min(delta, 50) / 1000
     const { spec, shape, ctx } = this
     this.vy += spec.gravity * dt
-    shape.x += spec.vx * dt
-    shape.y += this.vy * dt
+    shape.move(spec.vx * dt, this.vy * dt, dt)
     this.life -= dt
 
     const r = spec.radius
@@ -59,14 +58,8 @@ export class EnemyProjectile {
     const { x, y } = this.shape
     const { scene } = this.ctx
     this.destroy()
-    const puff = scene.add.circle(x, y, this.spec.radius, this.spec.color, 0.8).setDepth(7)
-    scene.tweens.add({
-      targets: puff,
-      scale: 2,
-      alpha: 0,
-      duration: 160,
-      onComplete: () => puff.destroy(),
-    })
+    const { radius, color } = this.spec
+    spriteFx(scene, FX.puff, { x, y, size: radius * 3, color, grow: 1.8, life: 0.24 })
   }
 
   private destroy() {

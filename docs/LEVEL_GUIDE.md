@@ -18,7 +18,7 @@
 |---|---|
 | 圖塊大小 | **16×16**（地圖與圖塊集都是） |
 | 方向 / 格式 | 正交（Orthogonal）、右下順序；圖層資料編碼用 **CSV**（Tiled 預設；Base64 也可，但不要壓縮） |
-| 圖塊集 | **嵌入地圖**（`Embed Tileset`，不要用外部 `.tsx/.tsj`，Phaser 讀不到）。圖片是 `public/art/tilesets/snow.png`，圖塊集名稱隨意（程式取地圖裡第一個圖塊集） |
+| 圖塊集 | **嵌入地圖**（`Embed Tileset`，不要用外部 `.tsx/.tsj`，Phaser 讀不到）。圖片是 `public/art/tilesets/snow.png`，圖塊集名稱隨意（程式取地圖裡第一個圖塊集）。圖塊集圖片只供 Tiled 編輯時看，遊戲裡的地形由 `src/game/art/terrain.ts` 依圖塊種類重畫 |
 | 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert` |
 | 地圖屬性 `background` | 字串，視差背景圖組名稱，預設 `snow`（讀 `public/art/bg/<名稱>_far/mid/near.png`，沒圖就用漸層） |
 

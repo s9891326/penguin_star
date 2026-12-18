@@ -1,8 +1,9 @@
+import { FX } from '../art/fxTextures'
 import { forTargetsIn, frontRect, particle } from './effects'
 import type { Ability } from './types'
 
-const BREATH_W = 56
-const BREATH_H = 30
+const BREATH_W = 116
+const BREATH_H = 52
 const COLORS = [0xffffff, 0xd8f4ff, 0x9fd8f5]
 
 /** 冰晶帽：按一下吹出冰息，範圍內的敵人被凍成冰塊（可踢、可當踏板）。 */
@@ -16,15 +17,21 @@ export const ice: Ability = {
   damage: 0,
 
   onActivate(host) {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 22; i++) {
+      const life = 0.3 + Math.random() * 0.2
+      const reach = (BREATH_W - 16) * (0.45 + Math.random() * 0.55)
+      const flake = i % 3 === 0 // 霧氣裡夾著雪花
       particle(host, {
-        x: host.x + host.facing * 10,
-        y: host.y - 4 + (Math.random() - 0.5) * 10,
-        vx: host.facing * (110 + Math.random() * 60),
-        vy: (Math.random() - 0.5) * 40,
-        radius: 2 + Math.random() * 2.5,
-        color: COLORS[i % COLORS.length],
-        life: 0.3 + Math.random() * 0.1,
+        key: flake ? FX.flake : FX.puff,
+        x: host.x + host.facing * 12,
+        y: host.y - 3 + (Math.random() - 0.5) * 8,
+        vx: (host.facing * reach) / life,
+        vy: ((Math.random() - 0.5) * BREATH_H * 0.8) / life,
+        radius: flake ? 4 + Math.random() * 3 : 5 + Math.random() * 3,
+        grow: flake ? 1 : 2.2,
+        spin: 160,
+        color: flake ? 0x5fc4f5 : COLORS[i % COLORS.length],
+        life,
       })
     }
     forTargetsIn(host, frontRect(host, BREATH_W, BREATH_H), (t) =>

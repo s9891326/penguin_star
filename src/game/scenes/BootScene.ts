@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { EventBus, Events } from '../../bridge/EventBus'
-import { GAME_HEIGHT, GAME_WIDTH } from '../config'
+import { GAME_HEIGHT, GAME_WIDTH, setupCamera } from '../view'
 
 const COLORS = ['#ffffff', '#ffd54a', '#7fd6ff', '#ff8fb1']
 
@@ -13,6 +13,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    setupCamera(this.cameras.main)
     this.title = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'Penguin Star', {
         fontFamily: 'sans-serif',
