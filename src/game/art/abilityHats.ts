@@ -54,7 +54,7 @@ registerHat('ice', (p) =>
   ),
 )
 
-// ── P9 的 6 頂能力帽：簡單幾何形狀的補位造型。TODO: 換成 Gemini 圖（shared_hat_<能力>.png，見 docs/ART_PROMPTS.md §10）──
+// ── P9 的 6 頂能力帽：簡單幾何形狀的後備造型；實際遊戲用 Gemini 圖 shared_hat_<能力>.png（見 docs/ART_PROMPTS.md §10），缺圖才用這裡的 SVG ──
 const crest = (p: Palette, d: string, fill: string, extra = '') =>
   `<path d="${d}" fill="${fill}" stroke="${p.outline}" stroke-width="1.8" stroke-linejoin="round"/>${extra}`
 
