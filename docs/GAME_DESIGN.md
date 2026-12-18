@@ -298,6 +298,16 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **打磨** `systems/fx.ts` + `LevelScene`：命中停頓（打中敵人 50ms、打中 BOSS 90ms、玩家受傷 70ms；停頓時世界凍結且不取樣輸入，按鍵不會漏）、受傷畫面晃動（沿用「畫面晃動」設定）、粒子（受擊星星、死亡星星 + 煙、冰牆融化、落地雪花、極光碎片光點、畫面飄雪）。
 - **美術**：大熊、小雪球、極光碎片的 Gemini 提示詞在 `docs/ART_PROMPTS.md` §9；缺圖時用簡單形狀補位（`art/bossArt.ts`）。**BOSS 相關項目要等圖放好並實際載入驗證才打勾。**
 
+### 7.11 其餘 6 種能力（P9）
+
+- **能力**（`abilities/`，各一個檔 + `registry.ts` 註冊）：雷電帽（按一下身邊放電）、神槍手帽（點 = 軟木塞，按住 0.6 秒再放 = 蓄力彈傷害 ×2）、旋風帽（按住旋轉打身邊、空中緩升最多 1.5 秒、落地恢復）、工地帽（0.2 秒後鎚下，傷害 3）、炸彈帽（拋物線炸彈，爆炸半徑 36）、雨傘帽（按住舉傘擋頭頂來的石頭與彈、空中緩降）。`Ability` 新增 `description` / `controls`（圖鑑用）、`anim` / `holdAnim`（攻擊動作，`animations.ts` 新增 `zap aim spin smash throw guard`）；`onRelease` 多一個 `cancelled` 參數（受傷 / 入水 / 換帽時不該再發動，例如神槍手不會亂射）。
+- **玩家掛勾**（`AbilityHost`）：`limitVy`（限制垂直速度：負 = 上升、正 = 緩降）、`raiseShield`、`launch`（射彈，`entities/PlayerProjectile.ts`：軟木塞 / 炸彈，命中、撞牆或時間到結束，`blast` 有設就爆炸）。`HitTarget.interact(kind)`（`zap | cork | smash | blast | gust`）讓機關對能力作出反應，火焰仍走 `burn()`。
+- **來源敵人** `entities/enemies/foes.ts`（`createEnemy` 在 `enemies/index.ts` 合併 W1 與這 6 種）：電電鰻（兩側電弧）→ 雷電、仙人掌槍手（站著射軟木塞）→ 神槍手、旋風蝙蝠（飄浮）→ 旋風、海狸工頭（3 血、近距離衝刺）→ 工地、炸彈螃蟹（拋炸彈）→ 炸彈、傘傘水母（飄浮）→ 雨傘。敵人世界（W2–W4）在 P10 做。從頭頂落下的敵彈（`EnemyProjectile`）會被舉著的雨傘擋掉。
+- **關卡機關** `entities/mechanisms.ts`，物件規範見 LEVEL_GUIDE：`switch`（電力 / 標靶）+ `gate`（同 `id` 打開，過門回來仍是開的）、`stake`（工地帽）、`cracked_wall`（炸彈）、`fan`（旋風吹動 7 秒，氣流柱把玩家往上推）、`rock_fall`（定時落石，雨傘可擋）。外觀是補位形狀（§12 提示詞待補）。工地帽只做「木樁」，沒做會讓人掉下去的硬地板。
+- **能力圖鑑**：暫停選單「能力圖鑑」（`ui/AbilityCodex.tsx`）。取得過的能力記在存檔旗標 `ability:<id>`（`systems/codex.ts`），沒取得過顯示「？？？」。
+- **開發頁** `?dev=abilities`：能力測試場 `public/levels/ability_test.tmj`（`scripts/gen_w1_levels.mjs` 產生），由左到右六站各有來源敵人 + 該能力的機關，面板可一鍵換上任何能力。
+- **美術**：6 頂帽子（§10）與 6 隻敵人（§11）的 Gemini 提示詞已寫好、`process_art.py` 已收；缺圖用補位形狀。**帽子造型要等圖放好並載入驗證才打勾。**
+
 ### 7.6 美術資源流程（Gemini）
 
 - **範圍**：P4 之後新增的所有美術圖（角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖）一律由使用者用 Gemini 生成。P1–P4 已完成的程式繪製素材（`PenguinRig` 部件、`art/tiles.ts`、`art/enemyArt.ts`）維持現狀，是否替換為 Gemini 圖列在 ROADMAP「待決定事項」。企鵝與 W1 敵人已決定換：企鵝**逐部件**換圖（`art/geminiParts.ts` 把 Gemini 圖自動對齊到 SVG 部件輪廓，缺圖用 SVG 版；肚子併入身體圖），敵人與掉落物每個一張（`enemyArt.ts` 的 `ENEMY_ART`，缺圖用 canvas 版）；原圖放 `art_src/`，`scripts/process_art.py` 去背裁邊。

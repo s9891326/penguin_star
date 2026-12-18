@@ -11,12 +11,19 @@ import './index.css'
 const CharacterPreview = lazy(() => import('./dev/CharacterPreview'))
 const TuningPanel = lazy(() => import('./dev/TuningPanel'))
 const StoryPreview = lazy(() => import('./dev/StoryPreview'))
+const AbilityPlayground = lazy(() => import('./dev/AbilityPlayground'))
 
 export default function App() {
   const dev = new URLSearchParams(location.search).get('dev')
-  if (dev === 'character' || dev === 'tuning' || dev === 'story') {
+  if (dev === 'character' || dev === 'tuning' || dev === 'story' || dev === 'abilities') {
     const Page =
-      dev === 'character' ? CharacterPreview : dev === 'story' ? StoryPreview : TuningPanel
+      dev === 'character'
+        ? CharacterPreview
+        : dev === 'story'
+          ? StoryPreview
+          : dev === 'abilities'
+            ? AbilityPlayground
+            : TuningPanel
     return (
       <Suspense fallback={null}>
         <Page />

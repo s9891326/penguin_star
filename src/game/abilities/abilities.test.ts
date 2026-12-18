@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ACTIONS } from '../art/animations'
 import { PALETTES } from '../art/palettes'
 import { getPartArt, hatKeys } from '../art/penguinParts'
 import { Lasso } from '../systems/lasso'
@@ -6,6 +7,9 @@ import type { LassoParams } from '../systems/lasso'
 import { DEFAULT_TUNING } from '../entities/playerTuning'
 import * as hat from './hatState'
 import { allAbilities, getAbility } from './registry'
+import { newRuntime } from './types'
+import type { AbilityHost, ProjectileSpec } from './types'
+import type { HitTarget, Interaction } from '../entities/targets'
 
 describe('帽子狀態機', () => {
   it('完整流程：無能力 → hatFull → 吸收 → 有能力 → 受傷 → 帽子飛出 → 撿回', () => {
@@ -152,12 +156,14 @@ describe('套索', () => {
 })
 
 describe('能力註冊表', () => {
-  it('火焰帽、冰晶帽已註冊，id 與 registry 對得上', () => {
+  it('8 種能力都已註冊，id 與 registry 對得上', () => {
     expect(
       allAbilities()
         .map((a) => a.id)
         .sort(),
-    ).toEqual(['fire', 'ice'])
+    ).toEqual(
+      ['bomb', 'fire', 'hardhat', 'ice', 'sharpshooter', 'thunder', 'umbrella', 'whirlwind'].sort(),
+    )
     expect(getAbility('fire')?.name).toBe('火焰帽')
     expect(getAbility('ice')?.name).toBe('冰晶帽')
     expect(getAbility('nope')).toBeNull()
@@ -175,11 +181,197 @@ describe('能力註冊表', () => {
     }
   })
 
+  it('每個能力都有圖鑑說明與操作方式，攻擊動作存在', () => {
+    for (const a of allAbilities()) {
+      expect(a.description.length, a.id).toBeGreaterThan(5)
+      expect(a.controls.length, a.id).toBeGreaterThan(3)
+      for (const anim of [a.anim, a.holdAnim]) if (anim) expect(ACTIONS[anim], a.id).toBeDefined()
+    }
+  })
+
   it('每個能力都有名稱、非負冷卻與傷害', () => {
     for (const a of allAbilities()) {
       expect(a.name.length).toBeGreaterThan(0)
       expect(a.cooldown).toBeGreaterThanOrEqual(0)
       expect(a.damage).toBeGreaterThanOrEqual(0)
     }
+  })
+})
+
+/** 假的玩家：記下能力做了什麼（粒子用的 scene 全部是空操作）。 */
+function fakeHost(opts: { onFloor?: boolean; targets?: HitTarget[] } = {}) {
+  const log = {
+    launched: [] as ProjectileSpec[],
+    limits: [] as number[],
+    shields: 0,
+  }
+  const sprite = { setDepth: () => sprite, destroy() {} }
+  const host: AbilityHost = {
+    scene: { add: { circle: () => sprite }, tweens: { add() {} } } as never,
+    x: 100,
+    y: 100,
+    facing: 1,
+    isOnFloor: opts.onFloor ?? true,
+    targets: () => opts.targets ?? [],
+    dash() {},
+    limitVy: (v) => log.limits.push(v),
+    raiseShield: () => log.shields++,
+    launch: (spec) => log.launched.push(spec),
+  }
+  return { host, log }
+}
+
+/** 一個在 (x, y) 的靶：記下被打了幾下、被什麼能力作用。 */
+function fakeTarget(x: number, y = 90) {
+  const t = {
+    alive: true,
+    damaged: [] as number[],
+    interacted: [] as Interaction[],
+    bounds: () => ({ x, y, w: 16, h: 20 }),
+    damage: (n: number) => void t.damaged.push(n),
+    interact: (k: Interaction) => void t.interacted.push(k),
+  }
+  return t
+}
+
+/** 按住 action 若干秒再放開，回傳該能力的執行期狀態。 */
+function useAbility(id: string, host: AbilityHost, seconds: number) {
+  const ability = getAbility(id)!
+  const rt = newRuntime()
+  ability.onActivate?.(host, rt)
+  rt.holding = true
+  const dt = 1 / 60
+  for (let t = 0; t < seconds; t += dt) {
+    rt.holdTime += dt
+    ability.onHold?.(host, rt, dt)
+    ability.update?.(host, rt, dt)
+  }
+  rt.holding = false
+  ability.onRelease?.(host, rt, false)
+  return { ability, rt }
+}
+
+describe('雷電帽', () => {
+  it('放電：範圍內的靶受傷並收到 zap，範圍外的不受影響', () => {
+    const near = fakeTarget(110)
+    const far = fakeTarget(300)
+    const { host } = fakeHost({ targets: [near, far] })
+    useAbility('thunder', host, 0)
+    expect(near.damaged).toEqual([1])
+    expect(near.interacted).toEqual(['zap'])
+    expect(far.interacted).toEqual([])
+  })
+
+  it('身後（左邊）的靶也會被電到', () => {
+    const behind = fakeTarget(70)
+    const { host } = fakeHost({ targets: [behind] })
+    useAbility('thunder', host, 0)
+    expect(behind.interacted).toEqual(['zap'])
+  })
+})
+
+describe('神槍手帽', () => {
+  it('點一下射出小軟木塞；按住超過蓄力時間射出又大又快又痛的蓄力彈', () => {
+    const tap = fakeHost()
+    useAbility('sharpshooter', tap.host, 0)
+    const charged = fakeHost()
+    useAbility('sharpshooter', charged.host, 0.8)
+    const [small] = tap.log.launched
+    const [big] = charged.log.launched
+    expect(small.interact).toBe('cork')
+    expect(big.damage).toBe(small.damage * 2)
+    expect(big.vx).toBeGreaterThan(small.vx)
+    expect(big.radius).toBeGreaterThan(small.radius)
+  })
+
+  it('被打斷（受傷、入水）時不會射出', () => {
+    const { host, log } = fakeHost()
+    const ability = getAbility('sharpshooter')!
+    ability.onRelease?.(host, newRuntime(), true)
+    expect(log.launched).toHaveLength(0)
+  })
+
+  it('面向左邊時往左射', () => {
+    const { host, log } = fakeHost()
+    useAbility('sharpshooter', { ...host, facing: -1 }, 0)
+    expect(log.launched[0].vx).toBeLessThan(0)
+  })
+})
+
+describe('旋風帽', () => {
+  it('按住旋轉：打到身邊的靶、對風扇送出 gust', () => {
+    const t = fakeTarget(120)
+    const { host } = fakeHost({ targets: [t] })
+    useAbility('whirlwind', host, 0.5)
+    expect(t.interacted).toContain('gust')
+    expect(t.damaged.length).toBeGreaterThan(0)
+  })
+
+  it('空中按住會緩慢上升，但有上限時間；落地恢復', () => {
+    const air = fakeHost({ onFloor: false })
+    const { rt } = useAbility('whirlwind', air.host, 3)
+    const risingFrames = air.log.limits.length
+    expect(air.log.limits.every((v) => v < 0)).toBe(true)
+    expect(risingFrames).toBeLessThan(3 * 60) // 3 秒裡沒有一直升
+    expect(risingFrames).toBeGreaterThan(60) // 但至少升了 1 秒
+    const ground = fakeHost({ onFloor: true })
+    getAbility('whirlwind')!.update!(ground.host, rt, 1 / 60)
+    expect(rt.data.rise).toBeGreaterThan(1)
+  })
+
+  it('在地上按住不會往上飄', () => {
+    const { host, log } = fakeHost({ onFloor: true })
+    useAbility('whirlwind', host, 1)
+    expect(log.limits).toHaveLength(0)
+  })
+})
+
+describe('工地帽', () => {
+  it('揮鎚在短暫延遲後才打到前方的靶（配合舉起 → 敲下的動畫），傷害最高', () => {
+    const t = fakeTarget(116)
+    const { host } = fakeHost({ targets: [t] })
+    const ability = getAbility('hardhat')!
+    const rt = newRuntime()
+    ability.onActivate?.(host, rt)
+    ability.update?.(host, rt, 0.05)
+    expect(t.damaged).toEqual([])
+    ability.update?.(host, rt, 0.3)
+    expect(t.damaged).toEqual([3])
+    expect(t.interacted).toEqual(['smash'])
+    ability.update?.(host, rt, 0.3) // 只打一次
+    expect(t.damaged).toHaveLength(1)
+  })
+
+  it('背後的靶打不到', () => {
+    const t = fakeTarget(60)
+    const { host } = fakeHost({ targets: [t] })
+    useAbility('hardhat', host, 0.4)
+    expect(t.damaged).toEqual([])
+  })
+})
+
+describe('炸彈帽', () => {
+  it('丟出一顆拋物線炸彈：往前、往上、有重力，結束時爆炸', () => {
+    const { host, log } = fakeHost()
+    useAbility('bomb', host, 0)
+    const [b] = log.launched
+    expect(b.vx).toBeGreaterThan(0)
+    expect(b.vy).toBeLessThan(0)
+    expect(b.gravity).toBeGreaterThan(0)
+    expect(b.blast?.radius).toBeGreaterThan(16)
+    expect(b.blast?.damage).toBeGreaterThan(0)
+  })
+})
+
+describe('雨傘帽', () => {
+  it('按住舉傘；空中緩降（下落速度上限為正），地上不限速', () => {
+    const air = fakeHost({ onFloor: false })
+    useAbility('umbrella', air.host, 0.2)
+    expect(air.log.shields).toBeGreaterThan(0)
+    expect(air.log.limits.every((v) => v > 0)).toBe(true)
+    const ground = fakeHost({ onFloor: true })
+    useAbility('umbrella', ground.host, 0.2)
+    expect(ground.log.shields).toBeGreaterThan(0)
+    expect(ground.log.limits).toHaveLength(0)
   })
 })

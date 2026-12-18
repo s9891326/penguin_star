@@ -23,10 +23,11 @@ import type { BossBase, BossContext } from '../entities/bosses/BossBase'
 import { createBoss } from '../entities/bosses'
 import { Collectible } from '../entities/Collectible'
 import type { Enemy } from '../entities/enemies/Enemy'
-import { createEnemy } from '../entities/enemies/w1'
+import { createEnemy } from '../entities/enemies'
 import { HatPickup } from '../entities/HatPickup'
 import { IceBlock } from '../entities/IceBlock'
 import { IceWall } from '../entities/IceWall'
+import { Barrier, Fan, FAN_LIFT, PowerSwitch, RockFall } from '../entities/mechanisms'
 import { Player } from '../entities/Player'
 import { overlaps } from '../entities/playerLogic'
 import type { Rect } from '../entities/playerLogic'
@@ -34,6 +35,7 @@ import { tuning } from '../entities/playerTuning'
 import type { HitTarget, PlayerLink } from '../entities/targets'
 import { DEFAULT_SPAWN, mapBackground, parseTiledMap } from '../levels/tiled'
 import type { LevelData, LevelItem, TiledMap } from '../levels/tiled'
+import { markAbilitySeen } from '../systems/codex'
 import { DamageSystem } from '../systems/damage'
 import { burst, snowfall } from '../systems/fx'
 import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
@@ -104,6 +106,10 @@ export class LevelScene extends Phaser.Scene {
   private pickupGroup!: Phaser.Physics.Arcade.Group
   private enemyCtx!: BossContext
   private iceWalls: IceWall[] = []
+  private barriers: Barrier[] = []
+  private switches: PowerSwitch[] = []
+  private fans: Fan[] = []
+  private rockFalls: RockFall[] = []
   private boss?: BossBase
   /** 重生後重打 BOSS 時縮短入場演出 */
   private bossAttempts = 0
@@ -147,6 +153,10 @@ export class LevelScene extends Phaser.Scene {
     this.checkpointViews = new Map()
     this.parallax = []
     this.iceWalls = []
+    this.barriers = []
+    this.switches = []
+    this.fans = []
+    this.rockFalls = []
     this.boss = undefined
     this.bossAttempts = 0
     this.bossDefeated = false
@@ -218,12 +228,14 @@ export class LevelScene extends Phaser.Scene {
 
     EventBus.on(Events.ResumeRequest, this.resume, this)
     EventBus.on(Events.RestartRequest, this.onRestartRequest, this)
+    EventBus.on(Events.GiveAbility, this.onGiveAbility, this)
     const cleanup = () => {
       this.gone = true
       useSessionStore.getState().setBoss(null)
       useSessionStore.getState().setHint(null)
       EventBus.off(Events.ResumeRequest, this.resume, this)
       EventBus.off(Events.RestartRequest, this.onRestartRequest, this)
+      EventBus.off(Events.GiveAbility, this.onGiveAbility, this)
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
@@ -299,6 +311,11 @@ export class LevelScene extends Phaser.Scene {
   private resume() {
     this.scene.resume()
     EventBus.emit(Events.PauseChanged, false)
+  }
+
+  /** 開發頁（?dev=abilities）按鈕：直接換上能力。 */
+  private onGiveAbility(id: string | null) {
+    this.player?.giveAbility(id)
   }
 
   private onRestartRequest() {
@@ -437,6 +454,12 @@ export class LevelScene extends Phaser.Scene {
     cp.view.setAlpha(1)
   }
 
+  /** 開關啟動：記進這一輪的進度，並打開同 id 的閘門。 */
+  private onSwitch(sw: PowerSwitch) {
+    run.collected.add(sw.key)
+    for (const b of this.barriers) if (b.kind === 'gate' && b.id === sw.id) b.open()
+  }
+
   private enterDoor(target: string, spawn: string) {
     this.transitioning = true
     const cam = this.cameras.main
@@ -494,6 +517,12 @@ export class LevelScene extends Phaser.Scene {
 
     for (const w of this.iceWalls) if (!w.alive) run.collected.add(w.key) // 燒掉的冰牆這一輪不再出現
     this.iceWalls = this.iceWalls.filter((w) => w.alive)
+    for (const b of this.barriers) if (!b.alive && b.kind !== 'gate') run.collected.add(b.key)
+    this.barriers = this.barriers.filter((b) => b.alive)
+    for (const f of this.fans) f.update(dt)
+    for (const r of this.rockFalls) r.update(dt)
+    const pb = this.playerBounds()
+    if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
     this.enemies = this.enemies.filter((e) => e.alive)
     this.blocks = this.blocks.filter((b) => b.alive)
     this.pickups = this.pickups.filter((p) => p.alive)
@@ -603,6 +632,22 @@ export class LevelScene extends Phaser.Scene {
     this.iceWalls = this.level.iceWalls
       .filter((w) => !run.collected.has(w.key))
       .map((w) => new IceWall(this, w.key, w.rect, geometry, solids))
+    // P9 機關：打開過的開關這一輪一直算數（過門回來閘門還是開著）
+    const opened = new Set(
+      this.level.switches.filter((s) => run.collected.has(s.key)).map((s) => s.id),
+    )
+    this.barriers = [
+      ...this.level.barriers
+        .filter((b) => !run.collected.has(b.key))
+        .map((b) => new Barrier(this, b.key, b.rect, b.kind, geometry, solids)),
+      ...this.level.gates
+        .filter((g) => !opened.has(g.id))
+        .map((g) => new Barrier(this, g.key, g.rect, 'gate', geometry, solids, g.id)),
+    ]
+    this.switches = this.level.switches.map(
+      (s) => new PowerSwitch(this, s, opened.has(s.id), (sw) => this.onSwitch(sw)),
+    )
+    this.fans = this.level.fans.map((f) => new Fan(this, f.rect))
     const oneWays = this.add.group()
     for (const o of geometry.oneWays) {
       const r = rect(o.x, o.y, o.w, o.h)
@@ -621,6 +666,7 @@ export class LevelScene extends Phaser.Scene {
       group: this.enemyGroup,
       geo: geometry,
       playerBounds: () => this.playerBounds(),
+      playerShielded: () => this.player?.shielded ?? false,
       hurtPlayer: (dir) => this.hurtPlayer(dir),
       onFreeze: (bounds) => this.blocks.push(new IceBlock(this, bounds, this.iceGroup)),
       onDrop: (x, y, kind) => this.collectibles.push(new Collectible(this, x, y, kind)),
@@ -644,11 +690,16 @@ export class LevelScene extends Phaser.Scene {
       onDefeated: (x) => this.onBossDefeated(x),
     }
 
+    this.rockFalls = this.level.rockFalls.map((r) => new RockFall(this.enemyCtx, r.rect))
+
     const link: PlayerLink = {
       grabbables: () => this.enemies.filter((e) => e.alive),
       targets: (): HitTarget[] => [
         ...this.enemies.filter((e) => e.alive),
         ...this.iceWalls.filter((w) => w.alive),
+        ...this.barriers,
+        ...this.switches,
+        ...this.fans,
       ],
     }
     const player = new Player(
@@ -693,9 +744,10 @@ export class LevelScene extends Phaser.Scene {
         )
       },
     )
-    player.events.on('abilityChanged', (id: string | null) =>
-      useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null),
-    )
+    player.events.on('abilityChanged', (id: string | null) => {
+      useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null)
+      if (id) markAbilitySeen(id)
+    })
     player.events.on('hatState', (s: HatState) =>
       useSessionStore.getState().setHatFull(s.kind === 'full'),
     )

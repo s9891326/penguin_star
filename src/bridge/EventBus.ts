@@ -16,4 +16,6 @@ export const Events = {
   RestartRequest: 'restart-request',
   /** Phaser -> React：踩到終點，播完 victory 後送出結算資料（LevelResultData） */
   LevelComplete: 'level-complete',
+  /** React（?dev=abilities）-> Phaser：直接換上某個能力（參數 abilityId: string | null） */
+  GiveAbility: 'give-ability',
 } as const

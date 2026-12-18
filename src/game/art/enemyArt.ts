@@ -6,6 +6,13 @@ export const ENEMY_TEX = {
   jumpFish: 'enemy-jumpfish',
   fireChick: 'enemy-firechick',
   snowSprite: 'enemy-snowsprite',
+  // P9：能力來源敵人（提示詞見 docs/ART_PROMPTS.md §11）
+  electricEel: 'enemy-electriceel',
+  cactusGunner: 'enemy-cactusgunner',
+  whirlBat: 'enemy-whirlbat',
+  beaverForeman: 'enemy-beaverforeman',
+  bombCrab: 'enemy-bombcrab',
+  umbrellaJelly: 'enemy-umbrellajelly',
 } as const
 export const ITEM_TEX = { star: 'item-star', fish: 'item-fish' } as const
 
@@ -18,6 +25,12 @@ export const ENEMY_ART: [key: string, path: string][] = [
   [ENEMY_TEX.jumpFish, 'art/enemies/jumpfish.png'],
   [ENEMY_TEX.fireChick, 'art/enemies/firechick.png'],
   [ENEMY_TEX.snowSprite, 'art/enemies/snowsprite.png'],
+  [ENEMY_TEX.electricEel, 'art/enemies/electriceel.png'],
+  [ENEMY_TEX.cactusGunner, 'art/enemies/cactusgunner.png'],
+  [ENEMY_TEX.whirlBat, 'art/enemies/whirlbat.png'],
+  [ENEMY_TEX.beaverForeman, 'art/enemies/beaverforeman.png'],
+  [ENEMY_TEX.bombCrab, 'art/enemies/bombcrab.png'],
+  [ENEMY_TEX.umbrellaJelly, 'art/enemies/umbrellajelly.png'],
   [ITEM_TEX.star, 'art/items/star.png'],
   [ITEM_TEX.fish, 'art/items/fish.png'],
 ]
@@ -155,6 +168,154 @@ const SPECS: Spec[] = [
       blob(ctx, 14, 17, 2.5, 1.6, '#8fd3f4')
       dot(ctx, 7, 17, 1.4, '#f5a0a8')
       dot(ctx, 21, 17, 1.4, '#f5a0a8')
+    },
+  },
+  // ── P9 能力來源敵人：簡單形狀補位。TODO: 換成 Gemini 圖（§11）──
+  {
+    // 電電鰻：藍色長條身體 + 黃色閃電，臉朝右
+    key: ENEMY_TEX.electricEel,
+    w: 32,
+    h: 20,
+    draw: (ctx) => {
+      blob(ctx, 15, 12, 14, 7, '#4f8fd6')
+      blob(ctx, 17, 15, 9, 3.5, '#bfe3f7')
+      poly(
+        ctx,
+        [
+          [13, 0],
+          [8, 8],
+          [13, 8],
+          [11, 12],
+          [18, 5],
+          [14, 5],
+        ],
+        '#ffe45c',
+      )
+      dot(ctx, 25, 10, 1.6)
+    },
+  },
+  {
+    // 仙人掌槍手：綠色仙人掌 + 牛仔帽，臉朝右
+    key: ENEMY_TEX.cactusGunner,
+    w: 28,
+    h: 32,
+    draw: (ctx) => {
+      blob(ctx, 5, 18, 3.5, 6, '#5fb36b')
+      blob(ctx, 23, 15, 3.5, 6, '#5fb36b')
+      blob(ctx, 14, 20, 8, 11, '#6fc57a')
+      poly(
+        ctx,
+        [
+          [3, 10],
+          [25, 10],
+          [20, 6],
+          [8, 6],
+        ],
+        '#c9a16a',
+      )
+      dot(ctx, 17, 17, 1.6)
+      dot(ctx, 11, 17, 1.6)
+    },
+  },
+  {
+    // 旋風蝙蝠：紫灰色圓身體 + 兩片翅膀
+    key: ENEMY_TEX.whirlBat,
+    w: 28,
+    h: 24,
+    draw: (ctx) => {
+      poly(
+        ctx,
+        [
+          [8, 12],
+          [0, 4],
+          [2, 16],
+          [8, 18],
+        ],
+        '#8b7fb8',
+      )
+      poly(
+        ctx,
+        [
+          [20, 12],
+          [28, 4],
+          [26, 16],
+          [20, 18],
+        ],
+        '#8b7fb8',
+      )
+      blob(ctx, 14, 14, 8, 8, '#a99bd6')
+      dot(ctx, 11, 12, 1.6)
+      dot(ctx, 17, 12, 1.6)
+    },
+  },
+  {
+    // 海狸工頭：棕色海狸 + 黃色安全帽，臉朝右
+    key: ENEMY_TEX.beaverForeman,
+    w: 32,
+    h: 30,
+    draw: (ctx) => {
+      poly(
+        ctx,
+        [
+          [6, 24],
+          [0, 28],
+          [8, 29],
+        ],
+        '#7a5230',
+      )
+      blob(ctx, 15, 19, 11, 10, '#a86b3c')
+      blob(ctx, 16, 23, 7, 5, '#e8c9a0')
+      blob(ctx, 17, 8, 9, 6, '#f2b632')
+      dot(ctx, 22, 15, 1.6)
+      poly(
+        ctx,
+        [
+          [24, 18],
+          [28, 18],
+          [28, 23],
+          [24, 23],
+        ],
+        '#ffffff',
+      )
+    },
+  },
+  {
+    // 炸彈螃蟹：紅色螃蟹，背著一顆小炸彈
+    key: ENEMY_TEX.bombCrab,
+    w: 32,
+    h: 22,
+    draw: (ctx) => {
+      blob(ctx, 5, 8, 4.5, 4.5, '#e2574c')
+      blob(ctx, 27, 8, 4.5, 4.5, '#e2574c')
+      blob(ctx, 16, 15, 11, 6.5, '#f2705f')
+      blob(ctx, 16, 5, 5, 5, '#3a3d4d')
+      dot(ctx, 12, 14, 1.6)
+      dot(ctx, 20, 14, 1.6)
+    },
+  },
+  {
+    // 傘傘水母：藍色傘狀身體 + 觸手
+    key: ENEMY_TEX.umbrellaJelly,
+    w: 26,
+    h: 30,
+    draw: (ctx) => {
+      ctx.beginPath()
+      ctx.moveTo(2, 15)
+      ctx.quadraticCurveTo(13, -6, 24, 15)
+      ctx.closePath()
+      ctx.fillStyle = '#7fc4ee'
+      ctx.fill()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = OUTLINE
+      ctx.stroke()
+      for (const x of [6, 13, 20]) {
+        ctx.beginPath()
+        ctx.moveTo(x, 15)
+        ctx.lineTo(x + 1, 28)
+        ctx.stroke()
+      }
+      dot(ctx, 9, 12, 1.5)
+      dot(ctx, 17, 12, 1.5)
     },
   },
   {

@@ -317,3 +317,50 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 - **提示詞骨架**：同 §8.1（單一角色／物件、共用風格前綴、洋紅底、無陰影、無漸層、無文字），`<描述>` 換成上表。大熊請要求「形狀大而簡單、粗描邊」，縮成 96×80 後才看得清楚。
 - **檢查重點**：大熊朝右、腳貼底（程式以腳底對齊地面，碰撞盒約 60×68，居中偏下）；小雪球縮小後還認得出是個可以套的小東西；極光碎片在雪地背景上顯眼。
 - **冰牆（選用）**：目前冰牆是用圖塊集的冰面圖塊加淡藍色調 + 白框。若想換成專用圖，再跟我說，我補提示詞與載入邏輯（16×16 的格子可重複拼接，要有裂痕感）。
+
+---
+
+## 10. 6 頂能力帽（P9）
+
+- **做法**：和 §7 的 `shared_hat_fire`／`shared_hat_ice` 完全一樣——兩隻企鵝共用、一頂一張，原圖放 `art_src/penguin/<檔名>.png`（洋紅底、1024 以上），跑 `python scripts/process_art.py` 去背輸出到 `public/art/penguin/`。載入程式已就緒（`art/geminiParts.ts` 對 `shared_hat_<能力>` 自動對齊到帽子輪廓），**缺圖時用簡單形狀的補位帽**（`art/abilityHats.ts`），可以分批放。
+- **共用參考圖**：附上 `art_src/portraits_1024/blue_normal.png` 與已完成的 `shared_hat_fire.png`（讓帽型一致），加一句 `Match the rendering style of the attached images exactly; same hat shape and size as the attached fire hat, only change the colors and the decoration on top.`
+- **每張都要**：完整貼上〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`
+- **尺寸比例**：和火焰帽相同，**58 : 46**（略高於寬）。頂飾要立在帽頂，不要蓋住帽沿。
+
+| 檔名（`art_src/penguin/`） | 能力 | `<描述>`（接在共用前綴後面） |
+|---|---|---|
+| `shared_hat_thunder.png` | 雷電帽 | `a yellow cowboy hat (#F5C842, shade #D9A621, dark slate band #3A3D4D), same shape and size as a normal cowboy hat, with a bold bright-yellow lightning bolt (#FFF06A with white highlight) standing up from the top of the crown` |
+| `shared_hat_sharpshooter.png` | 神槍手帽 | `a sandy-tan cowboy hat (#C9A16A, shade #A98050, dark brown band #6B4226), same shape and size as a normal cowboy hat, with a single red feather (#E2574C) tucked into the band and curving up past the crown, plus a tiny round bullseye badge on the band` |
+| `shared_hat_whirlwind.png` | 旋風帽 | `a mint-teal cowboy hat (#7FD6C2, shade #55B5A0, white-mint band #E8FFF8), same shape and size as a normal cowboy hat, with a small white propeller (like a bamboo-copter) spinning on a short stick on top of the crown, two wing-blades visible` |
+| `shared_hat_hardhat.png` | 工地帽 | `a yellow-orange construction hard hat (#F2B632, shade #D18E1A, white band #F7F7F7) with a raised ridge down the middle of the dome and a short brim, about as wide as a normal cowboy hat but dome-shaped instead of wide-brimmed; a small silver rivet on the front` |
+| `shared_hat_bomb.png` | 炸彈帽 | `a dark slate-grey cowboy hat (#4A4D5E, shade #33364A, red band #E2574C), same shape and size as a normal cowboy hat, with a small round black cartoon bomb (#2A2C38, white highlight) sitting on top of the crown, its short fuse with an orange spark (#FFB02E) on top` |
+| `shared_hat_umbrella.png` | 雨傘帽 | `a blue cowboy hat (#4F8FD6, shade #3A6FB0, white band #FFFFFF), same shape and size as a normal cowboy hat, with a small open red umbrella (#E2574C, scalloped edge, thin handle) mounted on the top of the crown like a canopy` |
+
+- **檢查重點**：六頂帽子和火焰帽、冰晶帽放在一起要像同一套（描邊粗細、陰影方式、帽沿大小一致）；頂飾輪廓大而簡單，縮到約 40 px 寬還認得出（閃電、羽毛、竹蜻蜓、安全帽、炸彈、小傘）；帽子上**沒有頭、沒有積雪、沒有文字**。
+- 放好後開 `?dev=character`：帽子下拉選單選每一頂，看小藍與小黑戴起來的位置；或 `?dev=abilities` 一鍵換上能力實際戴著跑。哪頂位置怪告訴我，我在程式裡微調。
+
+---
+
+## 11. 6 種能力來源敵人（P9）
+
+- **做法**：同 §8（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 後去背、裁邊並縮成下表的最終像素尺寸（底部貼齊）輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`）。
+- **注意**：最終圖只有 20～32 px，請要求**形狀大而簡單、粗描邊、細節少**。
+- **提示詞骨架**：同 §8.1（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 結尾的洋紅底說明），`<描述>` 換成下表。這批敵人分屬不同世界（W2 仙人掌峽谷、W3 極光森林、W4 珊瑚冰宮），但都是「被黑霧附身的可愛小動物」：眼神帶一點壞壞的表情（眉毛微斜），不嚇人。**配色要和 W1 四隻（灰藍／橘／紅橘／白）以及彼此區分。**
+
+| 原圖檔名 | 最終尺寸 | 能力 | `<描述>` |
+|---|---|---|---|
+| `electriceel.png` | 32×20 | 雷電 | `a chubby little electric eel, a short plump S-curved body, blue (#4F8FD6, shadow #3A6FB0) with a pale cream belly (#BFE3F7), small yellow lightning-bolt markings (#FFE45C) along its back, tiny sparks crackling around it, round black eye; wide and low (about 8:5), head on the right` |
+| `cactusgunner.png` | 28×32 | 神槍手 | `a cute round cactus gunslinger standing upright, green body (#6FC57A, shadow #5FB36B) with two small arm stubs, wearing a tiny sandy cowboy hat (#C9A16A), holding a little cork pop-gun in one arm pointing right, a few small white spines, round black eyes with tilted eyebrows; slightly taller than wide (about 7:8)` |
+| `whirlbat.png` | 28×24 | 旋風 | `a round fluffy bat with small wings spread wide and little swirl-shaped wind marks beside the wings, body purple-grey (#A99BD6, shadow #8B7FB8), big pointy ears, two round black eyes, tiny fangs; wider than tall (about 7:6), flying pose` |
+| `beaverforeman.png` | 32×30 | 工地 | `a chubby beaver construction foreman standing on two legs, brown fur (#A86B3C, shadow #7A5230) with a cream belly (#E8C9A0), wearing a yellow hard hat (#F2B632), two big white front teeth, a flat paddle tail behind, holding a small mallet; about as wide as tall (16:15)` |
+| `bombcrab.png` | 32×22 | 炸彈 | `a round red crab (#F2705F, shadow #E2574C) with two raised pincers, eyes on short stalks, carrying a small round black bomb with a lit fuse on its back; wide and low (about 3:2), side view facing right` |
+| `umbrellajelly.png` | 26×30 | 雨傘 | `a cute jellyfish whose dome looks like an open umbrella: a light-blue dome (#7FC4EE, shadow #5FA9D6) with a scalloped lower edge and a small umbrella-handle tip on top, three short wavy tentacles hanging below, two round black eyes and a tiny mouth; slightly taller than wide (about 6:7)` |
+
+- **檢查重點**：縮到 32 px 還認得出是什麼；六隻彼此和 W1 四隻好區分；`beaverforeman`、`cactusgunner`、`bombcrab` 朝右；`whirlbat`、`umbrellajelly` 是飄浮的（腳底對齊只是為了放置方便）。
+- 放好後開 `?dev=abilities`：能力測試場每一站都有一隻，看大小、貼地與辨識度。
+
+---
+
+## 12. 關卡機關（P9，目前是程式補位，**還沒有提示詞**）
+
+閘門、電力開關、標靶開關、木樁、裂牆、風扇、落石的外觀是 `entities/mechanisms.ts` 裡的簡單形狀（和 W1 的冰牆一樣）。等 6 頂帽子與 6 隻敵人確認風格後，若想換成專用圖，再跟我說，我補提示詞與載入邏輯（都是 16px 格子的可重複拼接圖塊或小物件）。

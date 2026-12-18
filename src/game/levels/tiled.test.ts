@@ -283,3 +283,97 @@ describe('hint / ice_wall / boss 物件', () => {
     )
   })
 })
+
+describe('P9 機關物件', () => {
+  const map = (objects: Partial<TiledObject>[]): TiledMap => ({
+    width: 4,
+    height: 4,
+    tilewidth: 16,
+    tileheight: 16,
+    tilesets: [{ firstgid: 1, name: 'snow' }],
+    layers: [
+      { name: 'ground', type: 'tilelayer', data: Array(16).fill(0) },
+      {
+        name: 'entities',
+        type: 'objectgroup',
+        objects: [
+          { id: 1, name: 'start', class: 'player_start', x: 0, y: 0, width: 0, height: 0 },
+          ...objects,
+        ] as TiledObject[],
+      },
+    ],
+  })
+  const o = (id: number, cls: string, props: Record<string, string> = {}) =>
+    ({
+      id,
+      name: cls,
+      class: cls,
+      x: 16,
+      y: 32,
+      width: 16,
+      height: 32,
+      properties: Object.entries(props).map(([name, value]) => ({ name, value })),
+    }) as TiledObject
+
+  it('解析開關、閘門、木樁、裂牆、風扇、落石區與新敵人', () => {
+    const l = parseTiledMap(
+      map([
+        o(2, 'switch', { id: 'p', needs: 'zap' }),
+        o(3, 'gate', { id: 'p' }),
+        o(4, 'stake'),
+        o(5, 'cracked_wall'),
+        o(6, 'fan'),
+        o(7, 'rock_fall'),
+        o(8, 'enemy', { kind: 'bombCrab' }),
+      ]),
+      'm',
+    )
+    const rect = { x: 16, y: 32, w: 16, h: 32 }
+    expect(l.switches).toEqual([{ key: 'm:2', id: 'p', needs: 'zap', rect }])
+    expect(l.gates).toEqual([{ key: 'm:3', id: 'p', rect }])
+    expect(l.barriers).toEqual([
+      { key: 'm:4', kind: 'stake', rect },
+      { key: 'm:5', kind: 'cracked_wall', rect },
+    ])
+    expect(l.fans).toEqual([{ rect }])
+    expect(l.rockFalls).toEqual([{ rect }])
+    expect(l.enemies[0].kind).toBe('bombCrab')
+  })
+
+  it('開關的 needs 只能是 zap 或 cork，閘門與開關必須有 id', () => {
+    expect(() => parseTiledMap(map([o(2, 'switch', { id: 'p', needs: 'fire' })]), 'm')).toThrow(
+      /needs「fire」/,
+    )
+    expect(() => parseTiledMap(map([o(2, 'gate')]), 'm')).toThrow(/缺少字串屬性 id/)
+  })
+})
+
+describe('能力測試場 ability_test.tmj', () => {
+  const level = parseTiledMap(load('ability_test'), 'ability_test')
+
+  it('六種來源敵人各一隻，帶出 8 種能力裡新增的 6 種', () => {
+    const kinds = level.enemies.map((e) => e.kind)
+    for (const k of [
+      'electricEel',
+      'cactusGunner',
+      'whirlBat',
+      'beaverForeman',
+      'bombCrab',
+      'umbrellaJelly',
+    ] as const)
+      expect(kinds, k).toContain(k)
+  })
+
+  it('每個機關都有：電力 / 標靶開關各配一道閘門、木樁、裂牆、風扇、落石區', () => {
+    expect(level.switches.map((s) => s.needs).sort()).toEqual(['cork', 'zap'])
+    for (const s of level.switches)
+      expect(
+        level.gates.some((g) => g.id === s.id),
+        s.id,
+      ).toBe(true)
+    expect(level.barriers.map((b) => b.kind).sort()).toEqual(['cracked_wall', 'stake'])
+    expect(level.fans).toHaveLength(1)
+    expect(level.rockFalls).toHaveLength(1)
+    expect(level.goals).toHaveLength(1)
+  })
+})

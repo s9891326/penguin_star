@@ -263,6 +263,44 @@ body,
   cursor: not-allowed;
 }
 
+.pause-card .codex-count {
+  margin: 0;
+  text-align: center;
+  font-size: 2cqw;
+}
+
+.codex-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  max-height: 32cqw;
+  margin: 0;
+  padding: 0 0.5cqw 0 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 1.9cqw;
+}
+
+.codex-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+  padding: 0.8cqw 1.2cqw;
+  border: 0.3cqw solid #3a2a20;
+  border-radius: 1.2cqw;
+  background: #fff6dd;
+}
+
+.codex-list li.locked {
+  background: #e4e8ee;
+  color: #6b7280;
+}
+
+.codex-list small {
+  color: #7a5230;
+  font-size: 1.7cqw;
+}
+
 .pause-card label {
   display: flex;
   flex-direction: column;

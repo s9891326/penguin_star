@@ -13,6 +13,8 @@ export interface EnemyContext {
   group: Phaser.Physics.Arcade.Group
   geo: Geometry
   playerBounds(): Rect | null
+  /** 玩家正舉著雨傘嗎？（從上方來的彈會被擋住） */
+  playerShielded(): boolean
   hurtPlayer(knockDir: 1 | -1): void
   onFreeze(bounds: Rect): void
   onDrop(x: number, y: number, kind: DropKind): void

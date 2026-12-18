@@ -16,6 +16,12 @@ export function forTargetsIn(
   for (const t of [...host.targets()]) if (t.alive && overlaps(area, t.bounds())) fn(t)
 }
 
+/** 目標在玩家的哪一側（+1 = 右邊），用來決定擊退方向。 */
+export function sideOf(host: AbilityHost, t: { bounds(): Rect }): 1 | -1 {
+  const b = t.bounds()
+  return b.x + b.w / 2 >= host.x ? 1 : -1
+}
+
 interface Particle {
   x: number
   y: number

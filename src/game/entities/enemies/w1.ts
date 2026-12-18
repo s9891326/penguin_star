@@ -7,7 +7,7 @@ import { EnemyProjectile } from './EnemyProjectile'
 /** W1 敵人：海豹寶寶、跳跳魚、火苗雞、雪球精靈。 */
 export type W1Kind = 'seal' | 'jumpFish' | 'fireChick' | 'snowSprite'
 
-const PATROL_RANGE = 40
+export const PATROL_RANGE = 40
 
 /** 海豹寶寶：慢慢走，沒有能力。 */
 class SealBaby extends Enemy {
@@ -105,7 +105,7 @@ const AIM_TIME = 0.5
 const RECOVER_TIME = 0.4
 
 /** 會停下來瞄準、朝玩家丟東西的敵人（火苗雞 / 雪球精靈）。玩家不在範圍內時只是巡邏。 */
-abstract class Shooter extends Enemy {
+export abstract class Shooter extends Enemy {
   private phase: 'walk' | 'aim' | 'recover' = 'walk'
   private timer = WALK_TIME
 

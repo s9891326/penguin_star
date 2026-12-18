@@ -53,3 +53,66 @@ registerHat('ice', (p) =>
       `<path d="M26 12L29.5 0L33 12Z" fill="#FFFFFF" stroke="${p.outline}" stroke-width="1.6"/>`,
   ),
 )
+
+// ── P9 的 6 頂能力帽：簡單幾何形狀的補位造型。TODO: 換成 Gemini 圖（shared_hat_<能力>.png，見 docs/ART_PROMPTS.md §10）──
+const crest = (p: Palette, d: string, fill: string, extra = '') =>
+  `<path d="${d}" fill="${fill}" stroke="${p.outline}" stroke-width="1.8" stroke-linejoin="round"/>${extra}`
+
+registerHat('thunder', (p) =>
+  abilityHat(
+    p,
+    { hat: '#F5C842', shade: '#D9A621', band: '#3A3D4D' },
+    // 閃電
+    crest(p, 'M31 -8L22 6H28L25 13L36 2H30Z', '#FFF06A'),
+  ),
+)
+
+registerHat('sharpshooter', (p) =>
+  abilityHat(
+    p,
+    { hat: '#C9A16A', shade: '#A98050', band: '#6B4226' },
+    // 一根羽毛
+    crest(p, 'M29 12C22 6 24 -4 33 -9C35 -2 36 6 29 12Z', '#E2574C'),
+  ),
+)
+
+registerHat('whirlwind', (p) =>
+  abilityHat(
+    p,
+    { hat: '#7FD6C2', shade: '#55B5A0', band: '#E8FFF8' },
+    // 竹蜻蜓
+    crest(p, 'M27 12V2H31V12Z', '#E8FFF8') +
+      crest(p, 'M29 3C20 3 14 -1 14 -4C20 -6 27 -3 29 3Z', '#FFFFFF') +
+      crest(p, 'M29 3C38 3 44 7 44 10C38 12 31 9 29 3Z', '#FFFFFF'),
+  ),
+)
+
+registerHat('hardhat', (p) =>
+  abilityHat(
+    p,
+    { hat: '#F2B632', shade: '#D18E1A', band: '#F7F7F7' },
+    // 安全帽頂的稜線
+    crest(p, 'M21 12C21 2 25 -3 29 -3C33 -3 37 2 37 12Z', '#F7C94F'),
+  ),
+)
+
+registerHat('bomb', (p) =>
+  abilityHat(
+    p,
+    { hat: '#4A4D5E', shade: '#33364A', band: '#E2574C' },
+    // 小炸彈 + 火星
+    `<circle cx="29" cy="4" r="8" fill="#2A2C38" stroke="${p.outline}" stroke-width="1.8"/>` +
+      crest(p, 'M29 -4L33 -9', 'none') +
+      `<circle cx="34" cy="-10" r="3" fill="#FFB02E" stroke="${p.outline}" stroke-width="1.4"/>`,
+  ),
+)
+
+registerHat('umbrella', (p) =>
+  abilityHat(
+    p,
+    { hat: '#4F8FD6', shade: '#3A6FB0', band: '#FFFFFF' },
+    // 小雨傘
+    crest(p, 'M17 8C17 -6 41 -6 41 8C37 5 33 5 29 8C25 5 21 5 17 8Z', '#E2574C') +
+      `<path d="M29 -4V12" stroke="${p.outline}" stroke-width="1.8" fill="none"/>`,
+  ),
+)

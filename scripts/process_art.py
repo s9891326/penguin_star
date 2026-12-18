@@ -6,7 +6,7 @@
     python scripts/process_art.py seal     # 只處理名稱含 "seal" 的
 
 輸入  art_src/penguin/*.png   企鵝部件（單張或表格，見 docs/ART_PROMPTS.md §7）
-      art_src/enemies/*.png   怪物與道具（見 §8）
+      art_src/enemies/*.png   怪物與道具（見 §8、§9、§11）
 輸出  public/art/penguin/*.png            去背＋裁邊（尺寸由遊戲載入時對齊部件框）
       public/art/enemies/*.png、public/art/items/*.png   去背＋裁邊＋縮成最終像素尺寸
 """
@@ -30,6 +30,9 @@ PENGUIN_SINGLES = [
     "blue_body", "blue_wing", "blue_badge", "blue_hat_cowboy",
     "black_body", "black_wing", "black_badge", "black_hat_cowboy", "black_scarf",
     "shared_foot", "shared_blush", "shared_hat_fire", "shared_hat_ice",
+    # P9 的 6 頂能力帽
+    "shared_hat_thunder", "shared_hat_sharpshooter", "shared_hat_whirlwind",
+    "shared_hat_hardhat", "shared_hat_bomb", "shared_hat_umbrella",
 ]  # fmt: skip
 
 # 表格：由上到下依序是哪些變體；anchor 是每列在共同畫布裡的垂直對齊
@@ -46,6 +49,13 @@ ENEMIES = {
     "snowsprite": ("enemies", (28, 28), "bottom"),
     "snow_bear": ("enemies", (96, 80), "bottom"),
     "snowball": ("enemies", (16, 16), "bottom"),
+    # P9 能力來源敵人（docs/ART_PROMPTS.md §11）
+    "electriceel": ("enemies", (32, 20), "bottom"),
+    "cactusgunner": ("enemies", (28, 32), "bottom"),
+    "whirlbat": ("enemies", (28, 24), "bottom"),
+    "beaverforeman": ("enemies", (32, 30), "bottom"),
+    "bombcrab": ("enemies", (32, 22), "bottom"),
+    "umbrellajelly": ("enemies", (26, 30), "bottom"),
     "aurora_shard": ("items", (24, 24), "center"),
     "star": ("items", (16, 16), "center"),
     "fish": ("items", (22, 14), "center"),

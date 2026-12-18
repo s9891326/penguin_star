@@ -1,5 +1,5 @@
 import { TILE, TILE_SIZE } from '../art/tiles'
-import type { W1Kind } from '../entities/enemies/w1'
+import type { EnemyKind } from '../entities/enemies'
 import type { Geometry, Rect, SolidRect } from '../entities/playerLogic'
 
 /** Tiled（.tmj）地圖解析：把圖層與物件轉成遊戲用的碰撞幾何與實體清單。純邏輯，不依賴 Phaser。規範見 docs/LEVEL_GUIDE.md。 */
@@ -55,6 +55,10 @@ export interface LevelItem {
 export type BossKind = 'snowBear'
 const BOSS_KINDS: Record<BossKind, true> = { snowBear: true }
 
+/** P9 機關（entities/mechanisms.ts） */
+export type BarrierSpawnKind = 'stake' | 'cracked_wall'
+export type SwitchNeeds = 'zap' | 'cork'
+
 export interface LevelData {
   /** 像素大小 */
   width: number
@@ -62,7 +66,7 @@ export interface LevelData {
   geometry: Geometry
   /** 玩家出生點（腳底中央），依 player_start 的名稱索引，預設叫 start */
   spawns: Record<string, { x: number; y: number }>
-  enemies: { kind: W1Kind; x: number; feetY: number }[]
+  enemies: { kind: EnemyKind; x: number; feetY: number }[]
   items: LevelItem[]
   doors: { rect: Rect; target: string; spawn: string }[]
   checkpoints: { id: number; rect: Rect }[]
@@ -71,6 +75,16 @@ export interface LevelData {
   hints: { id: string; text: string; rect: Rect }[]
   /** 要火焰燒掉的冰牆（key 與收集品鍵同格式，燒掉後同一輪不再出現） */
   iceWalls: { key: string; rect: Rect }[]
+  /** 木樁（工地帽）／裂牆（炸彈）：壞掉後這一輪不再出現 */
+  barriers: { key: string; kind: BarrierSpawnKind; rect: Rect }[]
+  /** 閘門：同 id 的開關啟動就打開 */
+  gates: { key: string; id: string; rect: Rect }[]
+  /** 電力開關（雷電）／標靶開關（神槍手）；啟動過的鍵會記進這一輪的收集進度 */
+  switches: { key: string; id: string; needs: SwitchNeeds; rect: Rect }[]
+  /** 風扇：rect = 氣流柱，風扇在最底下一格 */
+  fans: { rect: Rect }[]
+  /** 落石區：rect 頂端定時掉石頭 */
+  rockFalls: { rect: Rect }[]
   /** BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal，打倒後掉極光碎片 */
   boss: { kind: BossKind; x: number; feetY: number } | null
   /** 背景視差圖組名稱（public/art/bg/<名稱>_far|mid|near.png） */
@@ -87,12 +101,18 @@ const STEP_W = 4 // 斜坡以 4px 寬的階梯碰撞（Arcade 沒有斜面）
 const ONE_WAY_H = 8
 const FLIP_MASK = 0x1fffffff
 
-/** Record 強迫這張表和 W1Kind 一致（新增敵人種類時這裡編譯不過就會提醒）。 */
-const ENEMY_KINDS: Record<W1Kind, true> = {
+/** Record 強迫這張表和 EnemyKind 一致（新增敵人種類時這裡編譯不過就會提醒）。 */
+const ENEMY_KINDS: Record<EnemyKind, true> = {
   seal: true,
   jumpFish: true,
   fireChick: true,
   snowSprite: true,
+  electricEel: true,
+  cactusGunner: true,
+  whirlBat: true,
+  beaverForeman: true,
+  bombCrab: true,
+  umbrellaJelly: true,
 }
 
 const prop = (o: TiledObject, name: string) => o.properties?.find((p) => p.name === name)?.value
@@ -196,6 +216,11 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     goals: [],
     hints: [],
     iceWalls: [],
+    barriers: [],
+    gates: [],
+    switches: [],
+    fans: [],
+    rockFalls: [],
     boss: null,
     background: mapBackground(map),
   }
@@ -213,7 +238,7 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
       case 'enemy': {
         const enemy = requireString(name, o, 'kind')
         if (!(enemy in ENEMY_KINDS)) throw new Error(`${where(name, o)} 的 kind「${enemy}」不存在`)
-        level.enemies.push({ kind: enemy as W1Kind, x: o.x, feetY: o.y })
+        level.enemies.push({ kind: enemy as EnemyKind, x: o.x, feetY: o.y })
         break
       }
       case 'star':
@@ -249,6 +274,26 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
         break
       case 'ice_wall':
         level.iceWalls.push({ key, rect })
+        break
+      case 'stake':
+      case 'cracked_wall':
+        level.barriers.push({ key, kind, rect })
+        break
+      case 'gate':
+        level.gates.push({ key, id: requireString(name, o, 'id'), rect })
+        break
+      case 'switch': {
+        const needs = requireString(name, o, 'needs')
+        if (needs !== 'zap' && needs !== 'cork')
+          throw new Error(`${where(name, o)} 的 needs「${needs}」必須是 zap 或 cork`)
+        level.switches.push({ key, id: requireString(name, o, 'id'), needs, rect })
+        break
+      }
+      case 'fan':
+        level.fans.push({ rect })
+        break
+      case 'rock_fall':
+        level.rockFalls.push({ rect })
         break
       case 'boss': {
         const boss = requireString(name, o, 'kind')

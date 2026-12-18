@@ -2,7 +2,8 @@ import Phaser from 'phaser'
 import * as hatState from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
 import { newRuntime } from '../abilities/types'
-import type { Ability, AbilityHost, AbilityId } from '../abilities/types'
+import type { Ability, AbilityHost, AbilityId, ProjectileSpec } from '../abilities/types'
+import { ACTIONS } from '../art/animations'
 import type { ActionName } from '../art/animations'
 import type { PaletteId } from '../art/palettes'
 import { PenguinRig } from '../art/PenguinRig'
@@ -12,6 +13,7 @@ import { Lasso } from '../systems/lasso'
 import { approach, overlaps, pointInRects } from './playerLogic'
 import type { Geometry, Rect } from './playerLogic'
 import { tuning } from './playerTuning'
+import { PlayerProjectile } from './PlayerProjectile'
 import { StarBullet } from './StarBullet'
 import { NO_LINK } from './targets'
 import type { Grabbable, HitTarget, PlayerLink } from './targets'
@@ -48,6 +50,10 @@ export class Player implements AbilityHost {
   /** 動作動畫覆蓋（套索、吸收、歡呼…）：依序播放，第一個是目前的 */
   private overrides: { name: ActionName; left: number }[] = []
   private dashTime = 0
+  /** 這一幀的垂直速度上限（limitVy；用掉後在 finish() 清掉） */
+  private vyLimit = Infinity
+  private shieldOn = false
+  private shieldView: Phaser.GameObjects.Graphics
   private dashVx = 0
   private geo: Geometry
   private body: Phaser.Physics.Arcade.Body
@@ -87,6 +93,7 @@ export class Player implements AbilityHost {
     this.body.setCollideWorldBounds(true)
     this.rig = new PenguinRig(scene, x, feetY, palette).setScale(RIG_SCALE).setDepth(5)
     this.rope = scene.add.graphics().setDepth(6)
+    this.shieldView = scene.add.graphics().setDepth(6)
     this.syncRig()
   }
 
@@ -109,6 +116,29 @@ export class Player implements AbilityHost {
     this.dashTime = seconds
     this.sliding = false
     this.jumping = false
+  }
+
+  limitVy(maxVy: number) {
+    this.vyLimit = Math.min(this.vyLimit, maxVy)
+  }
+
+  raiseShield() {
+    this.shieldOn = true
+  }
+
+  /** 雨傘舉著嗎？（落石、從上方來的彈會被擋住） */
+  get shielded() {
+    return this.shieldOn
+  }
+
+  launch(spec: ProjectileSpec) {
+    new PlayerProjectile(this.scene, spec, this.link, this.geo.solids)
+  }
+
+  /** 開發 / 測試用：直接換上某個能力（null = 拿掉）。 */
+  giveAbility(id: AbilityId | null) {
+    if (this.dead) return
+    this.setHat(id && getAbility(id) ? { kind: 'ability', abilityId: id } : hatState.HAT_NONE)
   }
 
   get ability(): Ability | null {
@@ -145,6 +175,7 @@ export class Player implements AbilityHost {
     if (this.dead) return
     this.cancelActions()
     this.setHat(hatState.HAT_NONE)
+    this.shieldOn = false
     this.dead = true
     this.state = 'hurt'
     this.body.setVelocity(0, 0)
@@ -217,6 +248,7 @@ export class Player implements AbilityHost {
     const dir = (inp.isDown('right') ? 1 : 0) - (inp.isDown('left') ? 1 : 0)
     let onFloor = this.isOnFloor
     const inWater = pointInRects(b.center.x, b.center.y, this.geo.water)
+    this.shieldOn = false
 
     this.probeGround(onFloor)
     const head = this.overrides[0]
@@ -347,7 +379,7 @@ export class Player implements AbilityHost {
       }
     }
 
-    b.velocity.y = Math.min(b.velocity.y + t.gravity * dt, t.maxFall)
+    b.velocity.y = Math.min(b.velocity.y + t.gravity * dt, t.maxFall, this.vyLimit)
 
     // ───────── 狀態與動畫 ─────────
     const airborne = !onFloor || jumpedNow
@@ -387,11 +419,13 @@ export class Player implements AbilityHost {
   /** 結尾共同處理：播動畫、同步外觀、記錄這幀是否在地面。 */
   private finish(onFloor: boolean) {
     this.wasOnFloor = onFloor
+    this.vyLimit = Infinity
     const override = this.state === 'hurt' || this.state === 'swim' ? undefined : this.overrides[0]
     if (override) this.play(override.name)
     else this.play(this.state === 'idle' && this.hat.kind === 'full' ? 'hatFull' : this.state)
     this.syncRig()
     this.drawRope()
+    this.drawShield()
   }
 
   // ───────────── 套索 / 帽子 / 能力 ─────────────
@@ -417,7 +451,7 @@ export class Player implements AbilityHost {
     this.hat = next
     const ability = this.ability
     if (prevAbility !== ability) {
-      if (prevAbility && this.abilityRt.holding) prevAbility.onRelease?.(this, this.abilityRt)
+      if (prevAbility && this.abilityRt.holding) prevAbility.onRelease?.(this, this.abilityRt, true)
       this.abilityRt = newRuntime()
       this.rig.setHat(ability ? ability.hatKey : DEFAULT_HAT)
       this.events.emit('abilityChanged', ability?.id ?? null)
@@ -434,7 +468,7 @@ export class Player implements AbilityHost {
     const ability = this.ability
     if (ability && this.abilityRt.holding) {
       this.abilityRt.holding = false
-      ability.onRelease?.(this, this.abilityRt)
+      ability.onRelease?.(this, this.abilityRt, true)
     }
     this.rope.clear()
   }
@@ -544,20 +578,39 @@ export class Player implements AbilityHost {
     if (!rt.holding && inp.justPressed('action') && rt.cooldownLeft <= 0) {
       rt.holding = true
       rt.holdTime = 0
-      this.queueAnim('lasso', 0.3)
+      const anim = ability.anim ?? (ability.holdAnim ? null : 'lasso')
+      if (anim) this.queueAnim(anim, ACTIONS[anim].duration / 1000)
       ability.onActivate?.(this, rt)
     }
     if (rt.holding) {
       if (inp.isDown('action')) {
         rt.holdTime += dt
+        if (ability.holdAnim) this.overrides = [{ name: ability.holdAnim, left: 0.1 }]
         ability.onHold?.(this, rt, dt)
       } else {
         rt.holding = false
-        ability.onRelease?.(this, rt)
+        ability.onRelease?.(this, rt, false)
         rt.cooldownLeft = ability.cooldown
       }
     }
     ability.update?.(this, rt, dt)
+  }
+
+  /** 舉傘：頭上一把紅色小傘。 */
+  private drawShield() {
+    const g = this.shieldView
+    g.clear()
+    if (!this.shieldOn) return
+    const x = this.x
+    const y = this.body.top - 8
+    g.fillStyle(0xe2574c, 1)
+    g.lineStyle(2, 0x3a2a20)
+    g.beginPath()
+    g.arc(x, y, 20, Math.PI, 0, false)
+    g.closePath()
+    g.fillPath()
+    g.strokePath()
+    g.lineBetween(x, y, x, y + 8)
   }
 
   private drawRope() {

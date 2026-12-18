@@ -46,7 +46,9 @@ export class EnemyProjectile {
     const box = { x: shape.x - r, y: shape.y - r, w: r * 2, h: r * 2 }
     const player = ctx.playerBounds()
     if (player && overlaps(box, player)) {
-      ctx.hurtPlayer(spec.vx >= 0 ? 1 : -1)
+      // 舉著雨傘時，從頭頂落下的彈會被擋掉
+      const blocked = ctx.playerShielded() && this.vy > 0 && shape.y <= player.y + 8
+      if (!blocked) ctx.hurtPlayer(spec.vx >= 0 ? 1 : -1)
       this.pop()
     } else if (this.life <= 0 || pointInRects(shape.x, shape.y, ctx.geo.solids)) {
       this.pop()

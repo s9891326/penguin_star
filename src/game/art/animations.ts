@@ -53,6 +53,13 @@ export const ACTION_NAMES = [
   'idea',
   'victory',
   'dead',
+  // 能力專屬攻擊動作（P9）
+  'zap',
+  'aim',
+  'spin',
+  'smash',
+  'throw',
+  'guard',
 ] as const
 export type ActionName = (typeof ACTION_NAMES)[number]
 
@@ -695,6 +702,117 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
       [0, 'open'],
       [0.7, 'closed'],
     ],
+  },
+
+  // ───────────── 能力專屬攻擊動作（P9） ─────────────
+
+  /** 雷電帽：雙翅一舉放電，身邊閃星星 */
+  zap: {
+    duration: 380,
+    loop: false,
+    frames: [
+      k(0, { torso: { sy: 0.95, sx: 1.03 }, wingL: { r: 30 }, wingR: { r: -30 } }),
+      k(0.3, {
+        root: { y: -2 },
+        torso: { sy: 1.06, sx: 0.97 },
+        wingL: { r: 120 },
+        wingR: { r: -120 },
+        hat: { y: -1.5 },
+        ...sparkles(1),
+      }),
+      k(0.7, { torso: { r: 3 }, wingL: { r: 110 }, wingR: { r: -110 }, ...sparkles(2) }),
+      k(1, {}),
+    ],
+    eyes: [[0, 'determined']],
+    beak: [
+      [0, 'closed'],
+      [0.25, 'open'],
+      [0.8, 'closed'],
+    ],
+  },
+
+  /** 神槍手帽：蓄力瞄準，一邊翅膀往前平舉（循環） */
+  aim: {
+    duration: 600,
+    loop: true,
+    frames: [
+      k(0, { torso: { r: 6, sy: 0.97, sx: 1.02 }, wingR: { r: -88 }, hat: { r: 3 } }),
+      k(0.5, { torso: { r: 7, sy: 0.96, sx: 1.03 }, wingR: { r: -92 }, hat: { r: 4 } }),
+      k(1, { torso: { r: 6, sy: 0.97, sx: 1.02 }, wingR: { r: -88 }, hat: { r: 3 } }),
+    ],
+    eyes: [[0, 'determined']],
+    beak: [[0, 'closed']],
+  },
+
+  /** 旋風帽：雙翅外展、身體快速左右搖擺（循環） */
+  spin: {
+    duration: 260,
+    loop: true,
+    frames: [
+      k(0, { torso: { r: -16 }, wingL: { r: 85 }, wingR: { r: -85 }, hat: { r: -8 } }),
+      k(0.5, { torso: { r: 16 }, wingL: { r: 85 }, wingR: { r: -85 }, hat: { r: 8 } }),
+      k(1, { torso: { r: -16 }, wingL: { r: 85 }, wingR: { r: -85 }, hat: { r: -8 } }),
+    ],
+    eyes: [[0, 'determined']],
+    beak: [[0, 'open']],
+  },
+
+  /** 工地帽：雙翅舉過頭頂，往前重重敲下 */
+  smash: {
+    duration: 420,
+    loop: false,
+    frames: [
+      k(0, { torso: { r: -12, sy: 1.03 }, wingL: { r: 140 }, wingR: { r: -140 }, hat: { r: -4 } }),
+      k(0.4, {
+        root: { y: -1 },
+        torso: { r: -14, sy: 1.04 },
+        wingL: { r: 150 },
+        wingR: { r: -150 },
+      }),
+      k(0.6, {
+        torso: { r: 16, sy: 0.93, sx: 1.05 },
+        wingL: { r: -10 },
+        wingR: { r: -55 },
+        footR: { x: 3 },
+        hat: { y: 1 },
+      }),
+      k(1, {}),
+    ],
+    eyes: [[0, 'determined']],
+    beak: [
+      [0, 'closed'],
+      [0.55, 'open'],
+      [0.85, 'closed'],
+    ],
+  },
+
+  /** 炸彈帽：翅膀往後一甩，朝前丟出 */
+  throw: {
+    duration: 380,
+    loop: false,
+    frames: [
+      k(0, { torso: { r: -12 }, wingR: { r: -140 }, hat: { r: -4 } }),
+      k(0.4, { torso: { r: 10, sx: 1.03 }, wingR: { r: -50 }, wingL: { r: -6 }, footR: { x: 3 } }),
+      k(1, {}),
+    ],
+    eyes: [[0, 'determined']],
+    beak: [
+      [0, 'closed'],
+      [0.35, 'open'],
+    ],
+  },
+
+  /** 雨傘帽：雙翅高舉撐著傘（循環） */
+  guard: {
+    duration: 900,
+    loop: true,
+    frames: [
+      k(0, { torso: { sy: 1.02, sx: 0.99 }, wingL: { r: 128 }, wingR: { r: -128 } }),
+      k(0.5, { torso: { sy: 1, sx: 1 }, wingL: { r: 124 }, wingR: { r: -124 }, hat: { y: -0.6 } }),
+      k(1, { torso: { sy: 1.02, sx: 0.99 }, wingL: { r: 128 }, wingR: { r: -128 } }),
+    ],
+    eyes: [[0, 'open']],
+    beak: [[0, 'closed']],
   },
 }
 

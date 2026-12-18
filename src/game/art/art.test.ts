@@ -6,8 +6,8 @@ import { fitInto, geminiPartFile } from './geminiParts'
 import { FX_VARIANTS, getPartArt, paletteVariants } from './penguinParts'
 
 describe('動作資料', () => {
-  it('涵蓋 GDD §7.2 的 18 個動作', () => {
-    expect(ACTION_NAMES).toHaveLength(18)
+  it('涵蓋 GDD §7.2 的 18 個動作與 6 個能力攻擊動作', () => {
+    expect(ACTION_NAMES).toHaveLength(24)
     for (const name of ACTION_NAMES) expect(ACTIONS[name]).toBeDefined()
   })
 
@@ -120,8 +120,14 @@ describe('Gemini 部件圖約定', () => {
         'shared_eyes_hurt',
         'shared_eyes_open',
         'shared_foot',
+        'shared_hat_bomb',
         'shared_hat_fire',
+        'shared_hat_hardhat',
         'shared_hat_ice',
+        'shared_hat_sharpshooter',
+        'shared_hat_thunder',
+        'shared_hat_umbrella',
+        'shared_hat_whirlwind',
       ].sort(),
     ) // fmt: skip
   })

@@ -9,6 +9,8 @@ const COLORS = [0xffffff, 0xd8f4ff, 0x9fd8f5]
 export const ice: Ability = {
   id: 'ice',
   name: '冰晶帽',
+  description: '吹出冰息，把前方的敵人凍成冰塊。冰塊可以站上去當踏板，也能從側面踢出去撞敵人。',
+  controls: '按 X 吹冰息；走 / 跑 / 滑行撞冰塊把它踢走',
   hatKey: 'ice',
   cooldown: 0.35,
   damage: 0,

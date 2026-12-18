@@ -27,6 +27,12 @@ const ACTION_LABELS: Record<ActionName, string> = {
   idea: '靈感',
   victory: '勝利',
   dead: '倒下',
+  zap: '放電',
+  aim: '瞄準',
+  spin: '旋轉',
+  smash: '重擊',
+  throw: '投擲',
+  guard: '撐傘',
 }
 
 const PALETTE_LABELS = { blue: '小藍', black: '小黑' }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
 import { useAppStore } from '../store/appStore'
+import { AbilityCodex } from './AbilityCodex'
 import { SettingsPanel } from './SettingsPanel'
 
 /**
@@ -9,7 +10,7 @@ import { SettingsPanel } from './SettingsPanel'
  */
 export function PauseMenu() {
   const [paused, setPaused] = useState(false)
-  const [view, setView] = useState<'main' | 'settings'>('main')
+  const [view, setView] = useState<'main' | 'settings' | 'codex'>('main')
   const inCampaign = useAppStore((s) => s.levelId !== null)
 
   useEffect(() => {
@@ -50,8 +51,11 @@ export function PauseMenu() {
             >
               回地圖
             </button>
+            <button onClick={() => setView('codex')}>能力圖鑑</button>
             <button onClick={() => setView('settings')}>設定</button>
           </>
+        ) : view === 'codex' ? (
+          <AbilityCodex onBack={() => setView('main')} />
         ) : (
           <SettingsPanel showKeys={false} onBack={() => setView('main')} />
         )}

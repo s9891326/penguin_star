@@ -1,4 +1,4 @@
-// 產生 W1 的 Tiled 地圖（public/levels/w1_*.tmj）。
+// 產生 W1 的 Tiled 地圖（public/levels/w1_*.tmj）與 P9 的能力測試場（ability_test.tmj，?dev=abilities 用）。
 // 用法：node scripts/gen_w1_levels.mjs
 // 地圖以「格」為單位（16px）用程式描述，輸出標準 .tmj，之後可以直接用 Tiled 開啟修改。
 // 圖塊編號與圖層規範見 docs/LEVEL_GUIDE.md。
@@ -569,7 +569,58 @@ function w1_boss() {
   return L
 }
 
-for (const make of [w1_1, w1_2, w1_2_room, w1_3, w1_3_room, w1_boss]) {
+// ═════════════════════════ P9：能力測試場（?dev=abilities） ═════════════════════════
+// 一條由左到右的長走廊：每一站有一隻「能力來源」敵人，加上該能力的關卡互動，
+// 互動沒做對就過不了擋路的牆。站與站之間用整面牆隔開（上半是岩壁、下半是機關）。
+function ability_test() {
+  const L = new Level('ability_test', 145, 24)
+  L.snow(0, 144, 20)
+  L.start(3, 19)
+  L.checkpoint(5, 19)
+  L.enemy('fireChick', 8, 19)
+  L.enemy('snowSprite', 11, 19)
+  /** 一道擋路的牆：上半岩壁（第 0–11 列），下半（第 12–19 列）留給機關 */
+  const wall = (col) => L.snow(col, col, 0, 11)
+
+  // 1 雷電：電電鰻 → 電力開關 → 閘門
+  L.enemy('electricEel', 16, 19)
+  L.add('switch', 24 * 16, 18 * 16, 16, 32, { id: 'power', needs: 'zap' })
+  wall(30)
+  L.add('gate', 30 * 16, 12 * 16, 16, 8 * 16, { id: 'power' })
+  L.stars(26, 18, 3)
+
+  // 2 神槍手：仙人掌槍手 → 遠處的標靶開關 → 閘門
+  L.enemy('cactusGunner', 34, 19)
+  L.add('switch', 52 * 16, 18 * 16, 16, 32, { id: 'target', needs: 'cork' })
+  wall(54)
+  L.add('gate', 54 * 16, 12 * 16, 16, 8 * 16, { id: 'target' })
+  L.stars(40, 19, 8, 1)
+
+  // 3 旋風：旋風蝙蝠 → 風扇（吹一下就把玩家往上送，飛越高牆）
+  L.enemy('whirlBat', 59, 14)
+  L.add('fan', 74 * 16, 3 * 16, 2 * 16, 17 * 16)
+  L.snow(78, 78, 5, 19)
+  L.stars(74, 12, 5, 0, -2)
+
+  // 4 工地：海狸工頭 → 木樁
+  L.enemy('beaverForeman', 84, 19)
+  wall(95)
+  L.add('stake', 95 * 16, 12 * 16, 16, 8 * 16)
+
+  // 5 炸彈：炸彈螃蟹 → 裂牆
+  L.enemy('bombCrab', 101, 19)
+  wall(112)
+  L.add('cracked_wall', 112 * 16, 12 * 16, 16, 8 * 16)
+
+  // 6 雨傘：傘傘水母 → 落石區
+  L.enemy('umbrellaJelly', 116, 14)
+  L.add('rock_fall', 122 * 16, 2 * 16, 10 * 16, 18 * 16)
+  L.stars(122, 19, 10)
+  L.goal(140, 19)
+  return L
+}
+
+for (const make of [w1_1, w1_2, w1_2_room, w1_3, w1_3_room, w1_boss, ability_test]) {
   const level = make()
   level.save()
   if (process.argv.includes('--ascii')) {
@@ -577,4 +628,4 @@ for (const make of [w1_1, w1_2, w1_2_room, w1_3, w1_3_room, w1_boss]) {
     console.log(level.ascii())
   }
 }
-console.log('已輸出：w1_1 w1_2 w1_2_room w1_3 w1_3_room w1_boss')
+console.log('已輸出：w1_1 w1_2 w1_2_room w1_3 w1_3_room w1_boss ability_test')

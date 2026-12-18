@@ -1,6 +1,9 @@
 import type { AbilityId } from '../abilities/types'
 import type { Rect } from './playerLogic'
 
+/** 能力對關卡機關的作用：雷電放電、軟木塞命中、工地帽重擊、炸彈爆炸、旋風吹動。 */
+export type Interaction = 'zap' | 'cork' | 'smash' | 'blast' | 'gust'
+
 /** 能打到的東西（敵人）：能力、星星子彈、冰塊都透過這個介面傷害目標。 */
 export interface HitTarget {
   readonly alive: boolean
@@ -11,6 +14,8 @@ export interface HitTarget {
   freeze?(): void
   /** 被火焰燒到（火焰帽每次噴火都會呼叫）：冰牆靠它融化，敵人不用實作。 */
   burn?(): void
+  /** 被某個能力作用到（開關、木樁、裂牆、風扇靠它反應；敵人不用實作）。 */
+  interact?(kind: Interaction): void
 }
 
 /** 套索能抓的東西。大型 / 帶刺敵人把 grabbable 設為 false。 */
