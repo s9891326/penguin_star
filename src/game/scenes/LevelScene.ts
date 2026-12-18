@@ -420,7 +420,7 @@ export class LevelScene extends Phaser.Scene {
   private buildBackground() {
     const { width, height } = this.scale
     if (!this.textures.exists(GRADIENT_KEY)) {
-      // TODO: 換成 Gemini 圖（視差背景，見 docs/ART_PROMPTS.md）；圖到之前用漸層佔位
+      // 視差圖缺檔時的漸層後備
       const canvas = this.textures.createCanvas(GRADIENT_KEY, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)

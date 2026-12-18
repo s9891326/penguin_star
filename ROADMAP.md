@@ -212,7 +212,7 @@
 - [x] 門 / 小房間切換、檢查點、終點旗（播 victory 動畫 → 結算）
 - [x] 警徽碎片（每關 3 個）
 - [x] 關卡結算畫面（星星、警徽碎片、時間）
-- [ ] 背景視差（2–3 層）— 程式與漸層佔位已完成，等 Gemini 的 `public/art/bg/snow_far|mid|near.png`（`docs/ART_PROMPTS.md` §2）放好並載入驗證後再勾
+- [x] 背景視差（2–3 層）— Gemini 的 `public/art/bg/snow_far|mid|near.png` 已去洋紅並載入驗證（`docs/ART_PROMPTS.md` §2）；圖塊集與警徽碎片／旗／門也已換成 Gemini 圖（§1、§3、§4）
 - [x] 把 P2 測試關卡改用 Tiled 重做（`public/levels/test.tmj`，碰撞幾何與原本逐一比對一致）
 
 **完成條件**：用 Tiled 畫一張地圖丟進資料夾就能玩；改地圖不必改程式。
