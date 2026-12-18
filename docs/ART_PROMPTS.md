@@ -174,6 +174,135 @@ because a dialog box will cover it. Important details sit in the upper half.
 
 ---
 
+## 7. 企鵝部件（角色換成 Gemini 圖）
+
+- **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）會把每張圖**自動對齊到原本 SVG 部件的輪廓**，所以圖的位置不必精準，**只要形狀比例接近、風格一致**。缺哪張就用程式版補哪張，可以分批放。
+- **原圖放哪**：`art_src/penguin/<檔名>.png`（洋紅底、1024 以上的正方形大圖即可，不用縮）。放好後跟我說一聲，或自己跑 `python scripts/process_art.py`（去背、裁邊、拆表格、輸出到 `public/art/penguin/`，並列出還缺哪些）。
+- **共用參考圖**：每次生成都**附上 `art_src/portraits_1024/blue_normal.png`**（小黑用 `black_normal.png`）當角色與畫風參考，提示詞加一句 `Match the character design, colors and rendering style of the attached reference image exactly.`
+- **每張都要**：完整貼上上面的〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`
+- **關鍵**：這是「拆開的零件」，**不要**畫成完整的企鵝。每張只有該部件，其他部位（臉、翅膀、腳、帽子…）都不能出現。
+
+### 7.1 檔名與規格總表（13 張單圖 + 2 張表格 = 15 次生成，腳本輸出 20 個檔）
+
+| 原圖檔名（`art_src/penguin/`） | 內容 | 形狀比例（寬:高） | 張數 |
+|---|---|---|---|
+| `blue_body.png` | 小藍身體（**含白色臉罩＋肚子**，沒有五官） | 52 : 56 | 1 |
+| `blue_wing.png` | 小藍單邊翅膀 | 16 : 28 | 1 |
+| `blue_badge.png` | 金色警長星 | 1 : 1 | 1 |
+| `blue_hat_cowboy.png` | 棕色牛仔帽 | 58 : 34 | 1 |
+| `black_body.png` / `black_wing.png` / `black_badge.png` / `black_hat_cowboy.png` | 小黑版（同形換色） | 同上 | 4 |
+| `black_scarf.png` | 小黑紅領巾 | 34 : 23 | 1 |
+| `shared_foot.png` | 橘色單腳（右腳程式會左右翻轉） | 18 : 10 | 1 |
+| `shared_blush.png` | 左右兩片腮紅 | 44 : 10 | 1 |
+| `shared_hat_fire.png` | 火焰帽（兩隻企鵝共用） | 58 : 46 | 1 |
+| `shared_hat_ice.png` | 冰晶帽（兩隻企鵝共用） | 58 : 46 | 1 |
+| `shared_eyes.png` | **表格**：5 列眼睛，由上到下＝睜眼、閉眼、開心、受傷、堅定 | 每列約 2 : 1 | 1 |
+| `shared_beak.png` | **表格**：2 列喙，由上到下＝閉嘴、張嘴 | 約 8 : 8 與 9 : 12 | 1 |
+
+`shared_*` 兩隻企鵝共用（眼、喙、腮紅、腳、能力帽配色相同）；`blue_*`／`black_*` 各自一套。
+
+### 7.2 單張部件的提示詞（`<描述>` 換成下表）
+
+```
+<共用風格前綴>
+Match the character design, colors and rendering style of the attached reference image exactly.
+A single separate sprite part for a 2D game character rig: <描述>.
+Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part,
+centered, filling about 80% of the image, front view, perfectly upright.
+```
+
+| 檔名 | `<描述>` |
+|---|---|
+| `blue_body` | `the bare body of a chubby round penguin: a plump egg / water-drop shape, wider at the bottom with a flat-ish base, about as wide as it is tall (52:56). Blue (#3F7FD6, shadow #2E62B0) back and head cap; a large white face-and-belly mask (#FFFFFF, shadow #E3ECF7) starting about 25% below the top and covering the whole front down to the bottom edge, leaving a thin blue border on both sides. NO eyes, NO beak, NO cheeks, NO wings, NO feet, NO hat, NO badge: the white mask must be completely blank, because those parts are separate layers` |
+| `blue_wing` | `one single penguin flipper hanging straight down, a rounded paddle shape, narrower at the top (the shoulder) and widest near the lower third, rounded tip at the bottom, 1:2 tall (16:28). Blue (#3F7FD6, shadow #2E62B0). No arm, no body` |
+| `blue_badge` | `a golden five-pointed sheriff star badge, slightly rounded points, small round dimple in the center, warm gold (#E9B44C, shade #B8862B) with a tiny white highlight, 1:1` |
+| `blue_hat_cowboy` | `a brown cowboy hat seen from the front: brim curved up at both sides and drooping slightly in the middle, a crown with a soft pinch in the top, a darker hat band. Hat brown #A86B3C, shade #8A5530, band #6B4226. Wider than tall (58:34). No snow, no head under it` |
+| `black_*` | 同上，但先附上已生成好的 `blue_*` 那張當第二張參考圖，加一句 `Same shape, same pose, same proportions; only recolor it.`，配色見下方 |
+| `shared_foot` | `one single orange penguin foot seen from above and slightly front: three rounded chubby toes joined by a small web, orange #F5A524, wider than tall (18:10)` |
+| `shared_blush` | `two soft pink cheek blush ovals (#F6A9B5) side by side in the same image, far apart: the empty gap between them is about twice the width of one oval. No outline, very wide and short (44:10)` |
+| `shared_hat_fire` | `a red-orange cowboy hat (#E8552F, shade #C13F1E, golden-yellow band #FFD25A), same shape and size as a normal cowboy hat, with a cartoon flame (#FFB02E outer, #FFE45C inner) licking up from the top of the crown. Slightly taller than wide (58:46)` |
+| `shared_hat_ice` | `a pale-blue cowboy hat (#8CCDEE, shade #5FA9D6, white-blue band #E8F8FF), same shape and size as a normal cowboy hat, with three tall pointed ice crystals (#D8F4FF with white highlights) sticking up from the top of the crown. Slightly taller than wide (58:46)` |
+
+**小黑配色**（`black_*`）：身體與翅膀 `#2B2D3A`（暗部 `#1C1D27`），白色臉罩不變；警徽改銀色 `#C9CED6`（暗部 `#8E95A3`）；牛仔帽深灰 `#555868`（暗部 `#40424F`、帽帶 `#23242E`）。
+**`black_scarf`** 描述：`a red neckerchief seen from the front: a curved band across the top, with a triangular piece hanging down in the middle like a bandana, red #D9383A, shadow #A92427, wider than tall (34:23)`。
+
+### 7.3 表格（一次生成多列，腳本自動拆開）
+
+**眼睛**（`shared_eyes.png`）— 在**一張圖**裡由上到下排 5 列，每列是「一對」眼睛（左右眼之間的空隙約等於一顆眼睛的寬度）：
+
+```
+<共用風格前綴>
+Match the character design and rendering style of the attached reference image exactly.
+A sprite sheet of penguin eyes for a 2D character rig: exactly 5 rows stacked vertically in a single
+column, each row is ONE PAIR of eyes (left eye and right eye, the gap between them about the width of one
+eye), all pairs the same size and exactly the same horizontal center. Between rows leave a very wide band
+of empty magenta (at least one full row height) so the rows are clearly separated. Rows from top to bottom:
+1) open eyes: big glossy black ovals (#1E1E2A) with one large and one small white highlight;
+2) closed eyes: two calm downward-curved lines, like sleeping;
+3) happy eyes: two upward arcs like ^ ^;
+4) hurt eyes: two bold X marks;
+5) determined eyes: black ovals with one large highlight, each with a thick dark-brown eyebrow slanting
+   down toward the center.
+Solid magenta (#FF00FF) background, no shadow, no gradient, no text, no numbers, no row labels.
+```
+
+**喙**（`shared_beak.png`）— 同樣由上到下 2 列，**兩列同一個縮放比例**：
+
+```
+<共用風格前綴>
+Match the character design and rendering style of the attached reference image exactly.
+A sprite sheet of a penguin beak: exactly 2 rows stacked vertically in a single column, same scale and
+same horizontal center, separated by a very wide band of empty magenta. Row 1: a small closed beak, a
+rounded orange (#F5A524) triangle pointing down. Row 2: the same beak open, the upper orange part on top and
+a hanging lower jaw with dark-red mouth (#8C2F2F) and a coral tongue (#E2574C).
+Solid magenta (#FF00FF) background, no shadow, no gradient, no text.
+```
+
+> Gemini 常把表格排成橫向或列數不對。腳本會在列數不是 5／2 時直接報錯並說明；失敗就重生成，並再強調 `single column, rows stacked vertically, very wide magenta gaps between rows`。實在不行就改成一張一張生成，檔名用 `shared_eyes.png` 的單列版也可以，跟我說我調整腳本。
+
+### 7.4 檢查重點
+
+- 所有部件和 `portraits/blue_normal.png` 同一種畫風（描邊粗細、陰影方式、配色）。
+- `body` 的臉罩**完全空白**；翅膀是單邊、垂直向下；帽子沒有頭、沒有積雪；腳是單隻。
+- 眼睛表格每列大小一致、5 種表情一眼看得出差別；喙兩列同比例。
+- 放好後開 `?dev=character` 看：切換 18 個動作、小藍／小黑、帽子下拉（cowboy／fire／ice）。哪個部件位置怪，告訴我，我在程式裡微調（不用重生成）。
+
+---
+
+## 8. 怪物與道具（W1 四種敵人＋掉落物）
+
+- **做法**：每個一張圖，程式圖片**一律朝右**（往左走時程式翻轉）。原圖放 `art_src/enemies/<檔名>.png`（洋紅底、1024 以上），跑 `python scripts/process_art.py` 後會去背、裁邊並**縮成下表的最終像素尺寸**（怪物底部貼齊、水平置中，所以腳會貼地）輸出到 `public/art/enemies/` 與 `public/art/items/`。缺圖時用程式繪製版。
+- **注意**：最終圖只有 16～32 px，請要求**形狀大而簡單、粗描邊、細節少**，縮小後才看得清楚。
+- **怪物世界觀**：冰霧海盜團＝被黑霧附身的可愛小動物。為了一眼看出是敵人，眼神帶一點**壞壞的表情（眉毛微斜）**，但仍然是 Q 版、不嚇人。
+
+### 8.1 提示詞骨架
+
+```
+<共用風格前綴>
+A single enemy character sprite for a 2D platformer, side view, facing right, standing on the ground:
+<描述>. Very simple bold shapes, thick dark-brown outline, few details so it stays readable when shrunk
+to about 32 pixels. Cute but slightly mischievous (eyebrows tilted a little), never scary.
+Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no shadow, no gradient, no text.
+```
+
+| 原圖檔名 | 最終尺寸 | `<描述>` |
+|---|---|---|
+| `seal.png` | 32×24 | `a chubby baby seal, round grey-blue body (#AAB7C9, shadow #8C9BB0) with a lighter cream-white belly (#E8EEF6), small front flipper, a small tail flipper at the back, tiny black nose, round black eyes, pink cheek blush; low and wide (4:3), waddling pose` |
+| `jumpfish.png` | 16×26 | `a small orange fish leaping straight up, head pointing UP and tail fin at the bottom, body orange (#FF7A3D) with a light cream belly (#FFD7A8), small side fin, two round black eyes, mouth slightly open; tall and thin (about 3:5). Shown upright, not horizontal` |
+| `firechick.png` | 28×28 | `a round fluffy chick bird, red-orange feathers (#F2704A) with a cream belly (#FFD36B), a small tuft of flame (#FFB02E with yellow center) burning on top of its head, short yellow beak (#FFE45C), round black eye, tiny tail feathers; nearly square (1:1)` |
+| `snowsprite.png` | 28×28 | `a round snowball spirit, white snow ball (#F4FBFF) with pale-blue shading (#BFE3F7) on its lower right, two round black eyes, a tiny light-blue mouth, pink cheek blush, a couple of small snowflake sparkles around it; 1:1. Front-facing is fine` |
+| `star.png` | 16×16 | `a collectible yellow five-pointed star coin, plump rounded points, warm yellow (#FFD96B) with a lighter highlight, brown outline; 1:1. Front view, flat` |
+| `fish.png` | 22×14 | `a dried fish snack for healing: a plump golden-tan fish (#E8B87A, shadow #D9A066) side view with the HEAD on the LEFT and the tail on the right, two or three darker stripe lines (#A8703C), one small black eye; wide (about 3:2)` |
+
+- **檢查重點**：縮到 32 px 還認得出是什麼；四隻怪物配色彼此好區分（灰藍／橘／紅橘／白）；`jumpfish` 是**頭朝上**；`seal`、`firechick` **朝右**。
+- 放好後開任一關卡（例如 `?dev=tuning`）看敵人與星星、魚乾是否貼地、大小是否正常；尺寸或對齊怪怪的告訴我，不用重生成。
+
+### 8.2 暫不替換（程式圖形，之後要換再說）
+
+火球、雪球（`EnemyProjectile` 是彩色圓形）、玩家的星星彈（`StarBullet`）、冰塊（`IceBlock`）目前是程式畫的簡單圖形。這批換完、確認風格後，如果還想換，我再補提示詞與載入邏輯。
+
+---
+
 ## 9. W1 BOSS 與極光碎片（P8）
 
 - **做法**：同 §8（每個一張、洋紅底、**朝右**，原圖放 `art_src/enemies/` 或 `art_src/items/`…），`scripts/process_art.py` 已加入下表三項：把原圖放 `art_src/enemies/<檔名>.png`（極光碎片也放在 `art_src/enemies/`，腳本會輸出到 `public/art/items/`），執行 `python scripts/process_art.py` 後去背、裁邊並縮成最終尺寸。**缺圖時程式用簡單形狀補位**（目前畫面上的白色大熊就是補位）。

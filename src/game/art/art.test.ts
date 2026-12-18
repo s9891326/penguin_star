@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import './abilityHats' // 註冊火焰帽、冰晶帽
 import { ACTION_NAMES, ACTIONS, PART_IDS, normalizeTime, sampleAction } from './animations'
 import { PALETTES } from './palettes'
-import { getPartArt, paletteVariants } from './penguinParts'
+import { fitInto, geminiPartFile } from './geminiParts'
+import { FX_VARIANTS, getPartArt, paletteVariants } from './penguinParts'
 
 describe('動作資料', () => {
   it('涵蓋 GDD §7.2 的 18 個動作', () => {
@@ -82,5 +84,55 @@ describe('部件 SVG', () => {
         expect(art!.svg).toContain(`viewBox="0 0 ${art!.w} ${art!.h}"`)
       }
     }
+  })
+})
+
+describe('Gemini 部件圖約定', () => {
+  it('檔名：每個部件都對得到一個檔，只有 belly 與特效沒有', () => {
+    const files = new Set<string>()
+    for (const p of Object.values(PALETTES)) {
+      for (const { part, variant } of paletteVariants(p)) {
+        const file = geminiPartFile(p.id, part, variant)
+        if (part === 'belly') expect(file).toBeNull()
+        else expect(file, `${p.id}/${part}/${variant}`).not.toBeNull()
+        if (file) files.add(file)
+      }
+    }
+    for (const { part, variant } of FX_VARIANTS)
+      expect(geminiPartFile('fx', part, variant)).toBeNull()
+    expect([...files].sort()).toEqual(
+      [
+        'black_badge',
+        'black_body',
+        'black_hat_cowboy',
+        'black_scarf',
+        'black_wing',
+        'blue_badge',
+        'blue_body',
+        'blue_hat_cowboy',
+        'blue_wing',
+        'shared_beak_closed',
+        'shared_beak_open',
+        'shared_blush',
+        'shared_eyes_closed',
+        'shared_eyes_determined',
+        'shared_eyes_happy',
+        'shared_eyes_hurt',
+        'shared_eyes_open',
+        'shared_foot',
+        'shared_hat_fire',
+        'shared_hat_ice',
+      ].sort(),
+    ) // fmt: skip
+  })
+
+  it('fitInto：等比縮進目標框，依 anchor 垂直對齊、水平置中', () => {
+    const target = { x: 10, y: 20, w: 40, h: 20 }
+    const src = { w: 100, h: 100 } // 受高度限制 → 20×20
+    expect(fitInto(src, target, 'center')).toEqual({ x: 20, y: 20, w: 20, h: 20 })
+    const wide = { w: 200, h: 50 } // 受寬度限制 → 40×10
+    expect(fitInto(wide, target, 'top')).toEqual({ x: 10, y: 20, w: 40, h: 10 })
+    expect(fitInto(wide, target, 'bottom')).toEqual({ x: 10, y: 30, w: 40, h: 10 })
+    expect(fitInto(wide, target)).toEqual({ x: 10, y: 25, w: 40, h: 10 })
   })
 })

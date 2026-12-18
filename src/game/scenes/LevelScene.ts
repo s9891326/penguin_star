@@ -6,7 +6,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
 import { BOSS_ART, BOSS_TEX, createBossTextures } from '../art/bossArt'
-import { createEnemyTextures } from '../art/enemyArt'
+import { createEnemyTextures, ENEMY_ART } from '../art/enemyArt'
 import {
   BG_LAYERS,
   bgKey,
@@ -185,6 +185,7 @@ export class LevelScene extends Phaser.Scene {
       [TILESET_KEY, TILESET_PATH],
       [SHARD_TEX, SHARD_PATH],
       ...Object.values(FLAG_ART).map((a): [string, string] => [a.key, a.path]),
+      ...ENEMY_ART,
       ...BOSS_ART,
     ]
     for (const [k, path] of images)

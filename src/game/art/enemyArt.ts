@@ -9,6 +9,19 @@ export const ENEMY_TEX = {
 } as const
 export const ITEM_TEX = { star: 'item-star', fish: 'item-fish' } as const
 
+/**
+ * Gemini 版圖（提示詞見 docs/ART_PROMPTS.md §8）：由 LevelScene.preload 載入，尺寸必須等於下面 SPECS 的 w×h。
+ * 缺圖時 createEnemyTextures 會用程式繪製版補上同一個 key。
+ */
+export const ENEMY_ART: [key: string, path: string][] = [
+  [ENEMY_TEX.seal, 'art/enemies/seal.png'],
+  [ENEMY_TEX.jumpFish, 'art/enemies/jumpfish.png'],
+  [ENEMY_TEX.fireChick, 'art/enemies/firechick.png'],
+  [ENEMY_TEX.snowSprite, 'art/enemies/snowsprite.png'],
+  [ITEM_TEX.star, 'art/items/star.png'],
+  [ITEM_TEX.fish, 'art/items/fish.png'],
+]
+
 const OUTLINE = '#3a2a20'
 
 type Ctx = CanvasRenderingContext2D
