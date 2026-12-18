@@ -1,0 +1,32 @@
+import type { AbilityId } from '../abilities/types'
+import type { Rect } from './playerLogic'
+
+/** 能打到的東西（敵人）：能力、星星子彈、冰塊都透過這個介面傷害目標。 */
+export interface HitTarget {
+  readonly alive: boolean
+  bounds(): Rect
+  /** knockDir：攻擊來的方向（+1 = 往右推） */
+  damage(amount: number, knockDir: 1 | -1): void
+  /** 被冰凍：有實作的目標會變成冰塊；沒實作的就當一般傷害。 */
+  freeze?(): void
+}
+
+/** 套索能抓的東西。大型 / 帶刺敵人把 grabbable 設為 false。 */
+export interface Grabbable extends HitTarget {
+  readonly grabbable: boolean
+  readonly abilityId?: AbilityId
+  /** 被套索拉著時，每幀把中心移到 (x, y) */
+  hold(x: number, y: number): void
+  /** 套索中途斷掉（玩家受傷等），恢復自由 */
+  release(): void
+  /** 被收進帽子 */
+  consume(): void
+}
+
+/** 關卡提供給玩家的查詢介面。 */
+export interface PlayerLink {
+  grabbables(): Grabbable[]
+  targets(): HitTarget[]
+}
+
+export const NO_LINK: PlayerLink = { grabbables: () => [], targets: () => [] }

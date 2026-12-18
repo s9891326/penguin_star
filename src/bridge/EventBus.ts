@@ -1,0 +1,17 @@
+import Phaser from 'phaser'
+
+/** React <-> Phaser 事件匯流排（單例） */
+export const EventBus = new Phaser.Events.EventEmitter()
+
+export const Events = {
+  /** React -> Phaser：要求 BootScene 改變文字顏色 */
+  ChangeColor: 'change-color',
+  /** Phaser -> React：BootScene 已收到並處理 */
+  ColorChanged: 'color-changed',
+  /** Phaser -> React：關卡暫停 / 繼續了（參數 paused: boolean） */
+  PauseChanged: 'pause-changed',
+  /** React -> Phaser：繼續遊戲 */
+  ResumeRequest: 'resume-request',
+  /** React -> Phaser：重新開始這一關 */
+  RestartRequest: 'restart-request',
+} as const

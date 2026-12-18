@@ -1,0 +1,471 @@
+# 企鵝之星 Penguin Star — 開發 Roadmap
+
+> 設計細節看 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)。
+> 每個階段都附一段**提示詞**，可以直接貼給 Claude Code 執行。做完一項就把 `[ ]` 改成 `[x]`。
+
+## 怎麼使用這份 Roadmap
+
+1. 按照順序一個階段一個階段做，**每個階段開一個新對話**比較乾淨
+2. 每段提示詞前面都先貼上「通用前綴」，讓 Claude 先讀設計文件
+3. 每個階段結束時：手動玩一遍 → 確認「完成條件」→ git commit
+4. 設計有改動時，請 Claude 同步更新 `docs/GAME_DESIGN.md`
+
+### 通用前綴（每段提示詞前都加上）
+
+```
+你在開發一款 React + Phaser 的 2D 平台遊戲「企鵝之星」。
+開始前請先讀 docs/GAME_DESIGN.md 和 ROADMAP.md，遵守裡面的技術架構與資料夾結構。
+所有角色、敵人、美術、命名都必須原創，不可使用任何現有商業遊戲的素材或名稱。
+完成後：執行型別檢查與測試、用瀏覽器實際跑起來確認，並把 ROADMAP.md 中本階段完成的項目打勾。
+```
+
+---
+
+## 里程碑總覽
+
+| 里程碑 | 包含階段 | 成果 |
+|---|---|---|
+| **M1 企鵝會動了** | P0–P2 | 可以操控藍企鵝在測試關卡跑跳、拍翅、滑行 |
+| **M2 核心玩法成形** | P3–P4 | 套索收服、複製能力、敵人、受傷、HUD |
+| **M3 可玩切片** | P5–P8 | 完整的 W1（3 關 + BOSS）、世界地圖、存檔、序章劇情 |
+| **M4 主線完成** | P9–P11 | 8 種能力、W2–W6、最終 BOSS、結局、救出小黑 |
+| **M5 完整版** | P12–P14 | 小黑可操作 + 選角、音效音樂、手機觸控、上線 |
+| **M6 加碼** | P15 | 隱藏世界 W7、雙人合作、計時挑戰 |
+
+---
+
+## P0 專案建立
+
+- [x] Vite + React + TypeScript 專案初始化
+- [x] 安裝 Phaser 3、Zustand；設定 ESLint + Prettier、Vitest
+- [x] 建立 `docs/GAME_DESIGN.md` 中的資料夾結構
+- [x] `PhaserGame.tsx` 掛載 Phaser，`EventBus` 讓 React 與 Phaser 互通
+- [x] 640×360 基準解析度、整數倍縮放、像素清晰
+- [x] git init + `.gitignore`
+
+**完成條件**：`npm run dev` 可開啟，畫面中央有 Phaser 畫布，React 疊在上面的按鈕可以送事件給 Phaser 並收到回應。
+
+```
+【P0 專案建立】
+請在目前資料夾建立 Vite + React + TypeScript 專案，安裝 Phaser 3 與 Zustand，
+設定 ESLint、Prettier、Vitest。依照 GAME_DESIGN.md §7.1 建立資料夾結構。
+
+實作：
+1. src/bridge/EventBus.ts：一個簡單的事件匯流排（Phaser.Events.EventEmitter 單例即可）
+2. src/game/PhaserGame.tsx：用 useLayoutEffect 建立/銷毀 Phaser.Game，避免 React StrictMode 重複建立
+3. src/game/config.ts：640x360、Arcade Physics、pixelArt: true、Scale.FIT + 置中
+4. 一個 BootScene 顯示「Penguin Star」文字
+5. App.tsx 疊一個 React 按鈕，按下送 EventBus 事件讓 BootScene 文字變色，
+   BootScene 再回送事件讓 React 顯示「收到」
+6. git init，加上適合 Node/Vite 的 .gitignore
+最後跑 npm run dev 並用瀏覽器確認。
+```
+
+---
+
+## P1 藍企鵝角色美術與動畫骨架 ⭐
+
+- [x] 依參考圖把企鵝拆成向量部件（身體、肚子、翅膀、腳、眼睛表情、喙、腮紅、牛仔帽、警徽）
+- [x] 調色盤系統：`blue`（小藍）、`black`（小黑，含紅領巾、銀徽章）
+- [x] 部件 SVG → Phaser 貼圖的產生器
+- [x] `PenguinRig`：Container 組合部件 + 關鍵影格動畫播放器
+- [x] 動作：idle / walk / run / jump / fall / flap / crouch / slide / lasso / hatFull / swallow / spit / hurt / swim / cheer / idea / victory / dead
+- [x] 帽子可替換（為能力帽預留介面）
+- [x] 開發用預覽頁 `/dev/character`：切換角色、動作、帽子、播放速度
+
+**完成條件**：預覽頁能看到小藍和小黑播放所有動作；小藍的 `idea` 和 `cheer` 動作神似兩張參考圖。
+
+```
+【P1 藍企鵝角色美術與動畫骨架】
+參考圖（請用瀏覽器打開仔細觀察外型）：
+- https://chp851125.github.io/penguin-puzzle-house/art/hero/0-idea.webp
+- https://chp851125.github.io/penguin-puzzle-house/art/hero/0-cheer.webp
+
+角色規格見 GAME_DESIGN.md §2.1、§2.2、§7.2。
+請不要直接使用原圖，而是用程式「重新繪製」一隻外型一致、可以做動作的向量企鵝：
+
+1. src/game/art/palettes.ts：blue 與 black 兩套調色盤（black 帶紅色領巾、銀色徽章、深灰帽）
+2. src/game/art/penguinParts.ts：每個部件是一個 (palette, variant) => SVG 字串的函式
+   部件：body、belly、wingL、wingR、footL、footR、eyes(open/closed/happy^^/hurtX/determined)、
+   beak(closed/open)、blush、hat(cowboy，預留其他帽子 key)、badge、scarf(只有小黑)
+   風格：圓胖、深棕色粗描邊、簡單兩階陰影，和參考圖一致
+3. src/game/art/textureFactory.ts：把 SVG 轉成 Phaser 貼圖（用 data URI 載入），依調色盤快取
+4. src/game/art/PenguinRig.ts：繼承 Phaser.GameObjects.Container，組合部件，
+   提供 play(actionName)、setHat(hatKey)、setFacing(dir)、setPalette(name)
+5. src/game/art/animations.ts：用「關鍵影格資料」（每個部件的 x/y/rotation/scale/表情切換）
+   定義 GAME_DESIGN.md §7.2 列出的所有動作，支援循環與一次性播放、影格間補間
+   - idea：一邊翅膀舉高、張嘴笑，頭上冒出燈泡特效
+   - cheer：雙翅張開、眼睛 ^^、單腳抬起、身邊閃星星
+6. 開發預覽頁（用 ?dev=character 進入）：React 控制面板可切換角色、動作、帽子、速度、放大倍率
+完成後截圖給我看 idle、walk、jump、idea、cheer 和小黑 idle。
+```
+
+---
+
+## P2 移動手感與測試關卡
+
+- [x] Player 實體：狀態機（idle/walk/run/jump/fall/flap/crouch/slide/swim/hurt）
+- [x] 走、跑加速、可變跳高、coyote time、跳躍緩衝
+- [x] 拍翅浮空（次數上限，落地恢復）
+- [x] 腹部滑行（冰面加乘）
+- [x] 鍵盤 + 手把輸入抽象層
+- [x] 攝影機跟隨（前方預看、垂直死區）
+- [x] 程式繪製的簡易圖塊 + 一個寫在程式裡的測試關卡（地面、平台、斜坡、冰面、深淵、水池）
+- [x] 所有數值集中在 `playerTuning.ts` 方便調整
+
+**完成條件**：操作順手、不卡牆、不會穿地板；開發模式下有面板可即時調整跳躍高度等數值。
+
+```
+【P2 移動手感與測試關卡】
+根據 GAME_DESIGN.md §4.1、§4.2 實作玩家移動：
+
+1. src/game/systems/input.ts：把鍵盤與手把整合成抽象指令（left/right/up/down/jump/action/drop/pause），
+   提供 isDown / justPressed
+2. src/game/entities/Player.ts：使用 P1 的 PenguinRig 當外觀，Arcade Physics 身體做碰撞
+   用明確的狀態機管理 idle/walk/run/jump/fall/flap/crouch/slide/swim/hurt，每個狀態切換對應動畫
+3. 手感：持續移動 0.4 秒進入跑步、可變跳高、coyote time 0.1s、jump buffer 0.1s、
+   空中再按跳 = 拍翅向上（最多 5 次，落地重置）、跑動中按下 = 腹部滑行（冰面更遠）、水中可游泳
+4. src/game/entities/playerTuning.ts：所有數值集中，?dev=tuning 時用 React 面板即時調整
+5. src/game/art/tiles.ts：程式繪製的雪地、冰面、木平台、水的圖塊
+6. TestLevelScene：用程式陣列描述的測試關卡，包含地面、單向平台、冰面、深淵、水池、高牆
+7. 攝影機跟隨：前方預看、垂直死區、關卡邊界
+完成後錄一段操作的說明，並告訴我建議微調的數值。
+```
+
+---
+
+## P3 套索收服與能力系統框架 ⭐
+
+- [x] 套索：甩出、命中判定、拉回、收進帽子（`hatFull` 狀態）
+- [x] 帽子鼓鼓狀態下：射出星星子彈 / 吸收
+- [x] 能力資料結構 + 註冊表（`abilities/registry.ts`）
+- [x] 能力帽替換外觀、受傷時能力帽彈飛、數秒內可撿回
+- [x] 先做 2 個能力：火焰帽、冰晶帽（冰塊可當踏板）
+- [x] 丟棄能力（C 鍵）
+
+**完成條件**：在測試關卡套住一個假敵人 → 吸收 → 帽子變火焰帽並能噴火；受傷時帽子飛出去能撿回來。
+
+```
+【P3 套索收服與能力系統框架】
+根據 GAME_DESIGN.md §4.3、§4.4 實作招牌玩法：
+
+1. 套索：按 action 往面向方向甩出（約 3 格，帶繩子線條與飛行時間），
+   命中可抓取物（enemy.grabbable === true）就拉回來，玩家進入 hatFull 狀態（帽子鼓起、移動變慢、不能拍翅太多次）
+2. hatFull 時：按 action → 射出星星子彈（可打倒敵人）；按 down → 吸收，
+   若被抓的物件帶 abilityId 就獲得該能力
+3. src/game/abilities/：
+   - types.ts 定義 Ability 介面（id、名稱、hatKey、onActivate/onHold/onRelease/update、冷卻、傷害）
+   - registry.ts 註冊表
+   - fire.ts（前方持續噴火、空中火焰衝刺）、ice.ts（冰息把敵人凍成可踢、可站的冰塊）
+4. 能力帽：在 P1 的部件中加入火焰帽、冰晶帽造型，獲得能力時切換帽子並播放 cheer 片段
+5. 受傷時能力帽彈飛成為可撿物件，8 秒內撿回恢復，否則消失；按 drop 鍵主動丟棄
+6. 在測試關卡放幾個會走來走去的假敵人（帶 / 不帶能力）來測試
+寫 Vitest 測試能力狀態轉換（無能力 → hatFull → 吸收 → 有能力 → 受傷 → 帽子飛出）。
+```
+
+---
+
+## P4 敵人、戰鬥與 HUD
+
+- [x] 敵人基底類別（巡邏、轉向、受擊、死亡、掉落）
+- [x] W1 敵人：海豹寶寶、跳跳魚、火苗雞、雪球精靈
+- [x] 傷害系統：無敵時間、擊退、閃爍；刺類敵人不可套
+- [x] 生命 6 格、殘機、死亡與重生
+- [x] React HUD：血量魚、能力帽圖示+名稱、殘機、星星
+- [x] 暫停選單（繼續 / 重新開始 / 回地圖 / 設定）
+- [x] 收集品：星星、魚乾
+
+**完成條件**：在測試關卡可以完整打一場：打敵人、被打、吃魚乾回血、死亡重來，HUD 即時正確。
+
+```
+【P4 敵人、戰鬥與 HUD】
+根據 GAME_DESIGN.md §4.5、§5（W1 敵人）實作：
+
+1. src/game/entities/enemies/Enemy.ts 基底類別：巡邏、碰牆/懸崖轉向、受擊、死亡特效、
+   屬性 grabbable、abilityId、hp、contactDamage
+2. W1 敵人，外型都用程式向量繪製、可愛圓潤風格，配色和企鵝世界協調：
+   - 海豹寶寶：慢慢走，無能力
+   - 跳跳魚：從水裡跳出來的拋物線
+   - 火苗雞：會噴小火球，abilityId = fire
+   - 雪球精靈：會丟雪球，abilityId = ice
+3. src/game/systems/damage.ts：受傷 1.2 秒無敵 + 閃爍 + 擊退；掉進深淵直接失去一命
+4. src/store/sessionStore.ts（zustand）：hp、lives、stars、currentAbility，Phaser 寫入、React 讀取
+5. React HUD（src/ui/HUD.tsx）：左上血量（魚圖示）、能力帽圖示與名稱；右上殘機與星星。
+   風格可愛、有描邊、字體清楚
+6. 暫停選單（Esc/P）：繼續、重新開始、設定（音量、畫面晃動開關）
+7. 收集品：星星（100 顆 +1 命）、魚乾（回 2 格血）
+```
+
+---
+
+## P5 關卡系統（Tiled）
+
+- [ ] 設定 Tiled 工作流程：圖塊集、物件圖層規範（玩家起點、敵人、收集品、門、檢查點、終點）
+- [ ] 載入 `.tmj` 並依物件圖層生成實體
+- [ ] 門 / 小房間切換、檢查點、終點旗（播 victory 動畫 → 結算）
+- [ ] 警徽碎片（每關 3 個）
+- [ ] 關卡結算畫面（星星、警徽碎片、時間）
+- [ ] 背景視差（2–3 層）
+
+**完成條件**：用 Tiled 畫一張地圖丟進資料夾就能玩；改地圖不必改程式。
+
+```
+【P5 關卡系統】
+建立以 Tiled 為基礎的關卡流程：
+
+1. 寫一份 docs/LEVEL_GUIDE.md 說明 Tiled 的規範：
+   圖塊大小 16px、圖層命名（ground/oneway/ice/water/hazard/decor）、
+   物件圖層 entities 的物件類型與自訂屬性（player_start、enemy{kind}、star、fish、badge_shard{index}、
+   door{target,spawn}、checkpoint、goal、grapple_ring）
+2. 把程式繪製的圖塊輸出成 tileset PNG（寫一個 node script 產生），讓 Tiled 可以使用
+3. LevelScene 讀取 levels/*.tmj，依規範生成碰撞與實體；工廠模式根據 kind 建立敵人
+4. 門 → 淡出淡入切換到同關卡的另一張子地圖；檢查點；終點 → victory 動畫 → React 結算畫面
+5. 背景視差 2–3 層（程式繪製的雪山、樹林、雲）
+6. 把 P2 的測試關卡改用 Tiled 重做一次證明流程可行
+```
+
+---
+
+## P6 世界地圖、主選單與存檔
+
+- [ ] 標題畫面（企鵝 idle 動畫、開始 / 繼續 / 設定）
+- [ ] 世界地圖（節點路線、企鵝在節點間走動、顯示收集進度）
+- [ ] 進度存檔（zustand persist → localStorage）：通關、收集品、紀錄、解鎖角色
+- [ ] 多存檔欄位（3 格）、刪除存檔
+- [ ] 設定持久化（音量、按鍵）
+
+**完成條件**：關掉瀏覽器再開，進度還在；地圖上看得到每關收集了幾個警徽碎片。
+
+```
+【P6 世界地圖、主選單與存檔】
+1. src/store/progressStore.ts（zustand + persist）：3 個存檔欄位，每格記錄
+   已通關關卡、各關警徽碎片、最佳時間（依角色分開）、極光碎片、已解鎖角色、劇情旗標
+   加上版本號與 migrate，未來改結構不會壞檔
+2. src/store/settingsStore.ts：音量、按鍵設定、畫面晃動、減少閃爍
+3. src/ui/TitleScreen.tsx：大標題、小藍 idle 動畫（可用小型 Phaser 畫布或 CSS 版本）、
+   開始 / 繼續 / 設定；之後會加入選角（先留位置）
+4. src/ui/WorldMap.tsx：節點式地圖，W1~W6 依序解鎖，企鵝圖示沿路線走到選取的節點，
+   節點顯示通關狀態與 3 個警徽碎片收集狀況
+5. 遊戲流程串起來：標題 → 選存檔 → 世界地圖 → 關卡 → 結算 → 世界地圖
+```
+
+---
+
+## P7 劇情系統
+
+- [ ] 劇情腳本 JSON 格式（對話、表情、鏡頭、等待、播動畫、設旗標）
+- [ ] 對話框元件（頭像、名字、打字機效果、快轉/跳過）
+- [ ] 過場播放器（插圖 + 鏡頭推移 + 角色動作）
+- [ ] 序章劇情（極光祭 → 黑霧 → 小黑被抓 → 小藍出發）
+- [ ] 每個世界通關後的劇情（小黑的線索）
+
+**完成條件**：新遊戲會播序章；W1 BOSS 打完會播線索劇情；可整段跳過。
+
+```
+【P7 劇情系統】
+根據 GAME_DESIGN.md §3 實作劇情系統：
+
+1. src/story/schema.ts：定義劇情腳本格式（TypeScript 型別 + 驗證），指令包含
+   say{speaker,expression,text}、show/hide{character}、playAnim{character,anim}、
+   camera{pan/zoom}、wait{ms}、image{src}、setFlag、sfx、bgm
+2. src/ui/DialogBox.tsx：頭像（用 PenguinRig 渲染的表情頭像）、名字、打字機效果、
+   按鍵快轉當前句、長按或按鈕跳過整段
+3. src/story/CutscenePlayer：可在 Phaser 場景中或獨立畫面播放
+4. 撰寫劇本（繁體中文，語氣可愛活潑、適合全年齡）：
+   - prologue.json：極光祭、黑霧來襲、海象男爵搶走極光星核、小黑追上去被抓、小藍出發
+   - w1_clear.json ~ w5_clear.json：取得極光碎片 + 小黑留下的線索（紅領巾碎布、銀徽章、紙條…）
+5. 劇情觸發點與 progressStore 旗標整合，看過的劇情可在設定中重看
+```
+
+---
+
+## P8 W1 完整內容 → 🎯 M3 可玩切片
+
+- [ ] W1-1、W1-2、W1-3 三張 Tiled 地圖（教學循序漸進）
+- [ ] 教學提示（第一次遇到某機制時顯示）
+- [ ] BOSS：滾雪球大熊（3 種攻擊模式 + 半血強化）
+- [ ] BOSS 戰框架（BOSS 血條、入場演出、擊敗演出、掉落極光碎片）
+- [ ] 打磨：粒子特效、畫面晃動、打擊停頓（hit stop）
+
+**完成條件**：找一個沒玩過的人從序章玩到 W1 BOSS 結束，不需要口頭說明。
+
+```
+【P8 W1 完整內容】
+1. 用 Tiled 製作 W1 雪松小鎮的三關（遵守 LEVEL_GUIDE.md）：
+   - W1-1：只教走、跳、拍翅、星星；結尾第一次遇到海豹寶寶
+   - W1-2：教套索與星星子彈，中段第一次遇到火苗雞並取得火焰帽，有需要火焰帽燒掉的冰牆
+   - W1-3：綜合 + 冰面滑行 + 雪球精靈 / 冰晶帽，有隱藏房間
+   每關放 3 個警徽碎片：1 個簡單、1 個要探索、1 個要特定能力
+2. 教學提示系統：第一次遇到某機制時顯示鍵位提示氣泡，可在設定關閉
+3. src/game/entities/bosses/BossBase.ts：入場演出、BOSS 血條（React）、階段切換、擊敗演出、掉落極光碎片
+4. 滾雪球大熊：(a) 滾大雪球橫越場地 (b) 跳起震地讓冰柱掉落 (c) 丟出可套的小雪球；
+   半血後滾動變快並連續兩顆
+5. 手感打磨：命中停頓 50ms、受擊畫面輕晃、粒子（雪花、星星、煙）
+完成後從新遊戲完整玩一次到 W1 通關，列出發現的問題。
+```
+
+---
+
+## P9 其餘 6 種能力
+
+- [ ] 雷電帽、神槍手帽、旋風帽、工地帽、炸彈帽、雨傘帽
+- [ ] 每個能力對應的帽子造型（小藍 / 小黑配色皆可）
+- [ ] 每個能力至少一個關卡互動（啟動機關、破地板、炸裂牆…）
+- [ ] 能力說明圖鑑（暫停選單內）
+
+```
+【P9 其餘能力】
+依 GAME_DESIGN.md §4.4 表格，用 P3 的能力框架實作剩下 6 種能力：
+雷電帽、神槍手帽、旋風帽、工地帽、炸彈帽、雨傘帽。
+每個能力：
+- 新的帽子部件（加到 penguinParts，兩種調色盤都要好看）
+- 專屬攻擊動作（加到 animations.ts）
+- 至少一個關卡互動物件（雷電→電力開關、工地帽→木樁/硬地板、炸彈→裂牆、雨傘→落石區、旋風→風扇、神槍手→遠處標靶開關）
+- 對應來源敵人（見 §5 表格）
+另外在暫停選單加入「能力圖鑑」：已取得過的能力顯示名稱、說明、操作方式。
+最後做一個 ?dev=abilities 測試場，可以直接切換所有能力試玩。
+```
+
+---
+
+## P10 W2–W5 關卡與 BOSS
+
+每個世界一個子任務，建議**一個世界一個對話**：
+
+- [ ] W2 仙人掌峽谷：礦車、套索盪勾環｜BOSS 響尾蛇鏢客
+- [ ] W3 極光森林：強風、藤蔓、明暗燈光｜BOSS 貓頭鷹魔術師
+- [ ] W4 珊瑚冰宮：游泳、水流、潮汐升降｜BOSS 鮟鱇燈籠王
+- [ ] W5 雲端鐘塔：垂直、齒輪平台、時間開關｜BOSS 機械布穀鳥
+- [ ] 每個世界的新敵人、背景、圖塊配色、通關劇情
+
+```
+【P10 世界 W{N}】（把 {N} 換成 2~5，一次做一個世界）
+依 GAME_DESIGN.md §5 表格製作 W{N}：
+1. 新的關卡機制（寫成可重用的物件，並更新 LEVEL_GUIDE.md）
+2. 新敵人（Enemy 基底類別擴充，原創可愛造型）
+3. 這個世界的圖塊配色、背景視差圖層
+4. 三張關卡地圖：第一關介紹新機制、第二關延伸、第三關綜合挑戰；每關 3 個警徽碎片
+5. BOSS（用 BossBase）：3 種攻擊模式 + 半血強化，並會掉出可套的東西
+6. 接上 w{N}_clear 劇情與世界地圖解鎖
+完成後從世界地圖進入完整玩一次，回報難度曲線是否合理。
+```
+
+---
+
+## P11 最終章：暴風要塞、最終 BOSS、結局
+
+- [ ] W6 三關（綜合所有機制、能力謎題）
+- [ ] BOSS 1：海象男爵
+- [ ] 男爵清醒 → 暗霧星靈現身 → 小黑被封印的劇情
+- [ ] 最終 BOSS 第一階段：平台戰
+- [ ] 最終 BOSS 第二階段：騎流星的橫向飛行射擊（`FinalShooterScene`）
+- [ ] 結局過場 → 救出小黑 → 片尾名單 → 「小黑加入了！」
+- [ ] 設定旗標 `blackPenguinUnlocked = true`
+
+**完成條件**：從 W6 一路打到片尾，劇情連貫，通關後存檔中小黑已解鎖。
+
+```
+【P11 最終章】
+1. W6 暴風要塞三關：綜合所有機制與能力謎題（某些門需要特定能力，但關卡內一定能取得該能力）
+2. 海象男爵 BOSS：衝撞、冰錨投擲、召喚海盜小兵；擊敗後播放「男爵清醒」劇情
+3. 暗霧星靈現身，把小黑封進黑霧水晶（劇情）
+4. 最終 BOSS 第一階段（平台戰）：暗霧星靈分身、黑霧彈幕、會偷走玩家能力的觸手
+5. 第二階段 FinalShooterScene：五塊極光碎片化為流星，小藍騎上去進行橫向捲軸射擊，
+   打碎黑霧水晶的核心
+6. 結局：極光恢復、小黑被救出、兩隻企鵝一起 cheer、男爵道歉、片尾名單（可跳過）、
+   最後顯示「小黑加入了！現在可以在標題畫面選擇警長」
+7. progressStore 設定 blackPenguinUnlocked，並記錄通關時間
+```
+
+---
+
+## P12 小黑可操作 + 選角系統 ⭐
+
+- [ ] 角色定義資料化（`characters.ts`：數值、調色盤、專屬動作）
+- [ ] 小黑專屬：影子衝刺（取代腹部滑行，衝刺中無敵）
+- [ ] 小黑的能力帽配色、頭像、對話表情
+- [ ] 標題畫面 / 世界地圖可切換角色
+- [ ] 紀錄分角色保存；地圖上顯示「小黑也通關了」標記
+- [ ] 可選：關卡中依角色顯示不同的小對話
+
+**完成條件**：用小黑重玩任一關，手感明顯不同但關卡都能通過。
+
+```
+【P12 小黑可操作與選角】
+依 GAME_DESIGN.md §2.2、§4.6：
+1. src/game/entities/characters.ts：把角色資料化（id、名稱、調色盤、移動速度倍率、拍翅次數、
+   血量、套索射程/速度、專屬動作 id），Player 依角色資料運作，不寫死 if 判斷
+2. 小黑專屬「影子衝刺」：取代腹部滑行，短距高速衝刺、衝刺中無敵、留下殘影特效、有冷卻
+3. 檢查所有關卡：用小黑（拍翅只有 3 次）是否都能通過必經路線，不行的地方調整或加上替代路線
+4. 標題畫面加「選擇警長」、世界地圖可隨時換角色；未解鎖時顯示剪影與「???」
+5. progressStore 的紀錄依角色分開；世界地圖節點顯示兩個角色各自的通關標記
+6. 劇情：通關後用小黑進入某些關卡時，有一兩句專屬台詞
+```
+
+---
+
+## P13 音效與音樂
+
+- [ ] 音訊管理（BGM 淡入淡出、SFX 分類、音量設定）
+- [ ] 音效：跳、拍翅、套索、收帽、吐星、各能力、受傷、收集、BOSS
+- [ ] BGM：標題、地圖、每個世界、BOSS、最終戰、結局（使用免授權素材並記錄來源）
+- [ ] `CREDITS.md` 記錄所有外部素材授權
+
+```
+【P13 音效與音樂】
+1. src/game/systems/audio.ts：BGM 交叉淡入淡出、SFX 播放（同音效限制同時數量）、
+   跟 settingsStore 的音量連動、瀏覽器首次互動後才解鎖音訊
+2. 用 jsfxr 參數產生所有音效（把參數存在程式碼裡，方便調整），清單：
+   跳、拍翅、落地、滑行、套索甩出/命中/收回、收進帽子、吐星、吸收、8 種能力、受傷、
+   死亡、星星、魚乾、警徽碎片、門、檢查點、BOSS 受擊、BOSS 爆炸、選單移動/確認
+3. BGM：幫我找 CC0 或可商用免標註的遊戲音樂（可愛、冒險風），列出候選與授權連結讓我挑選，
+   我確認之後再下載放入，並在 CREDITS.md 記錄來源與授權
+```
+
+---
+
+## P14 手機支援、效能、上線
+
+- [ ] 觸控操作（虛擬搖桿 + 按鈕，可調透明度/位置）
+- [ ] 直式畫面提示旋轉、全螢幕
+- [ ] 效能：物件池、貼圖烘焙成 spritesheet、低階裝置模式
+- [ ] 載入畫面與資源預載
+- [ ] Playwright 冒煙測試（開始遊戲 → 進入 W1-1 → 移動）
+- [ ] GitHub Actions 部署到 GitHub Pages
+
+```
+【P14 手機支援與上線】
+1. 觸控控制：React 疊加層的虛擬搖桿 + 跳躍/動作按鈕，偵測到觸控裝置才顯示，
+   設定中可調整透明度與大小；直式畫面顯示「請旋轉手機」；支援全螢幕
+2. 效能：子彈/粒子/星星用物件池；建置時把 PenguinRig 的各動作烘焙成 spritesheet（保留 rig 作為開發模式）；
+   加入「低特效模式」
+3. 載入畫面（企鵝 walk 動畫 + 進度條）
+4. Playwright 冒煙測試：開啟首頁 → 新遊戲 → 跳過序章 → 進入 W1-1 → 往右走 3 秒確認位置改變
+5. GitHub Actions：push 到 main 自動 build 並部署到 GitHub Pages（設定 vite base path）
+部署前先列出要做的 git/GitHub 操作讓我確認。
+```
+
+---
+
+## P15 加碼內容（可選）
+
+- [ ] 隱藏世界 W7 暗面星（收集全部警徽碎片解鎖）+ 暗影小藍鏡像戰
+- [ ] 同機雙人合作（2P 操作另一隻企鵝，鏡頭同時框住兩人）
+- [ ] 計時挑戰模式 + 本機排行榜
+- [ ] BOSS 連戰模式
+- [ ] 成就系統
+
+```
+【P15 加碼：{選一項}】
+請依 GAME_DESIGN.md §3.3、§5 製作 {隱藏世界 W7 / 雙人合作 / 計時挑戰 / BOSS 連戰 / 成就系統}。
+先提出設計細節與會影響的既有檔案，等我確認後再實作。
+```
+
+---
+
+## 待決定事項
+
+- [ ] 兩隻企鵝的正式名字（目前暫名「小藍」「小黑」）
+- [ ] 遊戲正式名稱（目前「企鵝之星 Penguin Star」）
+- [ ] 參考圖的版權：若是自己的作品，之後可考慮請繪師依同樣風格畫正式 spritesheet 取代程式繪製版本
+- [ ] 是否需要英文/日文多語系（若要，建議 P7 劇情系統時就把文字抽成語系檔）

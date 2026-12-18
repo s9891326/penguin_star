@@ -1,0 +1,172 @@
+import type Phaser from 'phaser'
+import type { AbilityId } from '../../abilities/types'
+import type { Geometry, Rect } from '../playerLogic'
+import type { Grabbable } from '../targets'
+import { isGround, patrolDir } from './enemyLogic'
+
+export type DropKind = 'star' | 'fish'
+
+/** 關卡提供給敵人的環境：物理群組、地形、玩家位置，以及傷害玩家 / 冰凍 / 掉落的回呼。 */
+export interface EnemyContext {
+  scene: Phaser.Scene
+  group: Phaser.Physics.Arcade.Group
+  geo: Geometry
+  playerBounds(): Rect | null
+  hurtPlayer(knockDir: 1 | -1): void
+  onFreeze(bounds: Rect): void
+  onDrop(x: number, y: number, kind: DropKind): void
+}
+
+export interface EnemyDef {
+  texture: string
+  /** 碰撞盒大小（貼底、水平置中） */
+  w: number
+  h: number
+  hp: number
+  speed: number
+  /** false = 不能套（大型 / 帶刺） */
+  grabbable: boolean
+  abilityId?: AbilityId
+  /** 被打倒時掉落什麼 */
+  drop: DropKind
+}
+
+const KNOCK_TIME = 0.25
+const KNOCK_SPEED = 90
+
+/**
+ * 敵人基底類別：巡邏（碰牆 / 懸崖 / 範圍邊界轉向）、受擊、死亡掉落、被套索抓住。
+ * 子類別只需實作 behave()（每幀行為）。圖片一律朝右，往左走時翻轉。
+ */
+export abstract class Enemy implements Grabbable {
+  alive = true
+  readonly abilityId?: AbilityId
+
+  protected readonly ctx: EnemyContext
+  protected readonly def: EnemyDef
+  protected readonly sprite: Phaser.Physics.Arcade.Sprite
+  protected readonly body: Phaser.Physics.Arcade.Body
+  protected dir: 1 | -1 = -1
+  protected held = false
+  private readonly patrol: [number, number]
+  private hp: number
+  private knock = 0
+
+  constructor(
+    ctx: EnemyContext,
+    x: number,
+    feetY: number,
+    def: EnemyDef,
+    patrol: [number, number],
+  ) {
+    this.ctx = ctx
+    this.def = def
+    this.patrol = patrol
+    this.abilityId = def.abilityId
+    this.hp = def.hp
+    const { scene } = ctx
+    this.sprite = scene.physics.add.sprite(x, feetY, def.texture).setDepth(4)
+    ctx.group.add(this.sprite)
+    this.body = this.sprite.body as Phaser.Physics.Arcade.Body
+    this.body.setSize(def.w, def.h)
+    this.body.setOffset((this.sprite.width - def.w) / 2, this.sprite.height - def.h)
+    this.body.setCollideWorldBounds(true)
+    this.body.reset(x, feetY - this.sprite.height / 2) // 腳底對齊 feetY
+  }
+
+  get grabbable() {
+    return this.def.grabbable && !this.held
+  }
+
+  /** 碰到玩家會造成傷害嗎？ */
+  get harmful() {
+    return this.alive && !this.held
+  }
+
+  bounds(): Rect {
+    const b = this.body
+    return { x: b.position.x, y: b.position.y, w: b.width, h: b.height }
+  }
+
+  update(dt: number) {
+    if (!this.alive || this.held) return
+    this.knock = Math.max(0, this.knock - dt)
+    if (this.knock <= 0) this.behave(dt)
+    this.sprite.setFlipX(this.dir < 0)
+  }
+
+  protected abstract behave(dt: number): void
+
+  /** 在巡邏範圍內來回走；碰牆或前方是懸崖就轉向。 */
+  protected patrolWalk(speed = this.def.speed) {
+    const b = this.body
+    const ahead = b.center.x + this.dir * (b.halfWidth + 3)
+    this.dir = patrolDir({
+      dir: this.dir,
+      cx: b.center.x,
+      patrol: this.patrol,
+      blocked: this.dir > 0 ? b.blocked.right : b.blocked.left,
+      groundAhead: !b.blocked.down || isGround(this.ctx.geo, ahead, b.bottom + 3),
+    })
+    b.velocity.x = this.dir * speed
+  }
+
+  damage(amount: number, knockDir: 1 | -1) {
+    if (!this.alive) return
+    this.hp -= amount
+    this.knock = KNOCK_TIME
+    this.body.velocity.x = knockDir * KNOCK_SPEED
+    this.body.velocity.y = -80
+    this.sprite.setTintFill(0xffffff)
+    this.ctx.scene.time.delayedCall(80, () => this.alive && this.sprite.clearTint())
+    if (this.hp <= 0) this.die()
+  }
+
+  /** 冰凍：原地變成冰塊（不掉落東西）。 */
+  freeze() {
+    if (!this.alive) return
+    this.ctx.onFreeze(this.bounds())
+    this.destroy()
+  }
+
+  hold(x: number, y: number) {
+    if (!this.held) {
+      this.held = true
+      this.body.enable = false
+    }
+    this.sprite.setPosition(x, y)
+  }
+
+  release() {
+    if (!this.held) return
+    this.held = false
+    this.body.enable = true
+    this.body.reset(this.sprite.x, this.sprite.y)
+  }
+
+  /** 被收進帽子（吃掉，不掉落）。 */
+  consume() {
+    this.destroy()
+  }
+
+  private die() {
+    const { x, y } = this.sprite
+    const { scene } = this.ctx
+    this.destroy()
+    this.ctx.onDrop(x, y, this.def.drop)
+    const puff = scene.add.circle(x, y, 10, 0xffffff, 0.9).setDepth(7)
+    scene.tweens.add({
+      targets: puff,
+      scale: 2,
+      alpha: 0,
+      duration: 250,
+      onComplete: () => puff.destroy(),
+    })
+  }
+
+  destroy() {
+    if (!this.alive) return
+    this.alive = false
+    this.sprite.destroy()
+  }
+}

@@ -1,0 +1,628 @@
+import Phaser from 'phaser'
+import * as hatState from '../abilities/hatState'
+import { getAbility } from '../abilities/registry'
+import { newRuntime } from '../abilities/types'
+import type { Ability, AbilityHost, AbilityId } from '../abilities/types'
+import type { ActionName } from '../art/animations'
+import type { PaletteId } from '../art/palettes'
+import { PenguinRig } from '../art/PenguinRig'
+import { DEFAULT_HAT } from '../art/penguinParts'
+import type { GameInput } from '../systems/input'
+import { Lasso } from '../systems/lasso'
+import { approach, overlaps, pointInRects } from './playerLogic'
+import type { Geometry, Rect } from './playerLogic'
+import { tuning } from './playerTuning'
+import { StarBullet } from './StarBullet'
+import { NO_LINK } from './targets'
+import type { Grabbable, HitTarget, PlayerLink } from './targets'
+
+export type PlayerState =
+  'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'flap' | 'crouch' | 'slide' | 'swim' | 'hurt'
+
+export const BODY_W = 18
+export const BODY_H = 30
+export const CROUCH_H = 18
+const RIG_SCALE = 0.75
+
+/**
+ * 玩家：Arcade 碰撞盒（Zone）+ PenguinRig 外觀。重力由自己施加（才能在水中、受傷時改變）。
+ * Zone 以「站立」尺寸建立、腳底固定；蹲下/滑行只縮短碰撞盒高度（offset.y 補回）。
+ */
+export class Player implements AbilityHost {
+  readonly scene: Phaser.Scene
+  readonly zone: Phaser.GameObjects.Zone
+  readonly rig: PenguinRig
+  readonly palette: PaletteId
+  /** 事件：hatLost({abilityId,x,y,facing})、abilityChanged(id|null)、hatState(state) */
+  readonly events = new Phaser.Events.EventEmitter()
+  state: PlayerState = 'idle'
+  facing: 1 | -1 = 1
+  onIce = false
+  hat: hatState.HatState = hatState.HAT_NONE
+
+  private input: GameInput
+  private link: PlayerLink
+  private lasso = new Lasso<Grabbable>()
+  private rope: Phaser.GameObjects.Graphics
+  private abilityRt = newRuntime()
+  /** 動作動畫覆蓋（套索、吸收、歡呼…）：依序播放，第一個是目前的 */
+  private overrides: { name: ActionName; left: number }[] = []
+  private dashTime = 0
+  private dashVx = 0
+  private geo: Geometry
+  private body: Phaser.Physics.Arcade.Body
+  private coyote = 0
+  private buffer = 0
+  private runTime = 0
+  private lastDir = 0
+  private flapsLeft = 0
+  private flapAnim = 0
+  private hurtTime = 0
+  private dropTimer = 0
+  private jumping = false
+  private sliding = false
+  private crouched = false
+  private wasOnFloor = false
+  private onOneWayOnly = false
+  private dead = false
+
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    feetY: number,
+    input: GameInput,
+    geo: Geometry,
+    palette: PaletteId = 'blue',
+    link: PlayerLink = NO_LINK,
+  ) {
+    this.scene = scene
+    this.input = input
+    this.geo = geo
+    this.link = link
+    this.palette = palette
+    this.zone = scene.add.zone(x, feetY - BODY_H / 2, BODY_W, BODY_H)
+    scene.physics.add.existing(this.zone)
+    this.body = this.zone.body as Phaser.Physics.Arcade.Body
+    this.body.setAllowGravity(false)
+    this.body.setCollideWorldBounds(true)
+    this.rig = new PenguinRig(scene, x, feetY, palette).setScale(RIG_SCALE).setDepth(5)
+    this.rope = scene.add.graphics().setDepth(6)
+    this.syncRig()
+  }
+
+  // ───────────── AbilityHost ─────────────
+
+  get x() {
+    return this.body.center.x
+  }
+
+  get y() {
+    return this.body.center.y
+  }
+
+  targets(): HitTarget[] {
+    return this.link.targets()
+  }
+
+  dash(vx: number, seconds: number) {
+    this.dashVx = vx
+    this.dashTime = seconds
+    this.sliding = false
+    this.jumping = false
+  }
+
+  get ability(): Ability | null {
+    return this.hat.kind === 'ability' ? getAbility(this.hat.abilityId) : null
+  }
+
+  /** 撿回彈飛的能力帽；帽子鼓鼓時撿不了（回傳 false）。 */
+  collectHat(abilityId: AbilityId): boolean {
+    if (this.hat.kind === 'full' || !getAbility(abilityId)) return false
+    this.setHat(hatState.recover(this.hat, abilityId))
+    this.queueAnim('cheer', 0.7)
+    return true
+  }
+
+  /** 穿越單向平台期間回傳 true（給 collider 的 processCallback 用）。 */
+  get dropping() {
+    return this.dropTimer > 0
+  }
+
+  get feetY() {
+    return this.body.bottom
+  }
+
+  get velocity() {
+    return this.body.velocity
+  }
+
+  get isOnFloor() {
+    return this.body.blocked.down || this.body.touching.down
+  }
+
+  /** 死亡：停住、關掉碰撞（敵人不再碰到）、播 dead 動畫；respawn() 才會復活。 */
+  die() {
+    if (this.dead) return
+    this.cancelActions()
+    this.setHat(hatState.HAT_NONE)
+    this.dead = true
+    this.state = 'hurt'
+    this.body.setVelocity(0, 0)
+    this.body.enable = false
+    this.rig.play('dead')
+  }
+
+  respawn(x: number, feetY: number) {
+    this.dead = false
+    this.body.enable = true
+    this.cancelActions()
+    this.setHat(hatState.HAT_NONE)
+    this.setCrouched(false)
+    this.body.reset(x, feetY - BODY_H / 2)
+    this.state = 'idle'
+    this.sliding = false
+    this.jumping = false
+    this.hurtTime = 0
+    this.flapAnim = 0
+    this.coyote = 0
+    this.buffer = 0
+    this.runTime = 0
+    this.facing = 1
+    this.rig.play('idle')
+    this.syncRig()
+  }
+
+  /** 受傷：進入硬直並擊退（knockDir = 被推的方向，+1 往右）。 */
+  hurt(knockDir: 1 | -1) {
+    if (this.state === 'hurt') return
+    this.cancelActions()
+    // 能力帽彈飛：先記下位置再換回牛仔帽
+    const { state, lost } = hatState.hurt(this.hat)
+    if (lost) {
+      this.events.emit('hatLost', {
+        abilityId: lost,
+        x: this.x,
+        y: this.body.top,
+        facing: this.facing,
+      })
+    }
+    this.setHat(state)
+    this.sliding = false
+    if (this.crouched && this.canStand()) this.setCrouched(false)
+    this.state = 'hurt'
+    this.hurtTime = tuning.hurtTime
+    this.body.velocity.x = knockDir * tuning.knockbackX
+    this.body.velocity.y = -tuning.knockbackY
+    this.jumping = false
+    this.play('hurt')
+  }
+
+  update(delta: number) {
+    if (this.dead) return
+    const dt = Math.min(delta, 50) / 1000
+    const t = tuning
+    const b = this.body
+    const inp = this.input
+    const dir = (inp.isDown('right') ? 1 : 0) - (inp.isDown('left') ? 1 : 0)
+    let onFloor = this.isOnFloor
+    const inWater = pointInRects(b.center.x, b.center.y, this.geo.water)
+
+    this.probeGround(onFloor)
+    const head = this.overrides[0]
+    if (head && (head.left -= dt) <= 0) this.overrides.shift()
+
+    // ───────── 受傷硬直 ─────────
+    if (this.state === 'hurt') {
+      this.hurtTime -= dt
+      b.velocity.x = approach(b.velocity.x, 0, t.airDecel * dt)
+      b.velocity.y = Math.min(b.velocity.y + t.gravity * dt, t.maxFall)
+      if (this.hurtTime <= 0) this.state = onFloor ? 'idle' : 'fall'
+      this.finish(onFloor)
+      return
+    }
+
+    // ───────── 游泳 ─────────
+    if (inWater) {
+      this.cancelActions()
+      this.updateSwim(dt, dir)
+      this.finish(false)
+      return
+    }
+    if (this.state === 'swim') {
+      // 出水：往上游的話跳出水面
+      if (b.velocity.y < 0) b.velocity.y = Math.min(b.velocity.y, -t.swimExitHop)
+      this.coyote = t.coyoteTime
+      this.state = 'fall'
+    }
+
+    // ───────── 計時器 ─────────
+    this.coyote = onFloor ? t.coyoteTime : Math.max(0, this.coyote - dt)
+    this.buffer = inp.justPressed('jump') ? t.jumpBuffer : Math.max(0, this.buffer - dt)
+    this.dropTimer = Math.max(0, this.dropTimer - dt)
+    this.flapAnim = Math.max(0, this.flapAnim - dt)
+    if (onFloor) this.flapsLeft = this.flapCap
+
+    // ───────── 套索 / 帽子 / 能力 ─────────
+    this.updateActions(dt)
+    if (this.dashTime > 0) {
+      this.dashTime -= dt
+      b.velocity.x = this.dashVx
+      b.velocity.y = 0
+      if (this.dashTime <= 0) b.velocity.x = this.dashVx * 0.4
+      this.state = 'fall'
+      this.finish(false)
+      return
+    }
+    const canDuck = this.hat.kind !== 'full' // 帽子鼓鼓時不能蹲 / 滑行（↓ 是吸收）
+
+    // 下坡貼地：剛離開地面、沒有向上速度時，把腳吸回 snapDown 內的地面
+    if (this.wasOnFloor && !onFloor && b.velocity.y >= 0 && !this.jumping && this.snapDown()) {
+      onFloor = true
+      this.probeGround(true)
+      this.coyote = t.coyoteTime
+    }
+
+    // ───────── 滑行 / 蹲下 ─────────
+    if (
+      onFloor &&
+      canDuck &&
+      inp.justPressed('down') &&
+      !this.sliding &&
+      Math.abs(b.velocity.x) >= t.slideMinSpeed
+    ) {
+      this.sliding = true
+      this.facing = b.velocity.x > 0 ? 1 : -1
+      b.velocity.x = this.facing * t.slideSpeed * (this.onIce ? t.iceSlideBoost : 1)
+      this.setCrouched(true)
+    }
+    if (this.sliding) {
+      b.velocity.x = approach(b.velocity.x, 0, (this.onIce ? t.iceSlideDecel : t.slideDecel) * dt)
+      if (!onFloor || Math.abs(b.velocity.x) < t.slideEndSpeed) this.sliding = false
+    }
+
+    const wantCrouch = onFloor && canDuck && inp.isDown('down') && !this.sliding
+    if (wantCrouch) this.setCrouched(true)
+    else if (!this.sliding && this.crouched && this.canStand()) this.setCrouched(false)
+
+    // ───────── 水平移動 ─────────
+    if (!this.sliding) {
+      if (dir !== 0 && !this.crouched && !this.lasso.active) this.facing = dir as 1 | -1
+      if (dir === 0 || dir !== this.lastDir) this.runTime = 0
+      else this.runTime += dt
+      if (onFloor && Math.abs(b.velocity.x) < t.walkSpeed * 0.5) this.runTime = 0
+
+      const full = this.hat.kind === 'full' ? t.hatFullSpeedMul : 1
+      const maxV = (this.runTime >= t.runAfter ? t.runSpeed : t.walkSpeed) * full
+      const accel = onFloor ? (this.onIce ? t.iceAccel : t.groundAccel) : t.airAccel
+      const decel = onFloor ? (this.onIce ? t.iceDecel : t.groundDecel) : t.airDecel
+      const vx = b.velocity.x
+      if (this.crouched || dir === 0) {
+        b.velocity.x = approach(vx, 0, decel * dt)
+      } else {
+        const braking = Math.sign(vx) === -dir
+        b.velocity.x = approach(vx, dir * maxV, (braking ? Math.max(accel, decel) : accel) * dt)
+      }
+    }
+    this.lastDir = dir
+
+    // ───────── 跳躍 / 穿平台 / 拍翅 ─────────
+    let jumpedNow = false
+    if (this.buffer > 0 && this.coyote > 0) {
+      if (this.onOneWayOnly && inp.isDown('down') && inp.justPressed('jump')) {
+        this.dropTimer = t.dropTime
+        this.buffer = 0
+        this.coyote = 0
+      } else if (!this.crouched || this.canStand()) {
+        this.setCrouched(false)
+        this.sliding = false
+        b.velocity.y = -t.jumpVelocity
+        this.jumping = true
+        this.buffer = 0
+        this.coyote = 0
+        jumpedNow = true
+      }
+    } else if (inp.justPressed('jump') && !onFloor && this.flapsLeft > 0) {
+      b.velocity.y = -t.flapVelocity
+      this.flapsLeft--
+      this.flapAnim = t.flapAnimTime
+      this.jumping = false
+    }
+
+    if (this.jumping) {
+      if (b.velocity.y >= 0) this.jumping = false
+      else if (!inp.isDown('jump')) {
+        b.velocity.y *= t.jumpCut
+        this.jumping = false
+      }
+    }
+
+    b.velocity.y = Math.min(b.velocity.y + t.gravity * dt, t.maxFall)
+
+    // ───────── 狀態與動畫 ─────────
+    const airborne = !onFloor || jumpedNow
+    if (this.sliding) this.state = 'slide'
+    else if (this.flapAnim > 0 && airborne) this.state = 'flap'
+    else if (airborne) this.state = b.velocity.y < 0 ? 'jump' : 'fall'
+    else if (this.crouched) this.state = 'crouch'
+    else if (Math.abs(b.velocity.x) > 8 || dir !== 0) {
+      this.state =
+        this.runTime >= t.runAfter && Math.abs(b.velocity.x) > t.walkSpeed * 1.05 ? 'run' : 'walk'
+    } else this.state = 'idle'
+
+    this.finish(onFloor)
+  }
+
+  // ───────────── 內部 ─────────────
+
+  private updateSwim(dt: number, dir: number) {
+    const t = tuning
+    const b = this.body
+    const inp = this.input
+    if (this.sliding) this.sliding = false
+    if (this.crouched && this.canStand()) this.setCrouched(false)
+    this.state = 'swim'
+    this.flapsLeft = this.flapCap
+    this.jumping = false
+    this.buffer = 0
+    this.dropTimer = 0
+
+    if (dir !== 0) this.facing = dir as 1 | -1
+    b.velocity.x = approach(b.velocity.x, dir * t.swimSpeed, t.swimAccel * dt)
+    const up = inp.isDown('up') || inp.isDown('jump')
+    const targetY = up ? -t.swimUp : inp.isDown('down') ? t.swimDown : t.swimSink
+    b.velocity.y = approach(b.velocity.y, targetY, t.swimAccel * dt)
+  }
+
+  /** 結尾共同處理：播動畫、同步外觀、記錄這幀是否在地面。 */
+  private finish(onFloor: boolean) {
+    this.wasOnFloor = onFloor
+    const override = this.state === 'hurt' || this.state === 'swim' ? undefined : this.overrides[0]
+    if (override) this.play(override.name)
+    else this.play(this.state === 'idle' && this.hat.kind === 'full' ? 'hatFull' : this.state)
+    this.syncRig()
+    this.drawRope()
+  }
+
+  // ───────────── 套索 / 帽子 / 能力 ─────────────
+
+  /** 拍翅次數上限：帽子鼓鼓時變少。 */
+  private get flapCap() {
+    const max = Math.round(tuning.flapMax)
+    return this.hat.kind === 'full' ? Math.min(max, Math.round(tuning.hatFullFlapMax)) : max
+  }
+
+  private queueAnim(name: ActionName, seconds: number) {
+    this.overrides.push({ name, left: seconds })
+  }
+
+  /** 套索的出手點：胸口高度、面向方向一點點。 */
+  private hand() {
+    return { x: this.x + this.facing * 8, y: this.body.bottom - 20 }
+  }
+
+  /** 狀態轉換都走這裡：換帽子外觀、重設能力執行期狀態、發事件。 */
+  private setHat(next: hatState.HatState) {
+    const prevAbility = this.ability
+    this.hat = next
+    const ability = this.ability
+    if (prevAbility !== ability) {
+      if (prevAbility && this.abilityRt.holding) prevAbility.onRelease?.(this, this.abilityRt)
+      this.abilityRt = newRuntime()
+      this.rig.setHat(ability ? ability.hatKey : DEFAULT_HAT)
+      this.events.emit('abilityChanged', ability?.id ?? null)
+    }
+    this.rig.setHatBulge(next.kind === 'full')
+    this.events.emit('hatState', next)
+  }
+
+  /** 中斷進行中的套索 / 能力 / 衝刺 / 覆蓋動畫（受傷、入水、重生）。 */
+  private cancelActions() {
+    this.lasso.cancel()?.release()
+    this.dashTime = 0
+    this.overrides = []
+    const ability = this.ability
+    if (ability && this.abilityRt.holding) {
+      this.abilityRt.holding = false
+      ability.onRelease?.(this, this.abilityRt)
+    }
+    this.rope.clear()
+  }
+
+  private updateActions(dt: number) {
+    const inp = this.input
+
+    if (this.lasso.active) {
+      this.stepLasso(dt)
+      return
+    }
+    switch (this.hat.kind) {
+      case 'none':
+        if (inp.justPressed('action') && !this.sliding) this.throwLasso()
+        break
+      case 'full':
+        if (inp.justPressed('down')) this.swallow()
+        else if (inp.justPressed('action')) this.spit()
+        break
+      case 'ability':
+        this.updateAbility(dt)
+        if (inp.justPressed('drop')) this.setHat(hatState.discard(this.hat))
+        break
+    }
+  }
+
+  private throwLasso() {
+    this.lasso.start()
+    this.queueAnim('lasso', 0.3)
+  }
+
+  private stepLasso(dt: number) {
+    const t = tuning
+    const lasso = this.lasso
+    const target = lasso.target
+    if (target && !target.alive) lasso.retract()
+
+    const { caught } = lasso.update(
+      dt,
+      {
+        range: t.lassoRange,
+        outSpeed: t.lassoOutSpeed,
+        pullSpeed: t.lassoPullSpeed,
+        backSpeed: t.lassoBackSpeed,
+      },
+      (len) => this.probeGrab(len),
+      (len) => {
+        const tip = this.tip(len)
+        return pointInRects(tip.x, tip.y, this.geo.solids)
+      },
+    )
+    if (lasso.target) {
+      const tip = this.tip(lasso.len)
+      lasso.target.hold(tip.x, tip.y)
+    }
+    if (caught) {
+      caught.consume()
+      this.setHat(hatState.grab(this.hat, caught.abilityId ?? null))
+    }
+  }
+
+  private tip(len: number) {
+    const hand = this.hand()
+    return { x: hand.x + this.facing * len, y: hand.y }
+  }
+
+  private probeGrab(len: number): Grabbable | null {
+    const tip = this.tip(len)
+    const box: Rect = { x: tip.x - 5, y: tip.y - 10, w: 10, h: 20 }
+    return (
+      this.link.grabbables().find((g) => g.alive && g.grabbable && overlaps(box, g.bounds())) ??
+      null
+    )
+  }
+
+  /** ↓ 吸收：帶能力就換帽子並歡呼，沒有能力就只是吃掉。 */
+  private swallow() {
+    const { state, gained } = hatState.swallow(this.hat)
+    this.setHat(state)
+    this.queueAnim('swallow', 0.5)
+    if (gained) this.queueAnim('cheer', 0.9)
+  }
+
+  /** X 吐星星。 */
+  private spit() {
+    const { state } = hatState.spit(this.hat)
+    this.setHat(state)
+    this.queueAnim('spit', 0.38)
+    const hand = this.hand()
+    new StarBullet(
+      this.scene,
+      hand.x + this.facing * 8,
+      hand.y,
+      this.facing,
+      this.link,
+      this.geo.solids,
+    )
+  }
+
+  private updateAbility(dt: number) {
+    const ability = this.ability
+    if (!ability) return
+    const rt = this.abilityRt
+    const inp = this.input
+    rt.cooldownLeft = Math.max(0, rt.cooldownLeft - dt)
+
+    if (!rt.holding && inp.justPressed('action') && rt.cooldownLeft <= 0) {
+      rt.holding = true
+      rt.holdTime = 0
+      this.queueAnim('lasso', 0.3)
+      ability.onActivate?.(this, rt)
+    }
+    if (rt.holding) {
+      if (inp.isDown('action')) {
+        rt.holdTime += dt
+        ability.onHold?.(this, rt, dt)
+      } else {
+        rt.holding = false
+        ability.onRelease?.(this, rt)
+        rt.cooldownLeft = ability.cooldown
+      }
+    }
+    ability.update?.(this, rt, dt)
+  }
+
+  private drawRope() {
+    const g = this.rope
+    g.clear()
+    if (!this.lasso.active) return
+    const hand = this.hand()
+    const tip = this.tip(this.lasso.len)
+    g.lineStyle(2, 0xc98a55)
+    g.lineBetween(hand.x, hand.y, tip.x, tip.y)
+    g.lineStyle(2, 0x6b4226)
+    g.strokeEllipse(tip.x, tip.y, 10, 14)
+  }
+
+  private play(action: ActionName) {
+    if (this.rig.currentAction !== action) this.rig.play(action)
+  }
+
+  private syncRig() {
+    const b = this.body
+    this.rig.setPosition(b.position.x + b.halfWidth, b.position.y + b.height)
+    this.rig.setFacing(this.facing > 0 ? 'right' : 'left')
+  }
+
+  /** 偵測腳下是什麼：冰面、只有單向平台。 */
+  private probeGround(onFloor: boolean) {
+    this.onIce = false
+    this.onOneWayOnly = false
+    if (!onFloor) return
+    const b = this.body
+    const probe: Rect = { x: b.position.x + 1, y: b.bottom, w: b.width - 2, h: 2 }
+    let solid = false
+    for (const s of this.geo.solids) {
+      if (!overlaps(probe, s)) continue
+      solid = true
+      if (s.surface === 'ice') this.onIce = true
+    }
+    if (!solid) this.onOneWayOnly = this.geo.oneWays.some((o) => overlaps(probe, o))
+  }
+
+  private hitsSolid(r: Rect) {
+    return this.geo.solids.some((s) => overlaps(r, s))
+  }
+
+  /** 站起來的空間夠不夠（頭上沒有東西）。 */
+  private canStand() {
+    const b = this.body
+    return !this.hitsSolid({ x: b.position.x, y: b.bottom - BODY_H, w: b.width, h: BODY_H })
+  }
+
+  private setCrouched(on: boolean) {
+    if (on === this.crouched) return
+    const b = this.body
+    const h = on ? CROUCH_H : BODY_H
+    this.crouched = on
+    b.setSize(BODY_W, h, false)
+    b.setOffset(0, BODY_H - h)
+    // zone 不動、腳底不動：由 zone 重新推導碰撞盒位置，並讓 prev/prevFrame 跟上，避免 postUpdate 當成位移
+    b.updateFromGameObject()
+    b.prev.y = b.position.y
+    b.prevFrame.y = b.position.y
+  }
+
+  /** 把腳吸回下方 snapDown 以內的地面；有吸到回傳 true。 */
+  private snapDown() {
+    const b = this.body
+    const n = Math.round(tuning.snapDown)
+    for (let d = 1; d <= n + 1; d++) {
+      if (!this.hitsSolid({ x: b.position.x, y: b.position.y + d, w: b.width, h: b.height }))
+        continue
+      b.position.y += d - 1
+      b.updateCenter()
+      b.velocity.y = 0
+      b.blocked.down = true
+      return true
+    }
+    return false
+  }
+}

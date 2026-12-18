@@ -1,0 +1,287 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #0d1424;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.phaser-container {
+  width: 100%;
+  height: 100%;
+}
+
+.phaser-container canvas {
+  image-rendering: pixelated;
+}
+
+.overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-family: sans-serif;
+  color: #fff;
+}
+
+.dev-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 230px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 3px solid #3a2a20;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3a2a20;
+  font: 13px sans-serif;
+}
+
+.dev-panel h3 {
+  margin: 0;
+}
+
+.dev-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dev-panel .dim {
+  opacity: 0.45;
+}
+
+.dev-panel .dev-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev-panel.tuning {
+  left: auto;
+  right: 8px;
+  width: 250px;
+  max-height: calc(100% - 36px);
+  overflow-y: auto;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.dev-panel.tuning h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dev-panel.tuning fieldset {
+  margin: 0;
+  padding: 2px 6px 4px;
+  border: 1px solid #9bb8d3;
+  border-radius: 6px;
+}
+
+.dev-panel.tuning label span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dev-panel.tuning input[type='range'] {
+  margin: 0;
+}
+
+.dev-row {
+  display: flex;
+  gap: 6px;
+}
+
+.dev-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.dev-panel button {
+  padding: 3px 4px;
+  border: 2px solid #3a2a20;
+  border-radius: 6px;
+  background: #fff;
+  color: #3a2a20;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.dev-panel button small {
+  display: block;
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.dev-panel button.on {
+  background: #f5a524;
+  font-weight: bold;
+}
+
+.overlay button {
+  padding: 6px 12px;
+  border: 3px solid #3a2a20;
+  border-radius: 8px;
+  background: #f5a524;
+  color: #3a2a20;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* ───────── 遊戲畫面疊層（HUD / 暫停選單）：貼齊 16:9 畫布 ───────── */
+.game-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+  pointer-events: none;
+  font-family: sans-serif;
+  color: #3a2a20;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  font-size: 1.9cqw;
+  font-weight: bold;
+}
+
+.hud-left,
+.hud-right {
+  position: absolute;
+  top: 1.2cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+}
+
+.hud-left {
+  left: 1.5cqw;
+}
+
+.hud-right {
+  right: 1.5cqw;
+  align-items: flex-end;
+}
+
+.hud-hp {
+  display: flex;
+  gap: 0.4cqw;
+}
+
+.hud-fish {
+  width: 3cqw;
+  stroke: #3a2a20;
+  stroke-width: 1.5;
+  fill: #ff8a4c;
+}
+
+.hud-fish .eye {
+  fill: #3a2a20;
+  stroke: none;
+}
+
+.hud-fish.empty {
+  fill: rgba(255, 255, 255, 0.35);
+  stroke-dasharray: 2 2;
+}
+
+.hud-hat,
+.hud-count {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.2cqw 0.9cqw 0.2cqw 0.6cqw;
+  border: 0.3cqw solid #3a2a20;
+  border-radius: 1.2cqw;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.hud-icon {
+  width: 2.2cqw;
+}
+
+.pause-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 20, 36, 0.55);
+  pointer-events: auto;
+}
+
+.pause-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  min-width: 26cqw;
+  padding: 2cqw 3cqw;
+  border: 0.5cqw solid #3a2a20;
+  border-radius: 2cqw;
+  background: #fff;
+  font-size: 2.4cqw;
+}
+
+.pause-card h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 3.4cqw;
+}
+
+.pause-card button {
+  padding: 0.8cqw 1cqw;
+  border: 0.35cqw solid #3a2a20;
+  border-radius: 1.2cqw;
+  background: #f5a524;
+  color: #3a2a20;
+  font-size: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.pause-card button:disabled {
+  background: #ddd;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pause-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqw;
+}
+
+.pause-card label.row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.hud-gameover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 8cqw;
+  -webkit-text-stroke: 0.5cqw #3a2a20;
+  paint-order: stroke fill;
+}
