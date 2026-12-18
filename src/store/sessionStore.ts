@@ -14,6 +14,8 @@ interface SessionData {
   /** 帽子鼓鼓（套到東西還沒吸收 / 吐出） */
   hatFull: boolean
   gameOver: boolean
+  /** 這一輪已收集的警徽碎片編號（1–3） */
+  shards: number[]
 }
 
 interface SessionActions {
@@ -24,6 +26,7 @@ interface SessionActions {
   loseLife(): void
   setAbility(id: string | null, name: string | null): void
   setHatFull(full: boolean): void
+  collectShard(index: number): void
   reset(): void
 }
 
@@ -35,6 +38,7 @@ const initial = (): SessionData => ({
   abilityId: null,
   hatFull: false,
   gameOver: false,
+  shards: [],
 })
 
 /** 一場遊戲的即時狀態：Phaser 寫入、React HUD 讀取。 */
@@ -53,5 +57,7 @@ export const useSessionStore = create<SessionData & SessionActions>((set) => ({
   loseLife: () => set((s) => ({ lives: s.lives - 1, hp: MAX_HP, gameOver: s.lives - 1 <= 0 })),
   setAbility: (abilityId, abilityName) => set({ abilityId, abilityName }),
   setHatFull: (hatFull) => set({ hatFull }),
+  collectShard: (index) =>
+    set((s) => (s.shards.includes(index) ? s : { shards: [...s.shards, index] })),
   reset: () => set(initial()),
 }))

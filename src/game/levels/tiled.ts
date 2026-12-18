@@ -1,0 +1,237 @@
+import { TILE, TILE_SIZE } from '../art/tiles'
+import type { W1Kind } from '../entities/enemies/w1'
+import type { Geometry, Rect, SolidRect } from '../entities/playerLogic'
+
+/** Tiled（.tmj）地圖解析：把圖層與物件轉成遊戲用的碰撞幾何與實體清單。純邏輯，不依賴 Phaser。規範見 docs/LEVEL_GUIDE.md。 */
+
+export interface TiledProperty {
+  name: string
+  value: string | number | boolean
+}
+
+export interface TiledObject {
+  id: number
+  name: string
+  /** Tiled 1.9 起 JSON 改叫 class，舊版叫 type */
+  class?: string
+  type?: string
+  x: number
+  y: number
+  width: number
+  height: number
+  properties?: TiledProperty[]
+}
+
+export interface TiledLayer {
+  name: string
+  type: string
+  data?: number[]
+  objects?: TiledObject[]
+}
+
+export interface TiledMap {
+  width: number
+  height: number
+  tilewidth: number
+  tileheight: number
+  layers: TiledLayer[]
+  tilesets: { firstgid: number; name: string }[]
+  properties?: TiledProperty[]
+}
+
+export type ItemKind = 'star' | 'fish' | 'shard'
+
+export interface LevelItem {
+  /** 關卡內唯一（地圖名:物件 id），收走後不會在同一輪重生 */
+  key: string
+  kind: ItemKind
+  x: number
+  y: number
+  /** 警徽碎片編號 1–3 */
+  index?: number
+}
+
+export interface LevelData {
+  /** 像素大小 */
+  width: number
+  height: number
+  geometry: Geometry
+  /** 玩家出生點（腳底中央），依 player_start 的名稱索引，預設叫 start */
+  spawns: Record<string, { x: number; y: number }>
+  enemies: { kind: W1Kind; x: number; feetY: number }[]
+  items: LevelItem[]
+  doors: { rect: Rect; target: string; spawn: string }[]
+  checkpoints: { id: number; rect: Rect }[]
+  goals: Rect[]
+  /** 背景視差圖組名稱（public/art/bg/<名稱>_far|mid|near.png） */
+  background: string
+}
+
+export const DEFAULT_SPAWN = 'start'
+export const GROUND_LAYER = 'ground'
+export const ICE_LAYER = 'ice'
+export const ONEWAY_LAYER = 'oneway'
+export const WATER_LAYER = 'water'
+
+const STEP_W = 4 // 斜坡以 4px 寬的階梯碰撞（Arcade 沒有斜面）
+const ONE_WAY_H = 8
+const FLIP_MASK = 0x1fffffff
+
+/** Record 強迫這張表和 W1Kind 一致（新增敵人種類時這裡編譯不過就會提醒）。 */
+const ENEMY_KINDS: Record<W1Kind, true> = {
+  seal: true,
+  jumpFish: true,
+  fireChick: true,
+  snowSprite: true,
+}
+
+const prop = (o: TiledObject, name: string) => o.properties?.find((p) => p.name === name)?.value
+const where = (map: string, o: TiledObject) =>
+  `${map} 的物件 #${o.id}（${o.name || o.class || o.type}）`
+
+function requireString(map: string, o: TiledObject, name: string): string {
+  const v = prop(o, name)
+  if (typeof v !== 'string' || v === '') throw new Error(`${where(map, o)} 缺少字串屬性 ${name}`)
+  return v
+}
+
+/** 圖層轉成「圖塊編號（從 0 開始）」二維陣列，空格 = -1。 */
+function tileGrid(map: TiledMap, name: string): number[][] {
+  const layer = map.layers.find((l) => l.type === 'tilelayer' && l.name === name)
+  const first = map.tilesets[0]?.firstgid ?? 1
+  const rows = Array.from({ length: map.height }, () => Array<number>(map.width).fill(-1))
+  if (!layer?.data) return rows
+  if (layer.data.length !== map.width * map.height)
+    throw new Error(`圖層 ${name} 的大小和地圖不一致`)
+  layer.data.forEach((gid, i) => {
+    const id = gid & FLIP_MASK
+    if (id) rows[Math.floor(i / map.width)][i % map.width] = id - first
+  })
+  return rows
+}
+
+/** 每一列中連續符合條件的格子合併成一個矩形（減少碰撞體數量）。 */
+function rowRuns(grid: number[][], match: (tile: number) => boolean): Rect[] {
+  const out: Rect[] = []
+  grid.forEach((row, r) => {
+    let c = 0
+    while (c < row.length) {
+      if (!match(row[c])) {
+        c++
+        continue
+      }
+      const start = c
+      while (c < row.length && match(row[c])) c++
+      out.push({ x: start * TILE_SIZE, y: r * TILE_SIZE, w: (c - start) * TILE_SIZE, h: TILE_SIZE })
+    }
+  })
+  return out
+}
+
+const isSlope = (t: number) => t === TILE.slopeUp || t === TILE.slopeDown
+const filled = (t: number) => t >= 0
+
+function buildGeometry(map: TiledMap): Geometry {
+  const ground = tileGrid(map, GROUND_LAYER)
+  const solids: SolidRect[] = [
+    ...rowRuns(ground, (t) => filled(t) && !isSlope(t)).map((r) => ({
+      ...r,
+      surface: 'snow' as const,
+    })),
+    ...rowRuns(tileGrid(map, ICE_LAYER), filled).map((r) => ({ ...r, surface: 'ice' as const })),
+  ]
+
+  ground.forEach((row, r) =>
+    row.forEach((t, c) => {
+      if (!isSlope(t)) return
+      for (let i = 0; i < TILE_SIZE / STEP_W; i++) {
+        const h = (t === TILE.slopeUp ? i + 1 : TILE_SIZE / STEP_W - i) * STEP_W
+        solids.push({
+          x: c * TILE_SIZE + i * STEP_W,
+          y: (r + 1) * TILE_SIZE - h,
+          w: STEP_W,
+          h,
+          surface: 'snow',
+        })
+      }
+    }),
+  )
+
+  return {
+    solids,
+    oneWays: rowRuns(tileGrid(map, ONEWAY_LAYER), filled).map((r) => ({ ...r, h: ONE_WAY_H })),
+    water: rowRuns(tileGrid(map, WATER_LAYER), filled),
+  }
+}
+
+/** 地圖屬性 background（視差圖組名稱），沒設定就是 snow。 */
+export function mapBackground(map: TiledMap): string {
+  return String(map.properties?.find((p) => p.name === 'background')?.value ?? 'snow')
+}
+
+/** 解析一張 Tiled 地圖；name 是關卡檔名（不含 .tmj），用來產生唯一的物件鍵與錯誤訊息。 */
+export function parseTiledMap(map: TiledMap, name: string): LevelData {
+  if (map.tilewidth !== TILE_SIZE || map.tileheight !== TILE_SIZE)
+    throw new Error(`${name}：圖塊必須是 ${TILE_SIZE}×${TILE_SIZE}`)
+
+  const level: LevelData = {
+    width: map.width * TILE_SIZE,
+    height: map.height * TILE_SIZE,
+    geometry: buildGeometry(map),
+    spawns: {},
+    enemies: [],
+    items: [],
+    doors: [],
+    checkpoints: [],
+    goals: [],
+    background: mapBackground(map),
+  }
+
+  const objects =
+    map.layers.find((l) => l.type === 'objectgroup' && l.name === 'entities')?.objects ?? []
+  for (const o of objects) {
+    const kind = o.class || o.type
+    const rect: Rect = { x: o.x, y: o.y, w: o.width, h: o.height }
+    const key = `${name}:${o.id}`
+    switch (kind) {
+      case 'player_start':
+        level.spawns[o.name || DEFAULT_SPAWN] = { x: o.x, y: o.y }
+        break
+      case 'enemy': {
+        const enemy = requireString(name, o, 'kind')
+        if (!(enemy in ENEMY_KINDS)) throw new Error(`${where(name, o)} 的 kind「${enemy}」不存在`)
+        level.enemies.push({ kind: enemy as W1Kind, x: o.x, feetY: o.y })
+        break
+      }
+      case 'star':
+      case 'fish':
+        level.items.push({ key, kind, x: o.x, y: o.y })
+        break
+      case 'badge_shard': {
+        const index = Number(prop(o, 'index'))
+        if (![1, 2, 3].includes(index))
+          throw new Error(`${where(name, o)} 的 index 必須是 1、2 或 3`)
+        level.items.push({ key, kind: 'shard', x: o.x, y: o.y, index })
+        break
+      }
+      case 'door':
+        level.doors.push({
+          rect,
+          target: requireString(name, o, 'target'),
+          spawn: String(prop(o, 'spawn') ?? DEFAULT_SPAWN),
+        })
+        break
+      case 'checkpoint':
+        level.checkpoints.push({ id: o.id, rect })
+        break
+      case 'goal':
+        level.goals.push(rect)
+        break
+      default:
+        throw new Error(`${where(name, o)} 的類型「${kind}」不認得`)
+    }
+  }
+
+  if (Object.keys(level.spawns).length === 0) throw new Error(`${name} 沒有 player_start`)
+  return level
+}

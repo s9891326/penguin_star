@@ -285,3 +285,17 @@ body,
   -webkit-text-stroke: 0.5cqw #3a2a20;
   paint-order: stroke fill;
 }
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+
+.result-shards .shard {
+  color: #c9d3de;
+}
+
+.result-shards .shard.got {
+  color: #4db6e8;
+}

@@ -1,0 +1,22 @@
+/**
+ * 關卡用的 Gemini 美術約定路徑（提示詞見 docs/ART_PROMPTS.md）。
+ * 圖還沒放進去時載入會失敗，LevelScene 會改用單色佔位。
+ */
+export const TILESET_PATH = 'art/tilesets/snow.png'
+
+export const SHARD_TEX = 'item-badge-shard'
+export const FLAG_ART = {
+  goal: { key: 'goal-flag', path: 'art/items/goal_flag.png' },
+  checkpoint: { key: 'checkpoint-flag', path: 'art/items/checkpoint_flag.png' },
+  door: { key: 'door', path: 'art/items/door.png' },
+} as const
+export const SHARD_PATH = 'art/items/badge_shard.png'
+
+export const BG_LAYERS = [
+  { name: 'far', factor: 0.1 },
+  { name: 'mid', factor: 0.3 },
+  { name: 'near', factor: 0.55 },
+] as const
+
+export const bgKey = (set: string, layer: string) => `bg-${set}-${layer}`
+export const bgPath = (set: string, layer: string) => `art/bg/${set}_${layer}.png`

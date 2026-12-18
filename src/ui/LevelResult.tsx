@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { EventBus, Events } from '../bridge/EventBus'
+import { formatTime } from '../game/systems/levelRun'
+import type { LevelResultData } from '../game/systems/levelRun'
+
+const SHARD_SLOTS = [1, 2, 3]
+
+/** 關卡結算畫面：星星、警徽碎片、時間。踩到終點、victory 動畫播完後出現。 */
+export function LevelResult() {
+  const [result, setResult] = useState<LevelResultData | null>(null)
+
+  useEffect(() => {
+    EventBus.on(Events.LevelComplete, setResult)
+    return () => {
+      EventBus.off(Events.LevelComplete, setResult)
+    }
+  }, [])
+
+  if (!result) return null
+
+  return (
+    <div className="pause-menu">
+      <div className="pause-card result-card">
+        <h2>過關！</h2>
+        <div className="result-row">
+          <span>星星</span>
+          <b>× {result.stars}</b>
+        </div>
+        <div className="result-row">
+          <span>警徽碎片</span>
+          <b className="result-shards" aria-label={`警徽碎片 ${result.shards.length} / 3`}>
+            {SHARD_SLOTS.map((i) => (
+              <span key={i} className={result.shards.includes(i) ? 'shard got' : 'shard'}>
+                ★
+              </span>
+            ))}
+          </b>
+        </div>
+        <div className="result-row">
+          <span>時間</span>
+          <b>{formatTime(result.time)}</b>
+        </div>
+        <button
+          onClick={() => {
+            setResult(null)
+            EventBus.emit(Events.RestartRequest)
+          }}
+        >
+          再玩一次
+        </button>
+        <button disabled title="世界地圖（P6）完成後開放">
+          回地圖
+        </button>
+      </div>
+    </div>
+  )
+}

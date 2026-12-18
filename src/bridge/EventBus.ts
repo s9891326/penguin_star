@@ -14,4 +14,6 @@ export const Events = {
   ResumeRequest: 'resume-request',
   /** React -> Phaser：重新開始這一關 */
   RestartRequest: 'restart-request',
+  /** Phaser -> React：踩到終點，播完 victory 後送出結算資料（LevelResultData） */
+  LevelComplete: 'level-complete',
 } as const

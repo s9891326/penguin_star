@@ -1,12 +1,13 @@
 import type Phaser from 'phaser'
 import { ITEM_TEX } from '../art/enemyArt'
+import { SHARD_TEX } from '../art/levelArt'
 import type { Rect } from './playerLogic'
 
-export type CollectibleKind = 'star' | 'fish'
+export type CollectibleKind = 'star' | 'fish' | 'shard'
 
 const HALF = 7
 
-/** 收集品：星星（100 顆 +1 命）、魚乾（回 2 格血）。上下輕輕浮動，被玩家碰到就收走。 */
+/** 收集品：星星（100 顆 +1 命）、魚乾（回 2 格血）、警徽碎片（每關 3 個，進結算）。上下輕輕浮動，被玩家碰到就收走。 */
 export class Collectible {
   alive = true
   readonly x: number
@@ -21,7 +22,14 @@ export class Collectible {
     this.x = x
     this.y = y
     this.kind = kind
-    this.image = scene.add.image(x, y, ITEM_TEX[kind]).setDepth(3)
+    if (kind === 'shard' && scene.textures.exists(SHARD_TEX))
+      this.image = scene.add.image(x, y, SHARD_TEX)
+    else {
+      this.image = scene.add.image(x, y, ITEM_TEX[kind === 'fish' ? 'fish' : 'star'])
+      // TODO: 換成 Gemini 圖（警徽碎片，見 docs/ART_PROMPTS.md）：圖到之前用放大染色的星星佔位
+      if (kind === 'shard') this.image.setTint(0x7fd6ff).setScale(1.5)
+    }
+    this.image.setDepth(3)
     this.bob = scene.tweens.add({
       targets: this.image,
       y: y - 3,

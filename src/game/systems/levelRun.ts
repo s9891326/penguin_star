@@ -1,0 +1,61 @@
+/** 一輪關卡的進度（跨「門」切換地圖時保留；重玩或重新開始才清掉）。純邏輯，不依賴 Phaser。 */
+
+export interface Checkpoint {
+  level: string
+  /** 腳底中央 */
+  x: number
+  y: number
+}
+
+/** 結算畫面要顯示的資料 */
+export interface LevelResultData {
+  stars: number
+  /** 已收集的警徽碎片編號（1–3） */
+  shards: number[]
+  /** 秒 */
+  time: number
+}
+
+export interface LevelRun {
+  /** 這一輪從哪張地圖開始（重新開始時回到這裡） */
+  entryLevel: string
+  /** 已收走的收集品鍵（LevelItem.key） */
+  collected: Set<string>
+  checkpoint: Checkpoint | null
+  stars: number
+  elapsed: number
+}
+
+export const run: LevelRun = {
+  entryLevel: 'test',
+  collected: new Set(),
+  checkpoint: null,
+  stars: 0,
+  elapsed: 0,
+}
+
+export function resetRun(entryLevel: string) {
+  run.entryLevel = entryLevel
+  run.collected.clear()
+  run.checkpoint = null
+  run.stars = 0
+  run.elapsed = 0
+}
+
+/** 死亡後的重生點：同一張地圖有檢查點就用檢查點，否則回到進入這張地圖的出生點。 */
+export function respawnPoint(
+  checkpoint: Checkpoint | null,
+  level: string,
+  entry: { x: number; y: number },
+): { x: number; y: number } {
+  return checkpoint && checkpoint.level === level ? checkpoint : entry
+}
+
+/** 秒 → 「m:ss.cc」 */
+export function formatTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds * 100))
+  const cs = total % 100
+  const s = Math.floor(total / 100) % 60
+  const m = Math.floor(total / 6000)
+  return `${m}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`
+}

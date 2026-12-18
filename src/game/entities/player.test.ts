@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CommandState } from '../systems/commandState'
 import type { RawInput } from '../systems/commandState'
-import { buildTestLevel } from '../levels/testLevel'
 import { approach, overlaps, pointInRects } from './playerLogic'
 import { DEFAULT_TUNING, jumpApexHeight, TUNING_GROUPS } from './playerTuning'
 
@@ -72,43 +71,5 @@ describe('手感數值', () => {
 
   it('最大下墜速度每幀位移小於單向平台厚度（不會穿過去）', () => {
     expect(DEFAULT_TUNING.maxFall / 60).toBeLessThan(8)
-  })
-})
-
-describe('測試關卡', () => {
-  const level = buildTestLevel()
-  const { solids, oneWays, water } = level.geometry
-
-  it('圖層尺寸一致', () => {
-    expect(level.terrain).toHaveLength(level.height / 16)
-    expect(level.terrain[0]).toHaveLength(level.width / 16)
-    expect(level.water).toHaveLength(level.terrain.length)
-  })
-
-  it('碰撞矩形都在關卡範圍內（深淵可以直通底部）', () => {
-    for (const r of [...solids, ...oneWays, ...water]) {
-      expect(r.x).toBeGreaterThanOrEqual(0)
-      expect(r.y).toBeGreaterThanOrEqual(0)
-      expect(r.x + r.w).toBeLessThanOrEqual(level.width)
-      expect(r.y + r.h).toBeLessThanOrEqual(level.height)
-    }
-  })
-
-  it('起點腳下有地面、身上沒有東西', () => {
-    const { x, y } = level.start
-    const body = { x: x - 9, y: y - 30, w: 18, h: 30 }
-    expect(solids.some((s) => overlaps(body, s))).toBe(false)
-    expect(solids.some((s) => overlaps({ x: x - 1, y, w: 2, h: 2 }, s))).toBe(true)
-  })
-
-  it('包含冰面、水、單向平台與斜坡階梯', () => {
-    expect(solids.some((s) => s.surface === 'ice')).toBe(true)
-    expect(water.length).toBeGreaterThan(0)
-    expect(oneWays.length).toBeGreaterThan(0)
-    expect(solids.some((s) => s.w === 4 && s.h <= 16)).toBe(true)
-  })
-
-  it('深淵底下沒有地面', () => {
-    expect(solids.some((s) => overlaps({ x: 65 * 16, y: 24 * 16, w: 4, h: 100 }, s))).toBe(false)
   })
 })

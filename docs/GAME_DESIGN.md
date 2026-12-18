@@ -237,7 +237,7 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - `entities/playerTuning.ts`：所有手感數值；`?dev=tuning` 進入測試關卡並可用右側面板即時調整（`R` 重生、`H` 測試受傷）。
 - `systems/input.ts`：鍵盤 + 手把 → 抽象指令（`commandState.ts` 為不依賴 Phaser 的純邏輯）。
 - 斜坡：Arcade 沒有斜面，用 4px 寬的階梯碰撞 + 下坡貼地（`snapDown`）模擬；單向平台為 8px 厚的靜態體（只擋上方），按住 ↓ + 跳可穿過。
-- 測試關卡 `levels/testLevel.ts`、圖塊 `art/tiles.ts` 皆程式產生（P5 改用 Tiled）。
+- 測試關卡改用 Tiled 製作（`public/levels/test.tmj`，見 §7.7）；`art/tiles.ts` 的圖塊是程式繪製的 stand-in，已輸出成 `public/art/tilesets/snow.png`。
 ### 7.4 套索與能力（P3）
 
 - **帽子狀態機** `abilities/hatState.ts`（純邏輯）：`none → full（套索收進帽子）→ ability（↓ 吸收）`；`full` 按 X 吐星星回 `none`；`ability` 受傷 → 帽子彈飛（`hatLost` 事件）、按 C 丟棄（不產生可撿的帽子）。帽子鼓鼓時受傷不會失去收著的東西，也不能蹲 / 滑行（↓ 是吸收）。
@@ -247,17 +247,27 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
   - 冰晶帽：按一下吹冰息，範圍內敵人被凍成 `IceBlock`（可站、側面走 / 跑 / 滑撞到會被踢出去滑行並撞傷敵人、7 秒後融化）。
 - **目標介面** `entities/targets.ts`：`HitTarget`（可被打）、`Grabbable`（可被套）、`PlayerLink`（關卡把敵人清單交給玩家）。`entities/enemies/Enemy.ts`（P4）實作了 `Grabbable`。
 - 彈飛的能力帽 `HatPickup`：`hatLostTime`（8 秒）內可撿回，最後 2 秒閃爍，剛彈出 0.6 秒不能撿。
-- 測試關卡（`?dev=tuning`）按鍵：X 套索 / 使用能力、↓ 吸收、C 丟棄、H 受傷（掉能力帽）、R 重生並重置敵人。
+- 測試關卡（`?dev=tuning`）按鍵：X 套索 / 使用能力、↓ 吸收、C 丟棄、H 受傷（掉能力帽）、R 重新開始這一輪（回到第一張地圖、全部重置）。
 
 ### 7.5 敵人、戰鬥與 HUD（P4）
 
 - **敵人** `entities/enemies/`：`Enemy.ts` 基底類別（Arcade Sprite + 巡邏轉向 + 受擊 / 死亡掉落 + 套索介面）；`def.grabbable = false` 即「不可套」（刺類敵人用）。W1 四種在 `w1.ts`，用 `createEnemy(kind, ctx, x, feetY)` 生成：海豹寶寶（慢走、掉星星）、跳跳魚（定時從水中躍出、水裡打不到也套不到、掉星星）、火苗雞（瞄準後噴直線火球、`fire`、掉魚乾）、雪球精靈（拋物線雪球、`ice`、掉星星）。火球 / 雪球是 `EnemyProjectile`（自己積分，不用物理）。巡邏判斷的純邏輯在 `enemyLogic.ts`。圖片是 `art/enemyArt.ts` 用 canvas 畫的。
 - **傷害** `systems/damage.ts`：`DamageSystem.tryHit(dir)` → 擊退、通知扣血、無敵 1.2 秒（閃爍）；無敵中再被打不會受傷。敵人碰到玩家 / 彈碰到玩家都走 `tryHit`。
-- **生命與死亡**：血量 6 格、殘機 3；血量歸零 → `Player.die()`（dead 動畫、關閉碰撞、世界凍結 1.3 秒）→ 殘機 -1 回起點；掉進深淵直接 -1 命。殘機用完 = GAME OVER，整場重來（P5 之後改為從檢查點重來）。
+- **生命與死亡**：血量 6 格、殘機 3；血量歸零 → `Player.die()`（dead 動畫、關閉碰撞、世界凍結 1.3 秒）→ 殘機 -1 回起點；掉進深淵直接 -1 命。殘機用完 = GAME OVER：數值重置、收集品重新出現，但留在最後一個檢查點（P5）。
 - **收集品** `entities/Collectible.ts`：星星（滿 100 顆 +1 命）、魚乾（回 2 格血）；敵人死亡（被打倒，不含冰凍 / 被吸收）會掉一個。
 - **狀態** `store/sessionStore.ts`（zustand）：hp、lives、stars、能力名稱、鼓帽，Phaser 寫入、React 讀取；`store/settingsStore.ts`：音量、畫面晃動（P6 加持久化；音量到 P13 才有作用）。
 - **UI** `ui/HUD.tsx`（左上血量魚 + 能力帽、右上殘機與星星）、`ui/PauseMenu.tsx`（繼續 / 重新開始 / 回地圖〔P6 前停用〕/ 設定）。兩者放進 `.game-frame`（貼齊 16:9 畫布的疊層）。Phaser 偵測 Esc / P / 手把 Start 後暫停場景並送 `PauseChanged`；暫停中再按 Esc / P 由 React 監聽，送 `ResumeRequest`；`RestartRequest` 重來。
-- 目前掛在 `?dev=tuning` 測試關卡（`TestLevelScene`）；正式遊戲流程在 P5、P6 接上。
+- 目前掛在 `?dev=tuning`（`LevelScene`，預設關卡 `test`，可用 `&level=` 換）；標題 → 地圖 → 關卡的正式流程在 P6 接上。
+
+### 7.7 關卡系統（P5）
+
+- **地圖**：Tiled `.tmj` 放 `public/levels/`，規範（圖層、物件類型與屬性、圖塊編號）在 [LEVEL_GUIDE.md](LEVEL_GUIDE.md)。`levels/tiled.ts`（純邏輯）把圖層轉成碰撞幾何（`ground` 實心 / 斜坡階梯、`ice`、`oneway`、`water`），把 `entities` 物件圖層轉成敵人、收集品、門、檢查點、終點、出生點清單；寫錯的物件會丟出指名的錯誤。
+- **場景** `scenes/LevelScene.ts`：`init({level, spawn, carry})` → 載入 `.tmj`（只在該地圖第一次進入時載）→ 建背景、圖塊圖層、門 / 旗標記 → 載入企鵝貼圖後建玩家與敵人。場景重啟時 class 欄位不會重置，所以 `init()` 要全部歸零。
+- **一輪進度** `systems/levelRun.ts`（模組層級單例）：已收走的收集品鍵、檢查點、星星數、時間；過門（`scene.restart({carry:true})`）時保留，重新開始才清掉。血量、殘機、星星、能力帽在 `sessionStore`（能力帽過門時由新的 `Player` 重新戴上）。
+- **門**：站在 `door` 矩形內按 ↑ → 鏡頭淡出 → 重啟場景載入 `target` 地圖、出生在 `spawn` 指的 `player_start`。**檢查點**只在同一張地圖有效（其他地圖死亡回到進入點）。**終點**：碰到 `goal` → `Player.celebrate()`（停住、播 victory）→ 1.6 秒後送 `LevelComplete`（`LevelResultData`）→ `ui/LevelResult.tsx` 結算畫面（星星、警徽碎片 1–3、時間；「再玩一次」、「回地圖」P6 前停用）。
+- **警徽碎片**：`badge_shard` 物件，`Collectible` 的 `shard` 類型，`sessionStore.shards` 記錄；每關三個、可分散在不同地圖。
+- **背景**：漸層打底，`art/bg/<組名>_far|mid|near.png` 有放才疊上去做視差（0.1 / 0.3 / 0.55）。**美術圖的約定路徑**在 `art/levelArt.ts`，提示詞在 `docs/ART_PROMPTS.md`；缺圖時 console 會有「Failed to process file」，畫面改用色塊佔位。
+- 尚未做：`hazard` 圖層（刺類地形）、`grapple_ring`（W2）。
 
 ### 7.6 美術資源流程（Gemini）
 

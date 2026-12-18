@@ -115,11 +115,11 @@ export class Player implements AbilityHost {
     return this.hat.kind === 'ability' ? getAbility(this.hat.abilityId) : null
   }
 
-  /** 撿回彈飛的能力帽；帽子鼓鼓時撿不了（回傳 false）。 */
-  collectHat(abilityId: AbilityId): boolean {
+  /** 撿回彈飛的能力帽；帽子鼓鼓時撿不了（回傳 false）。cheer = false 時不播歡呼（過門帶著能力進場用）。 */
+  collectHat(abilityId: AbilityId, cheer = true): boolean {
     if (this.hat.kind === 'full' || !getAbility(abilityId)) return false
     this.setHat(hatState.recover(this.hat, abilityId))
-    this.queueAnim('cheer', 0.7)
+    if (cheer) this.queueAnim('cheer', 0.7)
     return true
   }
 
@@ -150,6 +150,17 @@ export class Player implements AbilityHost {
     this.body.setVelocity(0, 0)
     this.body.enable = false
     this.rig.play('dead')
+  }
+
+  /** 通關：停住、關掉碰撞，播 victory；respawn() 才會恢復。 */
+  celebrate() {
+    if (this.dead) return
+    this.cancelActions()
+    this.dead = true
+    this.state = 'idle'
+    this.body.setVelocity(0, 0)
+    this.body.enable = false
+    this.rig.play('victory')
   }
 
   respawn(x: number, feetY: number) {

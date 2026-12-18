@@ -1,0 +1,204 @@
+{
+ "compressionlevel": -1,
+ "height": 12,
+ "width": 20,
+ "infinite": false,
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "tilewidth": 16,
+ "tileheight": 16,
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "layers": [
+  {
+   "id": 1,
+   "name": "ground",
+   "type": "tilelayer",
+   "x": 0,
+   "y": 0,
+   "width": 20,
+   "height": 12,
+   "opacity": 1,
+   "visible": true,
+   "data": [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+  },
+  {
+   "id": 2,
+   "name": "oneway",
+   "type": "tilelayer",
+   "x": 0,
+   "y": 0,
+   "width": 20,
+   "height": 12,
+   "opacity": 1,
+   "visible": true,
+   "data": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  },
+  {
+   "id": 99,
+   "name": "entities",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 1,
+     "name": "from_test",
+     "type": "player_start",
+     "class": "player_start",
+     "x": 44,
+     "y": 160,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 2,
+     "name": "door_back",
+     "type": "door",
+     "class": "door",
+     "x": 32,
+     "y": 128,
+     "width": 24,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "target",
+       "type": "string",
+       "value": "test"
+      },
+      {
+       "name": "spawn",
+       "type": "string",
+       "value": "from_room"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "star",
+     "type": "star",
+     "class": "star",
+     "x": 150,
+     "y": 130,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 4,
+     "name": "star",
+     "type": "star",
+     "class": "star",
+     "x": 170,
+     "y": 130,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 5,
+     "name": "star",
+     "type": "star",
+     "class": "star",
+     "x": 190,
+     "y": 130,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 6,
+     "name": "fish",
+     "type": "fish",
+     "class": "fish",
+     "x": 232,
+     "y": 138,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 7,
+     "name": "shard2",
+     "type": "badge_shard",
+     "class": "badge_shard",
+     "x": 128,
+     "y": 90,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "index",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "seal",
+     "type": "enemy",
+     "class": "enemy",
+     "x": 240,
+     "y": 160,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "seal"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "nextlayerid": 100,
+ "nextobjectid": 9,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "snow",
+   "tilewidth": 16,
+   "tileheight": 16,
+   "tilecount": 9,
+   "columns": 9,
+   "image": "../art/tilesets/snow.png",
+   "imagewidth": 144,
+   "imageheight": 16,
+   "margin": 0,
+   "spacing": 0
+  }
+ ],
+ "properties": [
+  {
+   "name": "background",
+   "type": "string",
+   "value": "snow"
+  }
+ ]
+}
