@@ -1,0 +1,144 @@
+/** 存檔資料結構與純邏輯（不碰 localStorage，方便測試）。 */
+
+export type CharacterId = 'blue' | 'black'
+
+export const SLOT_COUNT = 3
+
+export interface LevelRecord {
+  /** 收集過的警徽碎片編號（1–3，歷次累積） */
+  shards: number[]
+  /** 單次最多拿到的星星 */
+  bestStars: number
+  /** 最佳時間（秒），依角色分開 */
+  bestTime: Partial<Record<CharacterId, number>>
+}
+
+export interface SaveSlot {
+  createdAt: number
+  updatedAt: number
+  /** 已通關關卡（key = LevelNode.id） */
+  levels: Record<string, LevelRecord>
+  /** 已取得的極光碎片（世界編號，BOSS 掉落） */
+  auroraShards: number[]
+  unlockedCharacters: CharacterId[]
+  /** 劇情旗標（P7 以後使用） */
+  flags: Record<string, boolean>
+}
+
+export interface ClearResult {
+  stars: number
+  shards: number[]
+  time: number
+}
+
+export function newSlot(now: number): SaveSlot {
+  return {
+    createdAt: now,
+    updatedAt: now,
+    levels: {},
+    auroraShards: [],
+    unlockedCharacters: ['blue'],
+    flags: {},
+  }
+}
+
+const union = (a: number[], b: number[]) => [...new Set([...a, ...b])].sort((x, y) => x - y)
+
+/** 通關一關：碎片累積、星星取最高、時間取最快。回傳新的存檔（不修改原本的）。 */
+export function applyClear(
+  slot: SaveSlot,
+  levelId: string,
+  result: ClearResult,
+  character: CharacterId,
+  now: number,
+): SaveSlot {
+  const prev = slot.levels[levelId]
+  const best = prev?.bestTime[character]
+  const record: LevelRecord = {
+    shards: union(prev?.shards ?? [], result.shards),
+    bestStars: Math.max(prev?.bestStars ?? 0, result.stars),
+    bestTime: {
+      ...prev?.bestTime,
+      [character]: best === undefined ? result.time : Math.min(best, result.time),
+    },
+  }
+  return { ...slot, updatedAt: now, levels: { ...slot.levels, [levelId]: record } }
+}
+
+export const isCleared = (slot: SaveSlot | null, levelId: string): boolean =>
+  !!slot && levelId in slot.levels
+
+export const hasShard = (slot: SaveSlot | null, levelId: string, shard: number): boolean =>
+  slot?.levels[levelId]?.shards.includes(shard) ?? false
+
+export const shardCount = (slot: SaveSlot | null, levelId: string): number =>
+  slot?.levels[levelId]?.shards.length ?? 0
+
+export const totalShards = (slot: SaveSlot): number =>
+  Object.values(slot.levels).reduce((n, l) => n + l.shards.length, 0)
+
+/** 最近玩過的存檔欄位（沒有存檔回傳 null）。 */
+export function latestSlotIndex(slots: (SaveSlot | null)[]): number | null {
+  let best = -1
+  slots.forEach((s, i) => {
+    if (s && (best < 0 || s.updatedAt > (slots[best]?.updatedAt ?? 0))) best = i
+  })
+  return best < 0 ? null : best
+}
+
+// ───────────── 讀檔 / 版本遷移 ─────────────
+
+/** 目前的存檔版本。改結構時 +1，並在 migrateProgress 補上舊版轉換。 */
+export const PROGRESS_VERSION = 1
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
+const numberList = (v: unknown): number[] =>
+  Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []
+
+function sanitizeSlot(raw: unknown): SaveSlot | null {
+  if (!isObject(raw)) return null
+  const levels: Record<string, LevelRecord> = {}
+  if (isObject(raw.levels)) {
+    for (const [id, rec] of Object.entries(raw.levels)) {
+      if (!isObject(rec)) continue
+      const bestTime: LevelRecord['bestTime'] = {}
+      if (isObject(rec.bestTime)) {
+        for (const c of ['blue', 'black'] as const) {
+          const t = rec.bestTime[c]
+          if (typeof t === 'number') bestTime[c] = t
+        }
+      }
+      levels[id] = {
+        shards: numberList(rec.shards),
+        bestStars: typeof rec.bestStars === 'number' ? rec.bestStars : 0,
+        bestTime,
+      }
+    }
+  }
+  const now = Date.now()
+  const characters = Array.isArray(raw.unlockedCharacters)
+    ? raw.unlockedCharacters.filter((c): c is CharacterId => c === 'blue' || c === 'black')
+    : []
+  const flags: Record<string, boolean> = {}
+  if (isObject(raw.flags))
+    for (const [k, v] of Object.entries(raw.flags)) if (typeof v === 'boolean') flags[k] = v
+  return {
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : now,
+    levels,
+    auroraShards: numberList(raw.auroraShards),
+    unlockedCharacters: characters.includes('blue') ? characters : ['blue', ...characters],
+    flags,
+  }
+}
+
+/** 補齊成固定欄位數、丟掉壞資料。 */
+export function sanitizeSlots(raw: unknown): (SaveSlot | null)[] {
+  const list = Array.isArray(raw) ? raw : []
+  return Array.from({ length: SLOT_COUNT }, (_, i) => sanitizeSlot(list[i]))
+}
+
+/** zustand persist 的 migrate：目前只有 v1，之後改結構時依 version 逐版轉換。 */
+export function migrateProgress(persisted: unknown): { slots: (SaveSlot | null)[] } {
+  return { slots: sanitizeSlots(isObject(persisted) ? persisted.slots : null) }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
-import { useSettingsStore } from '../store/settingsStore'
+import { useAppStore } from '../store/appStore'
+import { SettingsPanel } from './SettingsPanel'
 
 /**
  * 暫停選單。Phaser 偵測到暫停鍵（Esc / P / 手把 Start）後會暫停場景並送出 PauseChanged；
@@ -9,10 +10,7 @@ import { useSettingsStore } from '../store/settingsStore'
 export function PauseMenu() {
   const [paused, setPaused] = useState(false)
   const [view, setView] = useState<'main' | 'settings'>('main')
-  const volume = useSettingsStore((s) => s.volume)
-  const screenShake = useSettingsStore((s) => s.screenShake)
-  const setVolume = useSettingsStore((s) => s.setVolume)
-  const setScreenShake = useSettingsStore((s) => s.setScreenShake)
+  const inCampaign = useAppStore((s) => s.levelId !== null)
 
   useEffect(() => {
     const onChanged = (p: boolean) => {
@@ -45,35 +43,17 @@ export function PauseMenu() {
             <h2>暫停</h2>
             <button onClick={() => EventBus.emit(Events.ResumeRequest)}>繼續</button>
             <button onClick={() => EventBus.emit(Events.RestartRequest)}>重新開始</button>
-            <button disabled title="世界地圖（P6）完成後開放">
+            <button
+              disabled={!inCampaign}
+              title={inCampaign ? undefined : '只有從世界地圖進入的關卡才能回地圖'}
+              onClick={() => useAppStore.getState().leaveLevel()}
+            >
               回地圖
             </button>
             <button onClick={() => setView('settings')}>設定</button>
           </>
         ) : (
-          <>
-            <h2>設定</h2>
-            <label>
-              <span>音量 {Math.round(volume * 100)}%</span>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-              />
-            </label>
-            <label className="row">
-              <input
-                type="checkbox"
-                checked={screenShake}
-                onChange={(e) => setScreenShake(e.target.checked)}
-              />
-              <span>畫面晃動</span>
-            </label>
-            <button onClick={() => setView('main')}>返回</button>
-          </>
+          <SettingsPanel showKeys={false} onBack={() => setView('main')} />
         )}
       </div>
     </div>

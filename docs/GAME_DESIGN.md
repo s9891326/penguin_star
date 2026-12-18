@@ -255,19 +255,28 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **傷害** `systems/damage.ts`：`DamageSystem.tryHit(dir)` → 擊退、通知扣血、無敵 1.2 秒（閃爍）；無敵中再被打不會受傷。敵人碰到玩家 / 彈碰到玩家都走 `tryHit`。
 - **生命與死亡**：血量 6 格、殘機 3；血量歸零 → `Player.die()`（dead 動畫、關閉碰撞、世界凍結 1.3 秒）→ 殘機 -1 回起點；掉進深淵直接 -1 命。殘機用完 = GAME OVER：數值重置、收集品重新出現，但留在最後一個檢查點（P5）。
 - **收集品** `entities/Collectible.ts`：星星（滿 100 顆 +1 命）、魚乾（回 2 格血）；敵人死亡（被打倒，不含冰凍 / 被吸收）會掉一個。
-- **狀態** `store/sessionStore.ts`（zustand）：hp、lives、stars、能力名稱、鼓帽，Phaser 寫入、React 讀取；`store/settingsStore.ts`：音量、畫面晃動（P6 加持久化；音量到 P13 才有作用）。
-- **UI** `ui/HUD.tsx`（左上血量魚 + 能力帽、右上殘機與星星）、`ui/PauseMenu.tsx`（繼續 / 重新開始 / 回地圖〔P6 前停用〕/ 設定）。兩者放進 `.game-frame`（貼齊 16:9 畫布的疊層）。Phaser 偵測 Esc / P / 手把 Start 後暫停場景並送 `PauseChanged`；暫停中再按 Esc / P 由 React 監聽，送 `ResumeRequest`；`RestartRequest` 重來。
-- 目前掛在 `?dev=tuning`（`LevelScene`，預設關卡 `test`，可用 `&level=` 換）；標題 → 地圖 → 關卡的正式流程在 P6 接上。
+- **狀態** `store/sessionStore.ts`（zustand）：hp、lives、stars、能力名稱、鼓帽，Phaser 寫入、React 讀取；`store/settingsStore.ts`：音量、畫面晃動、減少閃爍、按鍵（P6 已持久化；音量到 P13 才有作用）。
+- **UI** `ui/HUD.tsx`（左上血量魚 + 能力帽、右上殘機與星星）、`ui/PauseMenu.tsx`（繼續 / 重新開始 / 回地圖〔只有從世界地圖進入的關卡可用〕/ 設定）。兩者放進 `.game-frame`（貼齊 16:9 畫布的疊層）。Phaser 偵測 Esc / P / 手把 Start 後暫停場景並送 `PauseChanged`；暫停中再按 Esc / P 由 React 監聽，送 `ResumeRequest`；`RestartRequest` 重來。
+- 目前掛在 `?dev=tuning`（`LevelScene`，預設關卡 `test`，可用 `&level=` 換）；標題 → 地圖 → 關卡的正式流程見 §7.8（P6）。
 
 ### 7.7 關卡系統（P5）
 
 - **地圖**：Tiled `.tmj` 放 `public/levels/`，規範（圖層、物件類型與屬性、圖塊編號）在 [LEVEL_GUIDE.md](LEVEL_GUIDE.md)。`levels/tiled.ts`（純邏輯）把圖層轉成碰撞幾何（`ground` 實心 / 斜坡階梯、`ice`、`oneway`、`water`），把 `entities` 物件圖層轉成敵人、收集品、門、檢查點、終點、出生點清單；寫錯的物件會丟出指名的錯誤。
 - **場景** `scenes/LevelScene.ts`：`init({level, spawn, carry})` → 載入 `.tmj`（只在該地圖第一次進入時載）→ 建背景、圖塊圖層、門 / 旗標記 → 載入企鵝貼圖後建玩家與敵人。場景重啟時 class 欄位不會重置，所以 `init()` 要全部歸零。
 - **一輪進度** `systems/levelRun.ts`（模組層級單例）：已收走的收集品鍵、檢查點、星星數、時間；過門（`scene.restart({carry:true})`）時保留，重新開始才清掉。血量、殘機、星星、能力帽在 `sessionStore`（能力帽過門時由新的 `Player` 重新戴上）。
-- **門**：站在 `door` 矩形內按 ↑ → 鏡頭淡出 → 重啟場景載入 `target` 地圖、出生在 `spawn` 指的 `player_start`。**檢查點**只在同一張地圖有效（其他地圖死亡回到進入點）。**終點**：碰到 `goal` → `Player.celebrate()`（停住、播 victory）→ 1.6 秒後送 `LevelComplete`（`LevelResultData`）→ `ui/LevelResult.tsx` 結算畫面（星星、警徽碎片 1–3、時間；「再玩一次」、「回地圖」P6 前停用）。
+- **門**：站在 `door` 矩形內按 ↑ → 鏡頭淡出 → 重啟場景載入 `target` 地圖、出生在 `spawn` 指的 `player_start`。**檢查點**只在同一張地圖有效（其他地圖死亡回到進入點）。**終點**：碰到 `goal` → `Player.celebrate()`（停住、播 victory）→ 1.6 秒後送 `LevelComplete`（`LevelResultData`）→ `ui/LevelResult.tsx` 結算畫面（星星、警徽碎片 1–3、時間；「再玩一次」、「回地圖」）。
 - **警徽碎片**：`badge_shard` 物件，`Collectible` 的 `shard` 類型，`sessionStore.shards` 記錄；每關三個、可分散在不同地圖。
 - **背景**：漸層打底，`art/bg/<組名>_far|mid|near.png` 有放才疊上去做視差（0.1 / 0.3 / 0.55）。**美術圖的約定路徑**在 `art/levelArt.ts`，提示詞在 `docs/ART_PROMPTS.md`；缺圖時 console 會有「Failed to process file」，畫面改用色塊佔位。
 - 尚未做：`hazard` 圖層（刺類地形）、`grapple_ring`（W2）。
+
+### 7.8 標題、世界地圖與存檔（P6）
+
+- **畫面流程**：`App.tsx` 依 `store/appStore.ts` 的 `screen`（title / slots / map / level）切換 React 畫面：標題（`ui/TitleScreen.tsx`）→ 選存檔（`SaveSlots.tsx`，3 格，空的開新遊戲、有資料繼續或刪除〔按兩下確認〕）→ 世界地圖（`WorldMap.tsx`）→ 關卡（`LevelScreen.tsx`，內含 HUD / 暫停 / 結算）→ 回世界地圖。標題的「繼續」直接進最近玩過的存檔。開發頁 `?dev=character|tuning|boot` 不受影響（`?dev=boot` 是 P0 的 EventBus 範例）。
+- **世界與節點** `game/levels/worlds.ts`（純資料 / 邏輯）：W1–W6 各 3 關 + BOSS = 24 個節點（`w1-1`…`w1-boss`），線性解鎖（前一個節點通關才開）。節點的 `file` 是 `public/levels/<名稱>.tmj`，`null` = 還沒做（地圖上顯示「這一關還在製作中」、不能進入）。**目前只有 W1-1 暫時指到 P5 的 `test` 關卡**，P8 做出正式地圖後換掉（程式內有 TODO）。節點座標用 3 欄 × 2 列蛇形排版自動算出。
+- **世界地圖操作**：←→（或 ↑↓）選已解鎖的節點、Enter / Z / 空白 進入、Esc 回標題，也可用滑鼠點。企鵝（`PenguinCanvas`：一個小 Phaser 畫布，背景透明）沿路線走到選取的節點，走路時播 `walk`、到站播 `idle`。通關後回地圖，企鵝會從剛玩的節點走向下一個節點。節點顯示通關（金色）與 3 個警徽碎片（藍色 = 已收集）。
+- **存檔** `store/progressStore.ts`（zustand persist → localStorage `penguin-star-progress`，version 1）：`slots` 共 3 格，每格 `SaveSlot`（`store/progressLogic.ts`，純邏輯）：`levels[節點id] = { shards[], bestStars, bestTime{blue,black} }`、`auroraShards[]`、`unlockedCharacters[]`、`flags{}`（劇情旗標，P7 用）。通關時 `LevelResult` 呼叫 `recordClear`：碎片累積、星星取最高、時間取最快（依角色分開，目前一律記 `blue`，P12 起依選角）。`activeSlot`（目前遊玩的欄位）不存檔。**改結構時**：調高 `PROGRESS_VERSION` 並在 `migrateProgress` 補舊版轉換；讀檔一律經 `sanitizeSlots`，壞掉的存檔會退回空欄位，不會讓遊戲開不起來。開發頁（沒選存檔）通關不會寫檔。
+- **設定** `store/settingsStore.ts`（persist `penguin-star-settings`）：音量、畫面晃動、減少閃爍（受傷無敵期間不閃爍、改固定半透明）、按鍵。按鍵綁定的純邏輯在 `systems/keyBindings.ts`（預設鍵、`KeyboardEvent.code` → Phaser 鍵名、衝突檢查）；`GameInput` 建立時讀取，所以在標題設定改的按鍵於下次進關卡生效。暫停（Esc / P）固定不可改，R / H（開發用重來 / 受傷）為保留鍵；關卡內的暫停選單只有音量 / 畫面晃動 / 減少閃爍，完整設定（含按鍵）在標題畫面。
+- 標題畫面的「選擇警長」留到 P12。
 
 ### 7.6 美術資源流程（Gemini）
 

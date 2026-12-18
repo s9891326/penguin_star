@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
 import { formatTime } from '../game/systems/levelRun'
 import type { LevelResultData } from '../game/systems/levelRun'
+import { useAppStore } from '../store/appStore'
+import { useProgressStore } from '../store/progressStore'
 
 const SHARD_SLOTS = [1, 2, 3]
 
@@ -9,10 +11,18 @@ const SHARD_SLOTS = [1, 2, 3]
 export function LevelResult() {
   const [result, setResult] = useState<LevelResultData | null>(null)
 
+  const inCampaign = useAppStore((s) => s.levelId !== null)
+
   useEffect(() => {
-    EventBus.on(Events.LevelComplete, setResult)
+    const onComplete = (r: LevelResultData) => {
+      setResult(r)
+      // 從世界地圖進來的關卡才寫進存檔
+      const { levelId } = useAppStore.getState()
+      if (levelId) useProgressStore.getState().recordClear(levelId, r)
+    }
+    EventBus.on(Events.LevelComplete, onComplete)
     return () => {
-      EventBus.off(Events.LevelComplete, setResult)
+      EventBus.off(Events.LevelComplete, onComplete)
     }
   }, [])
 
@@ -48,7 +58,11 @@ export function LevelResult() {
         >
           再玩一次
         </button>
-        <button disabled title="世界地圖（P6）完成後開放">
+        <button
+          disabled={!inCampaign}
+          title={inCampaign ? undefined : '只有從世界地圖進入的關卡才能回地圖'}
+          onClick={() => useAppStore.getState().leaveLevel(true)}
+        >
           回地圖
         </button>
       </div>

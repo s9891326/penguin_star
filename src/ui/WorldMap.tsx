@@ -1,0 +1,205 @@
+import { useEffect, useState } from 'react'
+import {
+  isPlayable,
+  isUnlocked,
+  LEVEL_NODES,
+  NODE_POINTS,
+  pointAt,
+  stepPath,
+  WORLDS,
+  worldRegion,
+} from '../game/levels/worlds'
+import { formatTime } from '../game/systems/levelRun'
+import { useAppStore } from '../store/appStore'
+import { hasShard, isCleared, shardCount } from '../store/progressLogic'
+import { selectActiveSlot, useProgressStore } from '../store/progressStore'
+import { PenguinCanvas } from './PenguinCanvas'
+
+/** 企鵝在地圖上的走速（地圖寬度 = 100） */
+const WALK_SPEED = 32
+/** 地圖 16:9：算距離時 y 要縮成寬度的 9/16，走起來速度才一致 */
+const METRIC_POINTS = NODE_POINTS.map((p) => ({ x: p.x, y: (p.y * 9) / 16 }))
+const SHARD_SLOTS = [1, 2, 3]
+
+interface Walker {
+  /** 路線參數：整數 = 站在該節點 */
+  p: number
+  facing: 'left' | 'right'
+}
+
+/** 世界地圖：節點式路線，企鵝走到選取的節點，顯示通關狀態與警徽碎片。 */
+export function WorldMap() {
+  const slot = useProgressStore(selectActiveSlot)
+  const mapAt = useAppStore((s) => s.mapAt)
+  const mapTo = useAppStore((s) => s.mapTo)
+  const [selected, setSelected] = useState(mapTo)
+  const [walker, setWalker] = useState<Walker>({ p: mapAt, facing: 'right' })
+
+  const cleared = (id: string) => isCleared(slot, id)
+  const arrived = walker.p === selected
+  const node = LEVEL_NODES[selected]
+
+  const enter = (index: number) => {
+    if (isPlayable(index, cleared)) useAppStore.getState().startLevel(LEVEL_NODES[index].id)
+  }
+
+  // 企鵝朝選取的節點走
+  useEffect(() => {
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 50) / 1000
+      last = now
+      setWalker((w) => {
+        if (w.p === selected) return w
+        const p = stepPath(METRIC_POINTS, w.p, selected, WALK_SPEED * dt)
+        const dx = pointAt(NODE_POINTS, p).x - pointAt(NODE_POINTS, w.p).x
+        return { p, facing: Math.abs(dx) > 1e-6 ? (dx > 0 ? 'right' : 'left') : w.facing }
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [selected])
+
+  // 鍵盤：←→ 選節點、Enter / Z / 空白 進入、Esc 返回
+  useEffect(() => {
+    const unlocked = (i: number) => isUnlocked(i, (id) => isCleared(slot, id))
+    const move = (dir: 1 | -1) =>
+      setSelected((cur) => {
+        const next = cur + dir
+        return next >= 0 && next < LEVEL_NODES.length && unlocked(next) ? next : cur
+      })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') move(1)
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') move(-1)
+      else if (e.key === 'Escape') useAppStore.getState().go('title')
+      else if (e.key === 'Enter' || e.key.toLowerCase() === 'z' || e.key === ' ') {
+        e.preventDefault()
+        if (isPlayable(selected, (id) => isCleared(slot, id)) && walker.p === selected)
+          useAppStore.getState().startLevel(LEVEL_NODES[selected].id)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [slot, selected, walker.p])
+
+  const penguin = pointAt(NODE_POINTS, walker.p)
+  const record = slot?.levels[node.id]
+  const bestTime = record?.bestTime.blue
+  const status = !isUnlocked(selected, cleared)
+    ? '尚未解鎖'
+    : node.file === null
+      ? '這一關還在製作中'
+      : cleared(node.id)
+        ? '已通關'
+        : '還沒通關'
+
+  return (
+    <div className="screen-root map-bg">
+      <div className="game-frame">
+        <div className="screen map-screen">
+          <svg className="map-svg" viewBox="0 0 160 90" aria-hidden="true">
+            {WORLDS.map((w) => {
+              const r = worldRegion(w.id)
+              return (
+                <g key={w.id}>
+                  <rect
+                    x={r.x * 1.6 + 1}
+                    y={r.y * 0.9}
+                    width={r.w * 1.6 - 2}
+                    height={r.h * 0.9}
+                    rx="3"
+                    fill={w.color}
+                    stroke="#3a2a20"
+                    strokeWidth="0.5"
+                  />
+                  <text x={r.x * 1.6 + 4} y={r.y * 0.9 + 5} className="map-world-name">
+                    W{w.id} {w.name}
+                  </text>
+                </g>
+              )
+            })}
+            {NODE_POINTS.slice(1).map((p, i) => {
+              const a = NODE_POINTS[i]
+              return (
+                <line
+                  key={i}
+                  x1={a.x * 1.6}
+                  y1={a.y * 0.9}
+                  x2={p.x * 1.6}
+                  y2={p.y * 0.9}
+                  className={cleared(LEVEL_NODES[i].id) ? 'map-road done' : 'map-road'}
+                />
+              )
+            })}
+          </svg>
+
+          {LEVEL_NODES.map((n, i) => {
+            const unlocked = isUnlocked(i, cleared)
+            const cls = [
+              'map-node',
+              n.kind === 'boss' ? 'boss' : '',
+              cleared(n.id) ? 'cleared' : '',
+              unlocked ? '' : 'locked',
+              n.file === null ? 'wip' : '',
+              i === selected ? 'selected' : '',
+            ]
+            return (
+              <button
+                key={n.id}
+                className={cls.filter(Boolean).join(' ')}
+                style={{ left: `${NODE_POINTS[i].x}%`, top: `${NODE_POINTS[i].y}%` }}
+                disabled={!unlocked}
+                aria-label={`${n.label} ${n.kind === 'boss' ? '' : `警徽碎片 ${shardCount(slot, n.id)} / 3`}`}
+                title={unlocked ? undefined : '先通關前一個關卡'}
+                onClick={() => (i === selected && arrived ? enter(i) : setSelected(i))}
+              >
+                <b>{n.label}</b>
+                {n.kind === 'level' && (
+                  <span className="map-shards">
+                    {SHARD_SLOTS.map((s) => (
+                      <i key={s} className={hasShard(slot, n.id, s) ? 'got' : ''}>
+                        ★
+                      </i>
+                    ))}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+
+          <div
+            className="map-penguin"
+            style={{ left: `${penguin.x}%`, top: `${penguin.y}%` }}
+            aria-hidden="true"
+          >
+            <PenguinCanvas action={arrived ? 'idle' : 'walk'} facing={walker.facing} />
+          </div>
+
+          <div className="map-info">
+            <b>
+              W{node.world} {WORLDS[node.world - 1].name} · {node.label}
+              {node.kind === 'boss' ? `（${WORLDS[node.world - 1].boss}）` : ''}
+            </b>
+            <span>
+              {status}
+              {bestTime !== undefined && ` · 最佳 ${formatTime(bestTime)}`}
+            </span>
+            <button
+              disabled={!arrived || !isPlayable(selected, cleared)}
+              onClick={() => enter(selected)}
+            >
+              進入關卡
+            </button>
+          </div>
+          <div className="map-top">
+            <button onClick={() => useAppStore.getState().go('title')}>返回標題</button>
+            <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

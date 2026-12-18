@@ -1,0 +1,47 @@
+import { create } from 'zustand'
+import { LEVEL_NODES } from '../game/levels/worlds'
+
+export type Screen = 'title' | 'slots' | 'map' | 'level'
+
+interface AppState {
+  screen: Screen
+  /** 正在玩的節點編號（LevelNode.id）；不在關卡中（含開發頁）為 null */
+  levelId: string | null
+  /** 正在玩的地圖檔名（public/levels/<名稱>.tmj），LevelScene 啟動時讀取 */
+  levelFile: string | null
+  /** 世界地圖：企鵝一開始站的節點 / 一開始要走去的節點（索引） */
+  mapAt: number
+  mapTo: number
+  go(screen: Exclude<Screen, 'level'>): void
+  /** 進入世界地圖，企鵝站在 at；to 預設等於 at */
+  enterMap(at: number, to?: number): void
+  startLevel(levelId: string): void
+  /** 從關卡回地圖；advance = 通關後讓企鵝走向下一個節點 */
+  leaveLevel(advance?: boolean): void
+}
+
+export const useAppStore = create<AppState>((set, get) => ({
+  screen: 'title',
+  levelId: null,
+  levelFile: null,
+  mapAt: 0,
+  mapTo: 0,
+  go: (screen) => set({ screen, levelId: null, levelFile: null }),
+  enterMap: (at, to = at) =>
+    set({ screen: 'map', levelId: null, levelFile: null, mapAt: at, mapTo: to }),
+  startLevel: (levelId) => {
+    const at = LEVEL_NODES.findIndex((n) => n.id === levelId)
+    set({
+      screen: 'level',
+      levelId,
+      levelFile: LEVEL_NODES[at]?.file ?? null,
+      mapAt: at,
+      mapTo: at,
+    })
+  },
+  leaveLevel: (advance = false) => {
+    const { mapAt } = get()
+    const next = Math.min(mapAt + 1, LEVEL_NODES.length - 1)
+    set({ screen: 'map', levelId: null, levelFile: null, mapTo: advance ? next : mapAt })
+  },
+}))

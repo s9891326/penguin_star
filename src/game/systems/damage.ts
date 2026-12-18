@@ -15,10 +15,17 @@ export class DamageSystem {
   private left = 0
   private target: Hurtable
   private onHit: (knockDir: 1 | -1) => void
+  private reduceFlash: () => boolean
 
-  constructor(target: Hurtable, onHit: (knockDir: 1 | -1) => void) {
+  /** reduceFlash：設定的「減少閃爍」；開啟時無敵期間不閃爍，改成固定半透明。 */
+  constructor(
+    target: Hurtable,
+    onHit: (knockDir: 1 | -1) => void,
+    reduceFlash: () => boolean = () => false,
+  ) {
     this.target = target
     this.onHit = onHit
+    this.reduceFlash = reduceFlash
   }
 
   get invulnerable() {
@@ -37,7 +44,8 @@ export class DamageSystem {
   update(dt: number) {
     if (this.left <= 0) return
     this.left = Math.max(0, this.left - dt)
-    this.target.rig.setAlpha(this.left > 0 && Math.floor(this.left * BLINK_HZ * 2) % 2 ? 0.35 : 1)
+    const dim = this.reduceFlash() ? 0.6 : Math.floor(this.left * BLINK_HZ * 2) % 2 ? 0.35 : 1
+    this.target.rig.setAlpha(this.left > 0 ? dim : 1)
   }
 
   /** 重生 / 死亡時清掉無敵與閃爍。 */

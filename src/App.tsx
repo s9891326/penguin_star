@@ -1,6 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { EventBus, Events } from './bridge/EventBus'
 import { PhaserGame } from './game/PhaserGame'
+import { useAppStore } from './store/appStore'
+import { LevelScreen } from './ui/LevelScreen'
+import { SaveSlots } from './ui/SaveSlots'
+import { TitleScreen } from './ui/TitleScreen'
+import { WorldMap } from './ui/WorldMap'
 import './index.css'
 
 const CharacterPreview = lazy(() => import('./dev/CharacterPreview'))
@@ -16,9 +21,26 @@ export default function App() {
       </Suspense>
     )
   }
-  return <Game />
+  if (dev === 'boot') return <Game />
+  return <Screens />
 }
 
+/** 正式流程：標題 → 選存檔 → 世界地圖 → 關卡 → 結算 → 世界地圖 */
+function Screens() {
+  const screen = useAppStore((s) => s.screen)
+  switch (screen) {
+    case 'slots':
+      return <SaveSlots />
+    case 'map':
+      return <WorldMap />
+    case 'level':
+      return <LevelScreen />
+    default:
+      return <TitleScreen />
+  }
+}
+
+/** ?dev=boot：P0 的 React ↔ Phaser EventBus 範例 */
 function Game() {
   const [received, setReceived] = useState<string | null>(null)
 

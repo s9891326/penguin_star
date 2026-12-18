@@ -1,17 +1,7 @@
 import Phaser from 'phaser'
+import { useSettingsStore } from '../../store/settingsStore'
 import { COMMANDS, CommandState, emptyRaw } from './commandState'
 import type { Command } from './commandState'
-
-const KEYS: Record<Command, string[]> = {
-  left: ['LEFT'],
-  right: ['RIGHT'],
-  up: ['UP'],
-  down: ['DOWN'],
-  jump: ['Z', 'SPACE'],
-  action: ['X'],
-  drop: ['C'],
-  pause: ['ESC', 'P'],
-}
 
 const STICK_DEADZONE = 0.4
 const START_BUTTON = 9
@@ -26,8 +16,9 @@ export class GameInput {
   constructor(scene: Phaser.Scene) {
     this.scene = scene
     const kb = scene.input.keyboard
+    const bindings = useSettingsStore.getState().keys // 設定裡改的按鍵，下次進關卡生效
     for (const c of COMMANDS) {
-      this.keys[c] = kb ? KEYS[c].map((k) => kb.addKey(k)) : []
+      this.keys[c] = kb ? bindings[c].map((k) => kb.addKey(k)) : []
     }
   }
 

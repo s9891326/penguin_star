@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { EventBus, Events } from '../../bridge/EventBus'
+import { useAppStore } from '../../store/appStore'
 import { useSessionStore } from '../../store/sessionStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
@@ -108,7 +109,11 @@ export class LevelScene extends Phaser.Scene {
   }
 
   init(data: LevelInit) {
-    this.levelName = data.level ?? new URLSearchParams(location.search).get('level') ?? 'test'
+    this.levelName =
+      data.level ??
+      useAppStore.getState().levelFile ??
+      new URLSearchParams(location.search).get('level') ??
+      'test'
     this.spawnName = data.spawn ?? DEFAULT_SPAWN
     this.carry = data.carry ?? false
     // 場景重啟時 class 欄位不會重來，這裡全部歸零
@@ -551,7 +556,11 @@ export class LevelScene extends Phaser.Scene {
       link,
     )
     this.player = player
-    this.damage = new DamageSystem(player, () => this.onPlayerHit())
+    this.damage = new DamageSystem(
+      player,
+      () => this.onPlayerHit(),
+      () => useSettingsStore.getState().reduceFlash,
+    )
     this.physics.add.collider(player.zone, solids)
     this.physics.add.collider(player.zone, oneWays, undefined, () => !player.dropping)
 
