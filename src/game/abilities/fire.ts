@@ -11,7 +11,10 @@ const DASH_BURN_INTERVAL = 0.1
 const COLORS = [0xffe45c, 0xffb02e, 0xf2704a]
 
 function burn(host: AbilityHost, damage: number, area = frontRect(host, FLAME_W, FLAME_H)) {
-  forTargetsIn(host, area, (t) => t.damage(damage, host.facing))
+  forTargetsIn(host, area, (t) => {
+    t.damage(damage, host.facing)
+    t.burn?.()
+  })
 }
 
 function flame(host: AbilityHost) {

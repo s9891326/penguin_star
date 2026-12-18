@@ -22,6 +22,7 @@ describe('settingsStore：持久化', () => {
     expect(s.volume).toBe(0.8)
     expect(s.screenShake).toBe(true)
     expect(s.reduceFlash).toBe(false)
+    expect(s.tutorialHints).toBe(true)
     expect(s.keys).toEqual(DEFAULT_KEYS)
   })
 
@@ -30,6 +31,7 @@ describe('settingsStore：持久化', () => {
     store.getState().setVolume(0.3)
     store.getState().setScreenShake(false)
     store.getState().setReduceFlash(true)
+    store.getState().setTutorialHints(false)
     expect(store.getState().rebindKey('jump', 'W')).toBeNull()
 
     vi.resetModules()
@@ -37,6 +39,7 @@ describe('settingsStore：持久化', () => {
     expect(s.volume).toBe(0.3)
     expect(s.screenShake).toBe(false)
     expect(s.reduceFlash).toBe(true)
+    expect(s.tutorialHints).toBe(false)
     expect(s.keys.jump).toEqual(['W'])
   })
 

@@ -39,7 +39,9 @@ describe('worlds：節點與解鎖', () => {
   it('進得去 = 已解鎖且關卡檔已存在', () => {
     const cleared = (id: string) => id === 'w1-1'
     expect(isPlayable(0, () => false)).toBe(true)
-    expect(isPlayable(1, cleared)).toBe(false) // W1-2 還沒做
+    expect(isPlayable(1, cleared)).toBe(true) // W1-2 已做、W1-1 已通關
+    expect(isPlayable(2, cleared)).toBe(false) // W1-3 還沒解鎖
+    expect(isPlayable(4, (id) => id === 'w1-boss')).toBe(false) // W2-1 還在製作中
   })
 
   it('「繼續」站在第一個還沒通關的節點；全通關停在最後一個', () => {

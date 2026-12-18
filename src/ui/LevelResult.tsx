@@ -3,6 +3,7 @@ import { EventBus, Events } from '../bridge/EventBus'
 import { formatTime } from '../game/systems/levelRun'
 import type { LevelResultData } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
+import { LEVEL_NODES } from '../game/levels/worlds'
 import { useProgressStore } from '../store/progressStore'
 
 const SHARD_SLOTS = [1, 2, 3]
@@ -18,7 +19,11 @@ export function LevelResult() {
       setResult(r)
       // 從世界地圖進來的關卡才寫進存檔
       const { levelId } = useAppStore.getState()
-      if (levelId) useProgressStore.getState().recordClear(levelId, r)
+      if (levelId) {
+        useProgressStore.getState().recordClear(levelId, r)
+        const world = LEVEL_NODES.find((n) => n.id === levelId)?.world
+        if (r.aurora && world) useProgressStore.getState().addAuroraShard(world)
+      }
     }
     EventBus.on(Events.LevelComplete, onComplete)
     return () => {
@@ -36,16 +41,23 @@ export function LevelResult() {
           <span>星星</span>
           <b>× {result.stars}</b>
         </div>
-        <div className="result-row">
-          <span>警徽碎片</span>
-          <b className="result-shards" aria-label={`警徽碎片 ${result.shards.length} / 3`}>
-            {SHARD_SLOTS.map((i) => (
-              <span key={i} className={result.shards.includes(i) ? 'shard got' : 'shard'}>
-                ★
-              </span>
-            ))}
-          </b>
-        </div>
+        {result.aurora ? (
+          <div className="result-row">
+            <span>極光碎片</span>
+            <b className="result-aurora">✦ 取得！</b>
+          </div>
+        ) : (
+          <div className="result-row">
+            <span>警徽碎片</span>
+            <b className="result-shards" aria-label={`警徽碎片 ${result.shards.length} / 3`}>
+              {SHARD_SLOTS.map((i) => (
+                <span key={i} className={result.shards.includes(i) ? 'shard got' : 'shard'}>
+                  ★
+                </span>
+              ))}
+            </b>
+          </div>
+        )}
         <div className="result-row">
           <span>時間</span>
           <b>{formatTime(result.time)}</b>

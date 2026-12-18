@@ -8,10 +8,12 @@ export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack:
   const volume = useSettingsStore((s) => s.volume)
   const screenShake = useSettingsStore((s) => s.screenShake)
   const reduceFlash = useSettingsStore((s) => s.reduceFlash)
+  const tutorialHints = useSettingsStore((s) => s.tutorialHints)
   const keys = useSettingsStore((s) => s.keys)
   const setVolume = useSettingsStore((s) => s.setVolume)
   const setScreenShake = useSettingsStore((s) => s.setScreenShake)
   const setReduceFlash = useSettingsStore((s) => s.setReduceFlash)
+  const setTutorialHints = useSettingsStore((s) => s.setTutorialHints)
   const rebindKey = useSettingsStore((s) => s.rebindKey)
   const resetKeys = useSettingsStore((s) => s.resetKeys)
 
@@ -65,6 +67,14 @@ export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack:
           onChange={(e) => setReduceFlash(e.target.checked)}
         />
         <span>減少閃爍</span>
+      </label>
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={tutorialHints}
+          onChange={(e) => setTutorialHints(e.target.checked)}
+        />
+        <span>教學提示</span>
       </label>
       {showKeys && (
         <div className="key-list">

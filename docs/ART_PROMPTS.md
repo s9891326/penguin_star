@@ -171,3 +171,20 @@ because a dialog box will cover it. Important details sit in the upper half.
 | `clue_w5.png` | 雲端鐘塔的窗邊，窗外是雲海與遠處被暴風雲包圍的黑色要塞剪影，窗台上放著一枚發光的極光碎片（五角星形的碎片，綠藍色光）| 暴風要塞預告 |
 
 - **檢查重點**：九張風格與前面的圖塊／背景一致；沒有畫到企鵝；上半部重點明確、下方不雜；`clue_*` 的線索物件大到縮成 640×360 還看得清楚。
+
+---
+
+## 9. W1 BOSS 與極光碎片（P8）
+
+- **做法**：同 §8（每個一張、洋紅底、**朝右**，原圖放 `art_src/enemies/` 或 `art_src/items/`…），`scripts/process_art.py` 已加入下表三項：把原圖放 `art_src/enemies/<檔名>.png`（極光碎片也放在 `art_src/enemies/`，腳本會輸出到 `public/art/items/`），執行 `python scripts/process_art.py` 後去背、裁邊並縮成最終尺寸。**缺圖時程式用簡單形狀補位**（目前畫面上的白色大熊就是補位）。
+- **BOSS 世界觀**：冰霧海盜團的猛獸，被黑霧附身的大熊。體型是玩家的 2–3 倍，要有壓迫感，但仍是 Q 版、圓滾滾、不嚇人。
+
+| 原圖檔名 | 最終尺寸 | 輸出 | `<描述>` |
+|---|---|---|---|
+| `snow_bear.png` | 96×80 | `public/art/enemies/snow_bear.png` | `a huge round polar bear boss, very chubby, body made of a big snowball-like white mass (#F4FBFF, shadow #DCEBF7) with a small round head, tiny round ears, small black angry-but-cute eyes with tilted eyebrows, a pale-blue scarf made of ice, thick short arms and legs, a few snow clumps stuck on its fur; wide stance, slightly leaning forward as if about to roll; wider than tall (about 6:5)` |
+| `snowball.png` | 16×16 | `public/art/enemies/snowball.png` | `a small round snowball with a cute mischievous face (two tiny black dot eyes and a small mouth), white (#F4FBFF) with pale-blue shading (#BFE3F7) on the lower right; 1:1. The player can catch it with a lasso, so it should look friendly-ish and easy to recognize` |
+| `aurora_shard.png` | 24×24 | `public/art/items/aurora_shard.png` | `a glowing aurora crystal shard, a tall diamond-shaped gem with soft green-to-teal-to-violet color bands (#9FF0D0, #6FD6E8, #B79CF2), a bright white highlight, tiny sparkles around it; 1:1. Very simple bold shape` |
+
+- **提示詞骨架**：同 §8.1（單一角色／物件、共用風格前綴、洋紅底、無陰影、無漸層、無文字），`<描述>` 換成上表。大熊請要求「形狀大而簡單、粗描邊」，縮成 96×80 後才看得清楚。
+- **檢查重點**：大熊朝右、腳貼底（程式以腳底對齊地面，碰撞盒約 60×68，居中偏下）；小雪球縮小後還認得出是個可以套的小東西；極光碎片在雪地背景上顯眼。
+- **冰牆（選用）**：目前冰牆是用圖塊集的冰面圖塊加淡藍色調 + 白框。若想換成專用圖，再跟我說，我補提示詞與載入邏輯（16×16 的格子可重複拼接，要有裂痕感）。

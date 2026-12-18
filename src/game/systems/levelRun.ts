@@ -14,6 +14,8 @@ export interface LevelResultData {
   shards: number[]
   /** 秒 */
   time: number
+  /** 這一關是 BOSS 關，且拿到了極光碎片 */
+  aurora?: boolean
 }
 
 export interface LevelRun {

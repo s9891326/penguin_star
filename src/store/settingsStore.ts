@@ -10,10 +10,13 @@ interface SettingsState {
   screenShake: boolean
   /** 減少閃爍：受傷無敵期間不再閃爍 */
   reduceFlash: boolean
+  /** 教學提示：第一次遇到某機制時顯示操作提示 */
+  tutorialHints: boolean
   keys: KeyMap
   setVolume(v: number): void
   setScreenShake(on: boolean): void
   setReduceFlash(on: boolean): void
+  setTutorialHints(on: boolean): void
   /** 改按鍵；這個鍵被占用時不改，回傳衝突的指令（或 'reserved'） */
   rebindKey(command: Command, key: string): Command | 'reserved' | null
   resetKeys(): void
@@ -29,10 +32,12 @@ export const useSettingsStore = create<SettingsState>()(
       volume: 0.8,
       screenShake: true,
       reduceFlash: false,
+      tutorialHints: true,
       keys: structuredClone(DEFAULT_KEYS),
       setVolume: (volume) => set({ volume }),
       setScreenShake: (screenShake) => set({ screenShake }),
       setReduceFlash: (reduceFlash) => set({ reduceFlash }),
+      setTutorialHints: (tutorialHints) => set({ tutorialHints }),
       rebindKey: (command, key) => {
         const { keys, conflict } = rebind(get().keys, command, key)
         if (!conflict) set({ keys })
@@ -48,6 +53,7 @@ export const useSettingsStore = create<SettingsState>()(
         volume: s.volume,
         screenShake: s.screenShake,
         reduceFlash: s.reduceFlash,
+        tutorialHints: s.tutorialHints,
         keys: s.keys,
       }),
       // 壞掉或缺欄位的設定退回預設值
@@ -58,6 +64,8 @@ export const useSettingsStore = create<SettingsState>()(
           volume: clamp01(p.volume, current.volume),
           screenShake: typeof p.screenShake === 'boolean' ? p.screenShake : current.screenShake,
           reduceFlash: typeof p.reduceFlash === 'boolean' ? p.reduceFlash : current.reduceFlash,
+          tutorialHints:
+            typeof p.tutorialHints === 'boolean' ? p.tutorialHints : current.tutorialHints,
           keys: sanitizeKeys(p.keys),
         }
       },

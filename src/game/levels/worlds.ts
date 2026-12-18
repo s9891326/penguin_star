@@ -38,10 +38,15 @@ export const LEVEL_NODES: LevelNode[] = WORLDS.flatMap((w) => [
     world: w.id,
     kind: 'level',
     label: `${w.id}-${i + 1}`,
-    // TODO(P8): W1-1 先指到 P5 的測試關卡，換成正式的 w1_1.tmj
-    file: w.id === 1 && i === 0 ? 'test' : null,
+    file: w.id === 1 ? `w1_${i + 1}` : null,
   })),
-  { id: `w${w.id}-boss`, world: w.id, kind: 'boss', label: 'BOSS', file: null },
+  {
+    id: `w${w.id}-boss`,
+    world: w.id,
+    kind: 'boss',
+    label: 'BOSS',
+    file: w.id === 1 ? 'w1_boss' : null,
+  },
 ])
 
 /** 這個節點是否已解鎖：第一個永遠開放，其餘要前一個節點通關。 */

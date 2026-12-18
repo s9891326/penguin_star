@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { AbilityId } from '../../abilities/types'
+import { burst } from '../../systems/fx'
 import type { Geometry, Rect } from '../playerLogic'
 import type { Grabbable } from '../targets'
 import { isGround, patrolDir } from './enemyLogic'
@@ -15,6 +16,12 @@ export interface EnemyContext {
   hurtPlayer(knockDir: 1 | -1): void
   onFreeze(bounds: Rect): void
   onDrop(x: number, y: number, kind: DropKind): void
+  /** 打中時的小演出：命中停頓 + 星星粒子（big = 大怪 / BOSS，停得更久） */
+  impact(x: number, y: number, power: 'small' | 'big'): void
+  /** 把新生成的敵人（例如 BOSS 丟出的小雪球）交給關卡管理 */
+  addEnemy(enemy: Enemy): void
+  /** 畫面晃動（尊重設定裡的「畫面晃動」開關） */
+  shake(ms: number, intensity: number): void
 }
 
 export interface EnemyDef {
@@ -119,6 +126,7 @@ export abstract class Enemy implements Grabbable {
     this.body.velocity.y = -80
     this.sprite.setTintFill(0xffffff)
     this.ctx.scene.time.delayedCall(80, () => this.alive && this.sprite.clearTint())
+    this.ctx.impact(this.sprite.x, this.sprite.y, 'small')
     if (this.hp <= 0) this.die()
   }
 
@@ -154,6 +162,7 @@ export abstract class Enemy implements Grabbable {
     const { scene } = this.ctx
     this.destroy()
     this.ctx.onDrop(x, y, this.def.drop)
+    burst(scene, x, y, { count: 7, colors: [0xffffff, 0xd8f4ff, 0xffd96b], spread: 26, star: true })
     const puff = scene.add.circle(x, y, 10, 0xffffff, 0.9).setDepth(7)
     scene.tweens.add({
       targets: puff,

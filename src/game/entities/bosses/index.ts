@@ -1,0 +1,17 @@
+import type { BossKind } from '../../levels/tiled'
+import type { BossBase, BossContext } from './BossBase'
+import { SnowBear } from './SnowBear'
+
+/** 依種類生成 BOSS。x = 中心、feetY = 腳底；quick = 重生後的重打，入場演出縮短。 */
+export function createBoss(
+  kind: BossKind,
+  ctx: BossContext,
+  x: number,
+  feetY: number,
+  quick: boolean,
+): BossBase {
+  switch (kind) {
+    case 'snowBear':
+      return new SnowBear(ctx, x, feetY, quick)
+  }
+}

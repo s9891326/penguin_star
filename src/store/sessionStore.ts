@@ -4,6 +4,14 @@ export const MAX_HP = 6
 export const START_LIVES = 3
 export const STARS_PER_LIFE = 100
 
+/** BOSS 血條顯示用（沒有 BOSS 時為 null）。banner = 入場演出中，顯示大名字。 */
+export interface BossInfo {
+  name: string
+  hp: number
+  maxHp: number
+  banner: boolean
+}
+
 interface SessionData {
   hp: number
   lives: number
@@ -16,6 +24,9 @@ interface SessionData {
   gameOver: boolean
   /** 這一輪已收集的警徽碎片編號（1–3） */
   shards: number[]
+  boss: BossInfo | null
+  /** 目前顯示的教學提示（已換成實際按鍵），null = 不顯示 */
+  hint: string | null
 }
 
 interface SessionActions {
@@ -27,6 +38,8 @@ interface SessionActions {
   setAbility(id: string | null, name: string | null): void
   setHatFull(full: boolean): void
   collectShard(index: number): void
+  setBoss(boss: BossInfo | null): void
+  setHint(hint: string | null): void
   reset(): void
 }
 
@@ -39,6 +52,8 @@ const initial = (): SessionData => ({
   hatFull: false,
   gameOver: false,
   shards: [],
+  boss: null,
+  hint: null,
 })
 
 /** 一場遊戲的即時狀態：Phaser 寫入、React HUD 讀取。 */
@@ -59,5 +74,7 @@ export const useSessionStore = create<SessionData & SessionActions>((set) => ({
   setHatFull: (hatFull) => set({ hatFull }),
   collectShard: (index) =>
     set((s) => (s.shards.includes(index) ? s : { shards: [...s.shards, index] })),
+  setBoss: (boss) => set({ boss }),
+  setHint: (hint) => set({ hint }),
   reset: () => set(initial()),
 }))

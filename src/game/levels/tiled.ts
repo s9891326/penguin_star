@@ -51,6 +51,10 @@ export interface LevelItem {
   index?: number
 }
 
+/** 關卡裡的 BOSS 種類（entities/bosses/ 各有一個類別）。 */
+export type BossKind = 'snowBear'
+const BOSS_KINDS: Record<BossKind, true> = { snowBear: true }
+
 export interface LevelData {
   /** 像素大小 */
   width: number
@@ -63,6 +67,12 @@ export interface LevelData {
   doors: { rect: Rect; target: string; spawn: string }[]
   checkpoints: { id: number; rect: Rect }[]
   goals: Rect[]
+  /** 教學提示區：玩家站進矩形就顯示 text（第一次遇到某機制時） */
+  hints: { id: string; text: string; rect: Rect }[]
+  /** 要火焰燒掉的冰牆（key 與收集品鍵同格式，燒掉後同一輪不再出現） */
+  iceWalls: { key: string; rect: Rect }[]
+  /** BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal，打倒後掉極光碎片 */
+  boss: { kind: BossKind; x: number; feetY: number } | null
   /** 背景視差圖組名稱（public/art/bg/<名稱>_far|mid|near.png） */
   background: string
 }
@@ -184,6 +194,9 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     doors: [],
     checkpoints: [],
     goals: [],
+    hints: [],
+    iceWalls: [],
+    boss: null,
     background: mapBackground(map),
   }
 
@@ -227,6 +240,22 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
       case 'goal':
         level.goals.push(rect)
         break
+      case 'hint':
+        level.hints.push({
+          id: requireString(name, o, 'id'),
+          text: requireString(name, o, 'text'),
+          rect,
+        })
+        break
+      case 'ice_wall':
+        level.iceWalls.push({ key, rect })
+        break
+      case 'boss': {
+        const boss = requireString(name, o, 'kind')
+        if (!(boss in BOSS_KINDS)) throw new Error(`${where(name, o)} 的 kind「${boss}」不存在`)
+        level.boss = { kind: boss as BossKind, x: o.x, feetY: o.y }
+        break
+      }
       default:
         throw new Error(`${where(name, o)} 的類型「${kind}」不認得`)
     }

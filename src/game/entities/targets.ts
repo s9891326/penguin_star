@@ -9,6 +9,8 @@ export interface HitTarget {
   damage(amount: number, knockDir: 1 | -1): void
   /** 被冰凍：有實作的目標會變成冰塊；沒實作的就當一般傷害。 */
   freeze?(): void
+  /** 被火焰燒到（火焰帽每次噴火都會呼叫）：冰牆靠它融化，敵人不用實作。 */
+  burn?(): void
 }
 
 /** 套索能抓的東西。大型 / 帶刺敵人把 grabbable 設為 false。 */

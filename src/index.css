@@ -292,6 +292,81 @@ body,
   gap: 3cqw;
 }
 
+.result-aurora {
+  color: #1fae82;
+}
+
+/* 教學提示：畫面下方的氣泡 */
+.hint-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 5cqw;
+  transform: translateX(-50%);
+  max-width: 70cqw;
+  padding: 0.9cqw 2cqw;
+  border: 0.35cqw solid #3a2a20;
+  border-radius: 1.6cqw;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 2.1cqw;
+  text-align: center;
+  animation: hint-in 0.25s ease-out;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(1cqw);
+  }
+}
+
+/* BOSS 血條與入場大名字 */
+.boss-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 2cqw;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  width: 60cqw;
+  padding: 0.5cqw 1.5cqw;
+  border: 0.35cqw solid #3a2a20;
+  border-radius: 1.6cqw;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.boss-name {
+  white-space: nowrap;
+}
+
+.boss-track {
+  flex: 1;
+  height: 2cqw;
+  border: 0.3cqw solid #3a2a20;
+  border-radius: 1cqw;
+  background: rgba(58, 42, 32, 0.25);
+  overflow: hidden;
+}
+
+.boss-fill {
+  height: 100%;
+  background: #e2574c;
+  transition: width 0.25s ease-out;
+}
+
+.boss-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 7cqw;
+  -webkit-text-stroke: 0.5cqw #3a2a20;
+  paint-order: stroke fill;
+  animation: hint-in 0.5s ease-out;
+}
+
 .result-shards .shard {
   color: #c9d3de;
 }

@@ -5,6 +5,7 @@ import { useSessionStore } from '../../store/sessionStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
+import { BOSS_ART, BOSS_TEX, createBossTextures } from '../art/bossArt'
 import { createEnemyTextures } from '../art/enemyArt'
 import {
   BG_LAYERS,
@@ -18,19 +19,24 @@ import {
 import { texKey } from '../art/penguinParts'
 import { loadPenguinTextures } from '../art/textureFactory'
 import { TILE_SIZE, TILESET_KEY } from '../art/tiles'
+import type { BossBase, BossContext } from '../entities/bosses/BossBase'
+import { createBoss } from '../entities/bosses'
 import { Collectible } from '../entities/Collectible'
-import type { Enemy, EnemyContext } from '../entities/enemies/Enemy'
+import type { Enemy } from '../entities/enemies/Enemy'
 import { createEnemy } from '../entities/enemies/w1'
 import { HatPickup } from '../entities/HatPickup'
 import { IceBlock } from '../entities/IceBlock'
+import { IceWall } from '../entities/IceWall'
 import { Player } from '../entities/Player'
 import { overlaps } from '../entities/playerLogic'
 import type { Rect } from '../entities/playerLogic'
 import { tuning } from '../entities/playerTuning'
-import type { PlayerLink } from '../entities/targets'
+import type { HitTarget, PlayerLink } from '../entities/targets'
 import { DEFAULT_SPAWN, mapBackground, parseTiledMap } from '../levels/tiled'
 import type { LevelData, LevelItem, TiledMap } from '../levels/tiled'
 import { DamageSystem } from '../systems/damage'
+import { burst, snowfall } from '../systems/fx'
+import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
 import type { LevelResultData } from '../systems/levelRun'
@@ -44,6 +50,8 @@ const DEATH_TIME = 1.3
 const FALL_DEATH_TIME = 0.5
 const FINISH_TIME = 1.6
 const FADE_MS = 250
+/** 撿到極光碎片的判定半徑 */
+const AURORA_REACH = 14
 const BASE = import.meta.env.BASE_URL
 const GRADIENT_KEY = 'bg-gradient'
 
@@ -94,7 +102,18 @@ export class LevelScene extends Phaser.Scene {
   private enemyGroup!: Phaser.Physics.Arcade.Group
   private iceGroup!: Phaser.Physics.Arcade.Group
   private pickupGroup!: Phaser.Physics.Arcade.Group
-  private enemyCtx!: EnemyContext
+  private enemyCtx!: BossContext
+  private iceWalls: IceWall[] = []
+  private boss?: BossBase
+  /** 重生後重打 BOSS 時縮短入場演出 */
+  private bossAttempts = 0
+  private bossDefeated = false
+  private aurora?: { x: number; y: number; view: Phaser.GameObjects.Image }
+  /** 命中停頓：> 0 = 世界凍結中（秒） */
+  private hitStopLeft = 0
+  /** 正站在哪個教學提示區（id）、這個提示有沒有真的顯示出來 */
+  private hintId: string | null = null
+  private hintShown = false
   private damage?: DamageSystem
   /** > 0 = 死亡演出中（世界凍結），歸零後重生 */
   private dyingTimer = 0
@@ -127,6 +146,16 @@ export class LevelScene extends Phaser.Scene {
     this.itemMeta = new Map()
     this.checkpointViews = new Map()
     this.parallax = []
+    this.iceWalls = []
+    this.boss = undefined
+    this.bossAttempts = 0
+    this.bossDefeated = false
+    this.aurora = undefined
+    this.hitStopLeft = 0
+    this.hintId = null
+    this.hintShown = false
+    useSessionStore.getState().setBoss(null)
+    useSessionStore.getState().setHint(null)
     this.dyingTimer = 0
     this.finishing = false
     this.finishTimer = 0
@@ -156,6 +185,7 @@ export class LevelScene extends Phaser.Scene {
       [TILESET_KEY, TILESET_PATH],
       [SHARD_TEX, SHARD_PATH],
       ...Object.values(FLAG_ART).map((a): [string, string] => [a.key, a.path]),
+      ...BOSS_ART,
     ]
     for (const [k, path] of images)
       if (!this.textures.exists(k)) this.load.image(k, `${BASE}${path}`)
@@ -189,6 +219,8 @@ export class LevelScene extends Phaser.Scene {
     EventBus.on(Events.RestartRequest, this.onRestartRequest, this)
     const cleanup = () => {
       this.gone = true
+      useSessionStore.getState().setBoss(null)
+      useSessionStore.getState().setHint(null)
       EventBus.off(Events.ResumeRequest, this.resume, this)
       EventBus.off(Events.RestartRequest, this.onRestartRequest, this)
     }
@@ -196,7 +228,9 @@ export class LevelScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
 
     createEnemyTextures(this.textures)
+    createBossTextures(this.textures)
     this.buildBackground()
+    if (this.level.background === 'snow') snowfall(this)
     this.buildTiles()
     this.buildMarkers()
     const text = { fontFamily: 'sans-serif', fontSize: '10px', color: '#3a2a20' }
@@ -211,6 +245,12 @@ export class LevelScene extends Phaser.Scene {
     const player = this.player
     if (!player) return
     const dt = Math.min(delta, 50) / 1000
+    if (this.hitStopLeft > 0) {
+      // 命中停頓：世界凍結一下（輸入不取樣，按鍵不會漏掉）
+      this.hitStopLeft -= delta / 1000
+      if (this.hitStopLeft <= 0) this.physics.world.resume()
+      return
+    }
     this.gameInput.update()
     this.updateParallax()
 
@@ -244,6 +284,7 @@ export class LevelScene extends Phaser.Scene {
     this.updateWorld(dt)
     this.updateCombat()
     this.updateTriggers()
+    this.updateHints()
 
     const cam = this.cameras.main
     const lookX = -player.facing * tuning.lookAhead
@@ -280,15 +321,29 @@ export class LevelScene extends Phaser.Scene {
     if (this.dyingTimer <= 0) this.damage?.tryHit(knockDir)
   }
 
+  /** 命中停頓：讓世界凍結 ms 毫秒（打擊感）。 */
+  private hitStop(ms: number) {
+    if (this.hitStopLeft <= 0) this.physics.world.pause()
+    this.hitStopLeft = Math.max(this.hitStopLeft, ms / 1000)
+  }
+
+  private shake(ms: number, intensity: number) {
+    if (useSettingsStore.getState().screenShake) this.cameras.main.shake(ms, intensity)
+  }
+
   private onPlayerHit() {
     useSessionStore.getState().takeDamage(1)
-    if (useSettingsStore.getState().screenShake) this.cameras.main.shake(120, 0.004)
+    this.shake(120, 0.004)
+    this.hitStop(70)
+    const p = this.player?.zone
+    if (p) burst(this, p.x, p.y, { count: 6, colors: [0xffffff, 0xf2704a], spread: 24 })
     if (useSessionStore.getState().hp <= 0) this.startDeath(false)
   }
 
   /** 血量歸零或掉進深淵：扣一條命，播死亡演出（凍結世界），時間到才重生。 */
   private startDeath(fell: boolean) {
     if (this.dyingTimer > 0 || !this.player) return
+    this.clearHint()
     useSessionStore.getState().loseLife()
     this.damage?.reset()
     this.player.die()
@@ -314,6 +369,27 @@ export class LevelScene extends Phaser.Scene {
       const eb = e.bounds()
       if (e.harmful && overlaps(pb, eb))
         this.hurtPlayer(pb.x + pb.w / 2 >= eb.x + eb.w / 2 ? 1 : -1)
+    }
+    const aurora = this.aurora
+    if (
+      aurora &&
+      overlaps(pb, {
+        x: aurora.x - AURORA_REACH,
+        y: aurora.y - AURORA_REACH,
+        w: AURORA_REACH * 2,
+        h: AURORA_REACH * 2,
+      })
+    ) {
+      this.aurora = undefined
+      aurora.view.destroy()
+      burst(this, aurora.x, aurora.y, {
+        count: 14,
+        colors: [0x9ff0d0, 0xffffff, 0xffd96b],
+        spread: 44,
+        star: true,
+        life: 0.6,
+      })
+      this.startFinish()
     }
     for (const c of this.collectibles) {
       if (!c.alive || !overlaps(pb, c.bounds())) continue
@@ -371,6 +447,7 @@ export class LevelScene extends Phaser.Scene {
 
   private startFinish() {
     if (this.finishing) return
+    this.clearHint()
     this.finishing = true
     this.finishTimer = FINISH_TIME
     this.player?.celebrate()
@@ -381,6 +458,7 @@ export class LevelScene extends Phaser.Scene {
       stars: run.stars,
       shards: [...useSessionStore.getState().shards].sort(),
       time: run.elapsed,
+      aurora: this.level.boss !== null,
     }
     EventBus.emit(Events.LevelComplete, result)
   }
@@ -413,6 +491,8 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
+    for (const w of this.iceWalls) if (!w.alive) run.collected.add(w.key) // 燒掉的冰牆這一輪不再出現
+    this.iceWalls = this.iceWalls.filter((w) => w.alive)
     this.enemies = this.enemies.filter((e) => e.alive)
     this.blocks = this.blocks.filter((b) => b.alive)
     this.pickups = this.pickups.filter((p) => p.alive)
@@ -519,6 +599,9 @@ export class LevelScene extends Phaser.Scene {
     }
     const solids = this.add.group()
     for (const s of geometry.solids) solids.add(rect(s.x, s.y, s.w, s.h))
+    this.iceWalls = this.level.iceWalls
+      .filter((w) => !run.collected.has(w.key))
+      .map((w) => new IceWall(this, w.key, w.rect, geometry, solids))
     const oneWays = this.add.group()
     for (const o of geometry.oneWays) {
       const r = rect(o.x, o.y, o.w, o.h)
@@ -540,11 +623,32 @@ export class LevelScene extends Phaser.Scene {
       hurtPlayer: (dir) => this.hurtPlayer(dir),
       onFreeze: (bounds) => this.blocks.push(new IceBlock(this, bounds, this.iceGroup)),
       onDrop: (x, y, kind) => this.collectibles.push(new Collectible(this, x, y, kind)),
+      impact: (x, y, power) => {
+        this.hitStop(power === 'big' ? 90 : 50)
+        burst(this, x, y, {
+          count: power === 'big' ? 8 : 4,
+          colors: [0xfff3b0, 0xffffff],
+          star: true,
+          spread: 22,
+        })
+      },
+      addEnemy: (e) => this.enemies.push(e),
+      shake: (ms, intensity) => this.shake(ms, intensity),
+      arena: {
+        x: 0,
+        y: this.level.height - this.scale.height,
+        w: this.level.width,
+        h: this.scale.height,
+      },
+      onDefeated: (x) => this.onBossDefeated(x),
     }
 
     const link: PlayerLink = {
       grabbables: () => this.enemies.filter((e) => e.alive),
-      targets: () => this.enemies.filter((e) => e.alive),
+      targets: (): HitTarget[] => [
+        ...this.enemies.filter((e) => e.alive),
+        ...this.iceWalls.filter((w) => w.alive),
+      ],
     }
     const player = new Player(
       this,
@@ -602,6 +706,11 @@ export class LevelScene extends Phaser.Scene {
     const cam = this.cameras.main
     cam.startFollow(player.zone, true, tuning.cameraLerpX, tuning.cameraLerpY)
     cam.setFollowOffset(0, 0)
+    // BOSS 場地是一個畫面大：鏡頭固定在場地底部，不跟著玩家捲動
+    if (this.level.boss) {
+      cam.stopFollow()
+      cam.setScroll(0, this.level.height - this.scale.height)
+    }
 
     this.spawnEnemies()
     this.spawnCollectibles()
@@ -621,6 +730,55 @@ export class LevelScene extends Phaser.Scene {
     this.enemies = this.level.enemies.map(({ kind, x, feetY }) =>
       createEnemy(kind, this.enemyCtx, x, feetY),
     )
+    const spec = this.level.boss
+    if (spec && !this.bossDefeated) {
+      this.boss = createBoss(spec.kind, this.enemyCtx, spec.x, spec.feetY, this.bossAttempts++ > 0)
+      this.enemies.push(this.boss)
+    }
+  }
+
+  /** BOSS 演出結束：掉出極光碎片，撿起來就過關。 */
+  private onBossDefeated(x: number) {
+    this.bossDefeated = true
+    this.boss = undefined
+    useSessionStore.getState().setBoss(null)
+    // 掉在地面上（站著就撿得到）
+    const y = (this.level.boss?.feetY ?? 0) - 18
+    const view = this.add.image(x, y, BOSS_TEX.aurora).setDepth(5)
+    this.tweens.add({
+      targets: view,
+      y: view.y - 6,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    })
+    this.aurora = { x, y, view }
+  }
+
+  /** 收起目前的教學提示（過關、死亡時）；顯示過的記成看過。 */
+  private clearHint() {
+    if (this.hintId && this.hintShown) markHintSeen(this.hintId)
+    this.hintId = null
+    this.hintShown = false
+    useSessionStore.getState().setHint(null)
+  }
+
+  /** 站進教學提示區就顯示提示（只有第一次，離開時記成看過）。 */
+  private updateHints() {
+    const pb = this.playerBounds()
+    if (!pb) return
+    const zone = this.level.hints.find((h) => overlaps(pb, h.rect))
+    const id = zone?.id ?? null
+    if (id === this.hintId) return
+    if (this.hintId && this.hintShown) markHintSeen(this.hintId)
+    this.hintId = id
+    this.hintShown = zone !== undefined && shouldShowHint(zone.id)
+    useSessionStore
+      .getState()
+      .setHint(
+        zone && this.hintShown ? formatHint(zone.text, useSettingsStore.getState().keys) : null,
+      )
   }
 
   /** 地圖上的收集品；這一輪已收走的不會再出現。 */

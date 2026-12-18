@@ -127,3 +127,159 @@ describe('parseTiledMap 的錯誤訊息', () => {
     expect(level.spawns.start).toEqual({ x: 5, y: 7 })
   })
 })
+
+describe('W1 關卡（scripts/gen_w1_levels.mjs 產生）', () => {
+  const names = ['w1_1', 'w1_2', 'w1_2_room', 'w1_3', 'w1_3_room', 'w1_boss']
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  const onGround = (l: (typeof levels)[string], x: number, y: number) =>
+    l.geometry.solids.some((s) => overlaps({ x: x - 1, y, w: 2, h: 3 }, s))
+
+  it('每張地圖都有起點，起點腳下有地面（或平台）、身上沒有東西', () => {
+    for (const [name, l] of Object.entries(levels))
+      for (const [spawn, { x, y }] of Object.entries(l.spawns)) {
+        const body = { x: x - 9, y: y - 30, w: 18, h: 30 }
+        expect(
+          l.geometry.solids.some((s) => overlaps(body, s)),
+          `${name}:${spawn} 卡在牆裡`,
+        ).toBe(false)
+        const standing =
+          onGround(l, x, y) ||
+          l.geometry.oneWays.some((o) => overlaps({ x: x - 1, y, w: 2, h: 9 }, o))
+        expect(standing, `${name}:${spawn} 腳下沒有地面`).toBe(true)
+      }
+  })
+
+  it('W1-1/2/3 都有終點；BOSS 場地沒有終點、有 BOSS', () => {
+    for (const n of ['w1_1', 'w1_2', 'w1_3']) expect(levels[n].goals).toHaveLength(1)
+    expect(levels.w1_boss.goals).toHaveLength(0)
+    expect(levels.w1_boss.boss?.kind).toBe('snowBear')
+  })
+
+  it('每關的 3 個警徽碎片（含隱藏房間）編號 1、2、3 各一個', () => {
+    const shards = (...ns: string[]) =>
+      ns
+        .flatMap((n) => levels[n].items)
+        .filter((i) => i.kind === 'shard')
+        .map((i) => i.index)
+        .sort()
+    expect(shards('w1_1')).toEqual([1, 2, 3])
+    expect(shards('w1_2', 'w1_2_room')).toEqual([1, 2, 3])
+    expect(shards('w1_3', 'w1_3_room')).toEqual([1, 2, 3])
+  })
+
+  it('門通往的地圖與出生點都存在，而且互相對得上', () => {
+    for (const [name, l] of Object.entries(levels))
+      for (const d of l.doors) {
+        const target = levels[d.target]
+        expect(target, `${name} 的門通往不存在的 ${d.target}`).toBeDefined()
+        expect(target.spawns[d.spawn], `${d.target} 沒有出生點 ${d.spawn}`).toBeDefined()
+        expect(target.doors.some((back) => back.target === name)).toBe(true)
+      }
+  })
+
+  it('收集品鍵不重複；敵人腳下有地面（跳跳魚在水裡）', () => {
+    for (const [name, l] of Object.entries(levels)) {
+      const keys = l.items.map((i) => i.key)
+      expect(new Set(keys).size, `${name} 的收集品鍵重複`).toBe(keys.length)
+      for (const e of l.enemies) {
+        const wet =
+          e.kind === 'jumpFish' &&
+          l.geometry.water.some((w) => overlaps({ x: e.x - 1, y: e.feetY - 4, w: 2, h: 2 }, w))
+        expect(wet || onGround(l, e.x, e.feetY), `${name} 的 ${e.kind}@${e.x} 懸空`).toBe(true)
+      }
+    }
+  })
+
+  it('收集品不在實心地形裡', () => {
+    for (const [name, l] of Object.entries(levels))
+      for (const i of l.items)
+        expect(
+          l.geometry.solids.some((s) => overlaps({ x: i.x - 6, y: i.y - 6, w: 12, h: 12 }, s)),
+          `${name} 的 ${i.kind}@${i.x},${i.y} 嵌在地形裡`,
+        ).toBe(false)
+  })
+
+  it('教學提示的 id 不重複、文字不空；冰牆在 W1-2 與 W1-3', () => {
+    const ids = ['w1_1', 'w1_2', 'w1_3'].flatMap((n) => levels[n].hints.map((h) => h.id))
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const l of Object.values(levels))
+      for (const h of l.hints) expect(h.text.length).toBeGreaterThan(4)
+    expect(levels.w1_1.iceWalls).toHaveLength(0)
+    expect(levels.w1_2.iceWalls).toHaveLength(1)
+    expect(levels.w1_3.iceWalls).toHaveLength(1)
+  })
+
+  it('冰牆後面的碎片 3 在牆內側，牆擋在入口', () => {
+    for (const n of ['w1_2', 'w1_3']) {
+      const l = levels[n]
+      const wall = l.iceWalls[0].rect
+      const shard = l.items.find((i) => i.index === 3)!
+      expect(shard.x).toBeGreaterThan(wall.x + wall.w)
+      expect(shard.y).toBeGreaterThan(wall.y)
+      expect(shard.y).toBeLessThan(wall.y + wall.h)
+    }
+  })
+
+  it('世界地圖的 W1 節點都指到存在的地圖檔', async () => {
+    const { LEVEL_NODES } = await import('./worlds')
+    for (const node of LEVEL_NODES.filter((n) => n.world === 1)) {
+      expect(node.file).not.toBeNull()
+      expect(files[`../../../public/levels/${node.file}.tmj`]).toBeDefined()
+    }
+    expect(LEVEL_NODES.find((n) => n.id === 'w1-boss')?.file).toBe('w1_boss')
+  })
+})
+
+describe('hint / ice_wall / boss 物件', () => {
+  const map = (objects: Partial<TiledObject>[]): TiledMap => ({
+    width: 2,
+    height: 2,
+    tilewidth: 16,
+    tileheight: 16,
+    tilesets: [{ firstgid: 1, name: 'snow' }],
+    layers: [
+      { name: 'ground', type: 'tilelayer', data: [0, 0, 0, 0] },
+      {
+        name: 'entities',
+        type: 'objectgroup',
+        objects: [
+          { id: 1, name: 'start', class: 'player_start', x: 0, y: 0, width: 0, height: 0 },
+          ...objects,
+        ] as TiledObject[],
+      },
+    ],
+  })
+  const o = (cls: string, props: Record<string, string>, extra: Partial<TiledObject> = {}) =>
+    ({
+      id: 2,
+      name: cls,
+      class: cls,
+      x: 16,
+      y: 16,
+      width: 16,
+      height: 16,
+      properties: Object.entries(props).map(([name, value]) => ({ name, value })),
+      ...extra,
+    }) as TiledObject
+
+  it('解析提示區、冰牆、BOSS', () => {
+    const l = parseTiledMap(
+      map([
+        o('hint', { id: 'a', text: '你好' }),
+        o('ice_wall', {}),
+        o('boss', { kind: 'snowBear' }, { width: 0, height: 0 }),
+      ]),
+      'm',
+    )
+    expect(l.hints).toEqual([{ id: 'a', text: '你好', rect: { x: 16, y: 16, w: 16, h: 16 } }])
+    expect(l.iceWalls).toEqual([{ key: 'm:2', rect: { x: 16, y: 16, w: 16, h: 16 } }])
+    expect(l.boss).toEqual({ kind: 'snowBear', x: 16, feetY: 16 })
+  })
+
+  it('缺屬性或 BOSS 種類不存在時，錯誤訊息指名物件', () => {
+    expect(() => parseTiledMap(map([o('hint', { id: 'a' })]), 'm')).toThrow(/缺少字串屬性 text/)
+    expect(() => parseTiledMap(map([o('boss', { kind: 'dragon' })]), 'm')).toThrow(
+      /kind「dragon」不存在/,
+    )
+  })
+})

@@ -1,4 +1,5 @@
 import { MAX_HP, useSessionStore } from '../store/sessionStore'
+import type { BossInfo } from '../store/sessionStore'
 
 /** 能力帽圖示顏色（沒有對應的用牛仔帽的棕色）。 */
 const HAT_COLORS: Record<string, string> = { fire: '#f2704a', ice: '#8fd3f4' }
@@ -23,6 +24,21 @@ function HatIcon({ color }: { color: string }) {
   )
 }
 
+/** BOSS 戰：下方血條；入場演出時中間顯示大名字。 */
+function BossBar({ boss }: { boss: BossInfo }) {
+  return (
+    <>
+      {boss.banner && <div className="boss-banner">{boss.name}</div>}
+      <div className="boss-bar" aria-label={`${boss.name} 血量 ${boss.hp} / ${boss.maxHp}`}>
+        <span className="boss-name">{boss.name}</span>
+        <div className="boss-track">
+          <div className="boss-fill" style={{ width: `${(boss.hp / boss.maxHp) * 100}%` }} />
+        </div>
+      </div>
+    </>
+  )
+}
+
 /** 遊戲中的 HUD：左上血量（魚）+ 能力帽、右上殘機與星星。放在 .game-frame 裡。 */
 export function HUD() {
   const hp = useSessionStore((s) => s.hp)
@@ -32,6 +48,8 @@ export function HUD() {
   const abilityName = useSessionStore((s) => s.abilityName)
   const hatFull = useSessionStore((s) => s.hatFull)
   const gameOver = useSessionStore((s) => s.gameOver)
+  const boss = useSessionStore((s) => s.boss)
+  const hint = useSessionStore((s) => s.hint)
 
   const hatName = abilityName ?? (hatFull ? '鼓鼓的帽子' : '牛仔帽')
   const hatColor = (abilityId && HAT_COLORS[abilityId]) || COWBOY
@@ -71,6 +89,8 @@ export function HUD() {
           <span>× {stars}</span>
         </div>
       </div>
+      {boss && <BossBar boss={boss} />}
+      {hint && !boss && <div className="hint-bubble">{hint}</div>}
       {gameOver && <div className="hud-gameover">GAME OVER</div>}
     </div>
   )
