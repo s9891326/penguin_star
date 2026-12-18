@@ -493,3 +493,39 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | 套索勾環 | `public/art/items/grapple_ring.png` | 20×28 | `an iron hook post with a big round golden-yellow ring (#FFD96B) hanging from a short grey metal bracket on top, the ring is thick and easy to see; 5:7` |
 
 - **檢查重點**：礦車輪子底部貼軌道面、車面頂端對齊地面高度；勾環縮小後環心仍看得出空洞（玩家要把套索甩進去）。
+
+## 15. W3 極光森林：新敵人與 BOSS（P10）
+
+- **做法**：同 §11、§13（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的綠毛蟲、紫色貓頭鷹、紫色球就是補位）。
+- **配色**：夜晚的極光森林，冷色為主（深紫、青綠、極光綠 `#9FF0D0`、螢光黃 `#FFE58A`），要和 W1 的雪白冷藍、W2 的沙黃暖色區分。W3 的其他敵人旋風蝙蝠（紫灰）、海狸工頭（棕）已有圖（§11）。都是「被黑霧附身的可愛動物」，眼神壞壞但不嚇人。風格前綴的配色改成 `cheerful night-forest palette (deep purple #6F55A8, lavender #E8DCF5, teal green #6FC9A4, aurora green #9FF0D0, glow yellow #FFE58A, warm wood brown #A86B3C)`（**W1 的前綴不用重生**）。
+
+| 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
+|---|---|---|---|
+| `spikycaterpillar.png` | 30×18 | 刺刺毛蟲（慢爬、不能套） | `a chubby little caterpillar made of four round fresh-green segments (#8FD67A, shadow #7CC56A), a row of sharp red spikes (#E2574C) along its back, a small round head on the right with one black round eye and a tiny grumpy mouth; wider than tall (about 5:3), facing right, clearly spiky so players know not to touch it` |
+| `owl_magician.png` | 64×72 | BOSS 貓頭鷹魔術師 | `a big round cute owl stage magician boss, deep purple feathers (#8B6FC0, shadow #6F55A8), a cream-lavender belly (#E8DCF5), wearing a tall dark-indigo top hat (#2F2350) with a pale-yellow band, big round glowing pale-yellow eyes with tilted mischievous eyebrows, a small orange beak (#F2B84B), wings held out like a magician's cape, tiny orange feet; the body faces right, slightly taller than wide (about 8:9), the hat is the tallest part` |
+| `magic_orb.png` | 16×16 | 魔法球（BOSS 變出來、可套） | `a small glowing round magic orb, pale lavender (#C9A9F5) with a white highlight and a cute mischievous face (two tiny black dot eyes and a small mouth), a few tiny sparkles around it; 1:1. Small and easy to recognize, because the player lassos it` |
+
+- **提示詞骨架**：同 §8.1 / §9（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 洋紅底、無陰影、無漸層、無文字）。
+- **檢查重點**：毛蟲縮到 30 px 仍看得出背上的紅刺；貓頭鷹朝右、禮帽輪廓清楚、底部貼底（碰撞盒約 40×56，貼底置中）；魔法球和 W1 小雪球、W2 滾草球一樣是「小而可套」。
+- **對應 ROADMAP**：P10 W3 的「新敵人」「BOSS」在這三張放好並載入驗證前不打勾。
+
+## 16. W3 關卡機關：藤蔓、燈籠、森林圖塊與背景（P10）
+
+### 16.1 森林圖塊集
+- **路徑**：`public/art/tilesets/forest.png`（目前是 `scripts/gen_forest_tileset.py` 由 `snow.png` 調色得到的 stand-in；實際地形外觀由 `art/terrain.ts` 的 `forest` 主題程式繪製，這張主要是 Tiled 編輯用）
+- **規格**：和 §1 完全一樣——**144×16**、9 格橫排、順序不可變：0 苔蘚地上緣、1 泥土內部、2 樹根上緣、3 樹根內部、4 木平台（上半 16×8）、5 水、6 水面、7 上坡、8 下坡。W3 關卡只用到苔地（0、1）、木平台（4）、斜坡（7、8）。
+- **提示詞**：同 §1，把雪地描述換成 `mossy forest ground: top edge with a thick fresh-green moss cap (#A8E88C) over a dark brown soil body (#8C6846) with a few tiny root and pebble speckles`；樹根格 `twisted tree-root bark (#AA7850, shadow #744E32)`。風格前綴用 §15 的夜晚森林配色。
+
+### 16.2 森林視差背景
+- **路徑／尺寸／透明**：同 §2，檔名 `public/art/bg/forest_far.png`、`forest_mid.png`、`forest_near.png`，1280×360，高度剛好 360、左右無縫；原圖放 `art_src/bg/forest_<far|mid|near>.png`，`python scripts/process_art.py forest` 轉檔（高度縮成 720）。
+- **描述**：遠景 `deep teal night sky with soft green aurora ribbons, a few round stars and distant low-contrast dark-teal forest hills`；中景 `tall dark-purple tree trunks with round leafy canopies and glowing yellow fireflies, empty sky area at the top on solid magenta`；近景 `sparse small details only — ferns, glowing mushrooms, fallen leaves and a mossy log — along the bottom third, everything else solid magenta`。
+- 缺圖時背景用漸層後備（console 會有 `bg-forest-*` 的 Failed to process file，屬預期）。
+
+### 16.3 藤蔓與燈籠（缺圖時自動用程式補位）
+| 素材 | 原圖（`art_src/enemies/`）→ 輸出 | 最終尺寸 | `<描述>` |
+|---|---|---|---|
+| 藤蔓 | `vine.png` → `public/art/items/vine.png` | 16×16，**上下無縫重複**（程式用 tileSprite 沿著藤蔓鋪） | `a short piece of hanging jungle vine: a thin fresh-green vine (#5FAE52, shadow #3F7F3A) running straight down the exact center from the top edge to the bottom edge, with two small round leaves (#8FD67A) sticking out on alternating sides; seamlessly tileable top-to-bottom; 1:1` |
+| 燈籠 | `lantern.png` → `public/art/items/lantern.png` | 16×24 | `a cute small hanging camping lantern with a curved metal handle on top, dark-brown wooden top and bottom caps (#7A5230), a warm glowing pale-yellow glass body (#FFE58A) with a bright core; 2:3, the lantern is shown lit (the game dims it when unlit)` |
+
+- **檢查重點**：藤蔓上下邊緣的藤要在正中央、對得齊，重複鋪才不會斷；葉子不要超出 16px 寬太多（碰撞是 16px 寬）。燈籠要亮得起來——遊戲內沒亮時會被染成灰色、亮了才還原並疊光暈。
+- **對應 ROADMAP**：P10 W3 的「圖塊配色／背景」「機關美術」在 §16 放好並載入驗證前不打勾。

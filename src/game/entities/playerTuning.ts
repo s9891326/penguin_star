@@ -60,6 +60,9 @@ export const DEFAULT_TUNING = {
   swingMinLen: 28,
   swingMaxLen: 80,
   swingReleaseHop: 40,
+  // 藤蔓（W3）
+  climbSpeed: 75,
+  climbHop: 0.75,
   hatFullSpeedMul: 0.75,
   hatFullFlapMax: 2,
   starSpeed: 360,
@@ -187,6 +190,13 @@ export const TUNING_GROUPS: { title: string; fields: TuningField[] }[] = [
       f('swingMinLen', '最短繩長(px)', 16, 60, 2),
       f('swingMaxLen', '最長繩長(px)', 40, 140, 4),
       f('swingReleaseHop', '鬆手跳加成', 0, 200, 5),
+    ],
+  },
+  {
+    title: '藤蔓（W3）',
+    fields: [
+      f('climbSpeed', '爬藤速度', 30, 160, 5),
+      f('climbHop', '爬到頂的躍起(跳躍倍率)', 0.4, 1, 0.05),
     ],
   },
   {

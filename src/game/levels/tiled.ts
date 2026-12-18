@@ -52,8 +52,8 @@ export interface LevelItem {
 }
 
 /** 關卡裡的 BOSS 種類（entities/bosses/ 各有一個類別）。 */
-export type BossKind = 'snowBear' | 'rattlesnake'
-const BOSS_KINDS: Record<BossKind, true> = { snowBear: true, rattlesnake: true }
+export type BossKind = 'snowBear' | 'rattlesnake' | 'owlMagician'
+const BOSS_KINDS: Record<BossKind, true> = { snowBear: true, rattlesnake: true, owlMagician: true }
 
 /** P9 機關（entities/mechanisms.ts） */
 export type BarrierSpawnKind = 'stake' | 'cracked_wall'
@@ -89,6 +89,14 @@ export interface LevelData {
   rings: { x: number; y: number }[]
   /** W2 礦車軌道：x、w = 軌道左右範圍，y = 軌道面；礦車從左端出發 */
   carts: Rect[]
+  /** W3 風區：rect 內的玩家被陣風往 dir 方向推（+1 = 往右） */
+  winds: { rect: Rect; dir: 1 | -1 }[]
+  /** W3 藤蔓：可以爬的矩形（通常 16px 寬） */
+  vines: Rect[]
+  /** W3 燈籠（中心座標）：玩家碰到就點亮，之後一直亮著 */
+  lanterns: { key: string; x: number; y: number }[]
+  /** W3 黑暗程度 0–1（地圖屬性 dark 是百分比）：0 = 不黑；黑暗中只有玩家與亮著的燈籠周圍看得到 */
+  dark: number
   /** BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal，打倒後掉極光碎片 */
   boss: { kind: BossKind; x: number; feetY: number } | null
   /** 背景視差圖組名稱（public/art/bg/<名稱>_far|mid|near.png） */
@@ -120,6 +128,7 @@ const ENEMY_KINDS: Record<EnemyKind, true> = {
   bombCrab: true,
   umbrellaJelly: true,
   vulture: true,
+  spikyCaterpillar: true,
 }
 
 const prop = (o: TiledObject, name: string) => o.properties?.find((p) => p.name === name)?.value
@@ -206,6 +215,12 @@ export function mapBackground(map: TiledMap): string {
   return String(map.properties?.find((p) => p.name === 'background')?.value ?? 'snow')
 }
 
+/** 地圖屬性 dark（百分比 0–100）→ 0–1。 */
+export function mapDark(map: TiledMap): number {
+  const v = Number(map.properties?.find((p) => p.name === 'dark')?.value ?? 0)
+  return Math.min(Math.max(v, 0), 100) / 100
+}
+
 /** 地圖屬性 tileset（圖塊集名稱），沒設定就是 snow。 */
 export function mapTileset(map: TiledMap): string {
   return String(map.properties?.find((p) => p.name === 'tileset')?.value ?? 'snow')
@@ -235,6 +250,10 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     rockFalls: [],
     rings: [],
     carts: [],
+    winds: [],
+    vines: [],
+    lanterns: [],
+    dark: mapDark(map),
     boss: null,
     background: mapBackground(map),
     tileset: mapTileset(map),
@@ -315,6 +334,19 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
         break
       case 'minecart':
         level.carts.push(rect)
+        break
+      case 'wind': {
+        const dir = Number(prop(o, 'dir') ?? 1)
+        if (dir !== 1 && dir !== -1)
+          throw new Error(`${where(name, o)} 的 dir 必須是 1（往右）或 -1（往左）`)
+        level.winds.push({ rect, dir })
+        break
+      }
+      case 'vine':
+        level.vines.push(rect)
+        break
+      case 'lantern':
+        level.lanterns.push({ key, x: o.x, y: o.y })
         break
       case 'boss': {
         const boss = requireString(name, o, 'kind')

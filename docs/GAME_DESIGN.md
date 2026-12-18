@@ -326,6 +326,16 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **響尾蛇鏢客** `bosses/Rattlesnake.ts`（10 血，三招輪流：飛鏢扇形＋丟滾草球 → 低身衝撞穿過場地 → 地面尖刺；過半血第二階段：休息變短、飛鏢 3→5、衝撞 210→290、尖刺 3→5、滾草球 1→2）。和大熊一樣靠套住滾草球吐成星星打 BOSS；滾草球沿用 `SmallSnowball` 類別。
 - **美術**：禿鷹、響尾蛇、滾草球、沙漠背景、礦車／勾環目前是補位圖形（desert 圖塊集是 `scripts/gen_desert_tileset.py` 調色出的 stand-in），Gemini 提示詞見 `ART_PROMPTS.md` §13–14。
 
+### 7.12 W3 極光森林（P10）
+- **地圖屬性** `tileset`／`background` 用 `forest`；新增地圖屬性 **`dark`**（整數百分比 0–100，預設 0）：黑暗程度。
+- **風區** `wind`（`entities/forestObjects.ts` 的 `WindZone` ＋ `systems/forest.ts` 的 `gustState`）：矩形、`dir` = 1 往右吹 / -1 往左吹。陣風「吹 2.4 秒、停 1.6 秒」循環，停風最後 0.5 秒先飄落葉預告；風吹時區內玩家每秒被推 62px（`LevelScene.updateWorld` 用 `Player.nudge`，和礦車同做法）。每個風區的相位錯開 0.7 秒。
+- **藤蔓** `vine`（`Player.updateClimb`）：16px 寬的矩形，`PlayerLink.vines()` 提供。中心在藤蔓內、按住 ↑ 就抓住（沒在甩套索 / 衝刺時），↑ ↓ 上下爬（`climbSpeed` 75）、身體自動吸到藤蔓正中央；只按 ← → 走開、跳 = 往旁／往上跳開（補滿拍翅）；爬到頂端（中心超過藤蔓頂 6px）自動翻上去（`climbHop` × 起跳速度）；腳碰到地面按 ↓ 放手。放手後 0.25 秒內不會再抓。**設計準則**：藤蔓底端接地面、頂端放一格單向平台（翻上去落在平台上再走上實心台），見 `scripts/gen_w3_levels.mjs` 的 `vineWall`；藤蔓不要嵌進地形裡。
+- **黑暗與燈籠**：`dark > 0` 的地圖蓋一層黑色遮罩（`Darkness`，RenderTexture，每幀重畫），只在光源周圍挖出柔邊的洞：玩家 52px（戴火焰帽 112px）、亮著的 `lantern` 104px。燈籠碰到就點亮、同一輪一直亮著（鍵記進 `run.collected`）。BOSS 場地不黑。
+- **刺刺毛蟲** `spikyCaterpillar`（`enemies/w3.ts`）：慢慢爬、3 滴血、**不能套**（帶刺），用星星子彈或能力打倒。旋風蝙蝠、海狸工頭是 P9 的能力來源敵人，W3 直接拿來放。
+- **貓頭鷹魔術師** `owlMagician`（`bosses/OwlMagician.ts`，10 血，三招輪流：魔術牌扇形＋變出可套的魔法球 → 消失、地上預告圈後從頭頂俯衝砸下（消失期間打不到也不傷人）→ 羽毛雨從天花板落下；過半血第二階段：休息 1.2→0.75 秒、魔術牌 3→5、俯衝 330→440、羽毛 5→8、魔法球 1→2）。和前兩隻 BOSS 一樣靠套住魔法球、吐成星星打牠；`SmallSnowball` 類別沿用。
+- **關卡**：`scripts/gen_w3_levels.mjs`（共用 `levelLib.mjs`，新增 `wind / vine / lantern / dark`）產生 `w3_1`（藤蔓＋風）、`w3_2`（黑暗＋燈籠，78%）、`w3_3`（綜合，55%）、`w3_boss`；每關 3 個碎片（簡單 / 樹冠探索 / 火焰燒冰牆的小房間）。
+- **美術**：毛蟲、貓頭鷹、魔法球、藤蔓、燈籠、森林背景目前是補位圖形（forest 圖塊集是 `scripts/gen_forest_tileset.py` 調色出的 stand-in），Gemini 提示詞見 `ART_PROMPTS.md` §15–16。
+
 ---
 
 ## 8. 里程碑

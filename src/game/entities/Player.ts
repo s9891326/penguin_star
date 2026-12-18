@@ -11,6 +11,7 @@ import { DEFAULT_HAT } from '../art/penguinParts'
 import { burst, dust } from '../systems/fx'
 import type { GameInput } from '../systems/input'
 import { Lasso } from '../systems/lasso'
+import { vineAt } from '../systems/forest'
 import { ringInReach, startSwing, stepSwing, swingPosition, swingVelocity } from '../systems/swing'
 import type { Swing, SwingParams } from '../systems/swing'
 import { approach, overlaps, pointInRects } from './playerLogic'
@@ -53,6 +54,9 @@ export class Player implements AbilityHost {
   /** 掛在勾環上盪的時候（W2）；null = 沒在盪 */
   private swing: Swing | null = null
   private swingTime = 0
+  /** 抓著藤蔓爬的時候（W3）；vineCooldown = 放手後這段時間內不會再抓 */
+  private climbing = false
+  private vineCooldown = 0
   private rope: Phaser.GameObjects.Graphics
   private abilityRt = newRuntime()
   /** 動作動畫覆蓋（套索、吸收、歡呼…）：依序播放，第一個是目前的 */
@@ -322,6 +326,12 @@ export class Player implements AbilityHost {
       return
     }
 
+    // ───────── 爬藤蔓 ─────────
+    this.vineCooldown = Math.max(0, this.vineCooldown - dt)
+    if (this.climbing || (this.vineCooldown <= 0 && inp.isDown('up') && this.canGrabVine())) {
+      if (this.updateClimb(dir)) return
+    }
+
     // ───────── 計時器 ─────────
     this.coyote = onFloor ? t.coyoteTime : Math.max(0, this.coyote - dt)
     this.buffer = inp.justPressed('jump') ? t.jumpBuffer : Math.max(0, this.buffer - dt)
@@ -542,6 +552,7 @@ export class Player implements AbilityHost {
   /** 中斷進行中的套索 / 能力 / 衝刺 / 覆蓋動畫（受傷、入水、重生）。 */
   private cancelActions() {
     this.swing = null
+    this.climbing = false
     this.lasso.cancel()?.release()
     this.dashTime = 0
     this.overrides = []
@@ -650,6 +661,62 @@ export class Player implements AbilityHost {
     b.velocity.y = (target.y - b.center.y) / dt
     this.state = 'jump'
     this.finish(false)
+  }
+
+  /** 套索甩出去、衝刺中不能抓藤蔓。 */
+  private canGrabVine() {
+    return !this.lasso.active && this.dashTime <= 0
+  }
+
+  /**
+   * 爬藤蔓：↑ ↓ 上下爬、← → 走開、跳 = 往旁邊或往上跳開；爬到頂端會自己翻上去。
+   * 回傳 false 代表這一幀沒有（或不再）抓著藤蔓，照一般流程處理。
+   */
+  private updateClimb(dir: number): boolean {
+    const t = tuning
+    const b = this.body
+    const inp = this.input
+    const vine = vineAt(this.link.vines(), b.center.x, b.center.y)
+    if (!vine) {
+      this.climbing = false
+      return false
+    }
+    if (!this.climbing) {
+      this.cancelActions()
+      this.sliding = false
+      this.jumping = false
+      if (this.crouched && this.canStand()) this.setCrouched(false)
+      this.climbing = true
+    }
+    const leave = (vx: number, vy: number) => {
+      this.climbing = false
+      this.vineCooldown = 0.25
+      b.velocity.x = vx
+      b.velocity.y = vy
+      this.flapsLeft = this.flapCap
+      this.coyote = 0
+      this.state = vy < 0 ? 'jump' : 'fall'
+      this.finish(false)
+      return true
+    }
+    const up = inp.isDown('up')
+    const down = inp.isDown('down')
+    if (inp.justPressed('jump')) return leave(dir * t.walkSpeed, -t.jumpVelocity * 0.85)
+    if (dir !== 0 && !up && !down) return leave(dir * t.walkSpeed * 0.6, 0) // 只按 ← → = 走開
+    if (down && b.blocked.down) {
+      this.climbing = false
+      this.vineCooldown = 0.25
+      return false
+    }
+    if (up && b.center.y < vine.y + 6) return leave(0, -t.jumpVelocity * t.climbHop) // 爬到頂：翻上去
+
+    const vy = ((down ? 1 : 0) - (up ? 1 : 0)) * t.climbSpeed
+    b.velocity.x = Math.max(-120, Math.min(120, (vine.x + vine.w / 2 - b.center.x) * 14))
+    b.velocity.y = vy
+    this.flapsLeft = this.flapCap
+    this.state = vy !== 0 ? 'flap' : 'idle'
+    this.finish(false)
+    return true
   }
 
   private stepLasso(dt: number) {

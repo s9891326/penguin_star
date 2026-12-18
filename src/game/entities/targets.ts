@@ -36,6 +36,13 @@ export interface PlayerLink {
   targets(): HitTarget[]
   /** 套索盪勾環的位置（W2 起；中心座標） */
   rings(): { x: number; y: number }[]
+  /** 可以爬的藤蔓（W3 起） */
+  vines(): Rect[]
 }
 
-export const NO_LINK: PlayerLink = { grabbables: () => [], targets: () => [], rings: () => [] }
+export const NO_LINK: PlayerLink = {
+  grabbables: () => [],
+  targets: () => [],
+  rings: () => [],
+  vines: () => [],
+}

@@ -7,7 +7,7 @@
 
 輸入  art_src/penguin/*.png   企鵝部件（單張或表格，見 docs/ART_PROMPTS.md §7）
       art_src/enemies/*.png   怪物與道具（見 §8、§9、§11）
-      art_src/bg/desert_{far,mid,near}.png   沙漠視差背景（far 不去背）
+      art_src/bg/{desert,forest}_{far,mid,near}.png   沙漠／森林視差背景（far 不去背）
 輸出  public/art/penguin/*.png            去背＋裁邊（尺寸由遊戲載入時對齊部件框）
       public/art/enemies/*.png、public/art/items/*.png   去背＋裁邊＋縮成遊戲內尺寸的 4 倍（ART_SCALE）
 """
@@ -79,6 +79,7 @@ EYES_HALF_GAP = 76  # 左右眼中心到畫布中線的距離
 
 # ── 怪物與道具：(輸出資料夾, 檔名) → 遊戲內尺寸 (w, h)、對齊；實際輸出是 ART_SCALE 倍 ─────────
 BG_LAYERS = ("far", "mid", "near")
+BG_SETS = ("desert", "forest")
 BG_HEIGHT = 720  # 和 public/art/bg/snow_*.png 一致
 ART_SCALE = 4  # 和 src/game/art/artScale.ts 一致
 ENEMIES = {
@@ -106,6 +107,12 @@ ENEMIES = {
     "minecart": ("items", (36, 22), "bottom"),
     "rail": ("items", (16, 8), "center"),
     "fish": ("items", (22, 14), "center"),
+    # P10 W3（docs/ART_PROMPTS.md §15、§16）：尺寸要和 enemyArt.ts / bossArt.ts / forestArt.ts 的 SPECS 一致
+    "spikycaterpillar": ("enemies", (30, 18), "bottom"),
+    "owl_magician": ("enemies", (64, 72), "bottom"),
+    "magic_orb": ("enemies", (16, 16), "bottom"),
+    "vine": ("items", (16, 16), "center"),
+    "lantern": ("items", (16, 24), "center"),
 }
 
 
@@ -372,10 +379,10 @@ def process_enemies(only: str | None) -> list[str]:
 
 
 def process_bg(only: str | None) -> list[str]:
-    """沙漠視差背景：far 是不透明天空，只縮放；mid / near 洋紅底去背。高度縮成 720（遊戲內 360 的 2 倍），寬度保持原比例。"""
+    """沙漠／森林視差背景：far 是不透明天空，只縮放；mid / near 洋紅底去背。高度縮成 720（遊戲內 360 的 2 倍），寬度保持原比例。"""
     missing = []
-    for layer in BG_LAYERS:
-        name = f"desert_{layer}"
+    for set_name, layer in ((s, l) for s in BG_SETS for l in BG_LAYERS):
+        name = f"{set_name}_{layer}"
         if only and only not in name:
             continue
         src = SRC / "bg" / f"{name}.png"

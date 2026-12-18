@@ -8,6 +8,7 @@ import { getAbility } from '../abilities/registry'
 import { BOSS_ART, BOSS_TEX, createBossTextures } from '../art/bossArt'
 import { ART_SCALE } from '../art/artScale'
 import { createEnemyTextures, ENEMY_ART } from '../art/enemyArt'
+import { createForestTextures, W3_ITEM_ART } from '../art/forestArt'
 import { createFxTextures, FX, FX_SIZE } from '../art/fxTextures'
 import {
   BG_LAYERS,
@@ -29,6 +30,7 @@ import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, SCREEN_X, SCREEN_Y, setupCamera 
 import type { BossBase, BossContext } from '../entities/bosses/BossBase'
 import { createBoss } from '../entities/bosses'
 import { Collectible } from '../entities/Collectible'
+import { Darkness, Lantern, WindZone } from '../entities/forestObjects'
 import type { Enemy } from '../entities/enemies/Enemy'
 import { createEnemy } from '../entities/enemies'
 import { HatPickup } from '../entities/HatPickup'
@@ -50,6 +52,7 @@ import { DamageSystem } from '../systems/damage'
 import { burst, shockRing, snowfall } from '../systems/fx'
 import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
+import { LIGHT, playerLight, WIND_SPEED } from '../systems/forest'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
 import type { LevelResultData } from '../systems/levelRun'
 
@@ -120,6 +123,9 @@ export class LevelScene extends Phaser.Scene {
   private fans: Fan[] = []
   private rockFalls: RockFall[] = []
   private carts: MineCart[] = []
+  private winds: WindZone[] = []
+  private lanterns: Lantern[] = []
+  private darkness?: Darkness
   private boss?: BossBase
   /** 重生後重打 BOSS 時縮短入場演出 */
   private bossAttempts = 0
@@ -169,6 +175,9 @@ export class LevelScene extends Phaser.Scene {
     this.fans = []
     this.rockFalls = []
     this.carts = []
+    this.winds = []
+    this.lanterns = []
+    this.darkness = undefined
     this.boss = undefined
     this.bossAttempts = 0
     this.bossDefeated = false
@@ -212,6 +221,7 @@ export class LevelScene extends Phaser.Scene {
       [SHARD_TEX, SHARD_PATH],
       ...Object.values(FLAG_ART).map((a): [string, string] => [a.key, a.path]),
       ...Object.values(W2_ITEM_ART).map((a): [string, string] => [a.key, a.path]),
+      ...Object.values(W3_ITEM_ART).map((a): [string, string] => [a.key, a.path]),
       ...ENEMY_ART,
       ...BOSS_ART,
     ]
@@ -267,6 +277,7 @@ export class LevelScene extends Phaser.Scene {
 
     createEnemyTextures(this.textures)
     createBossTextures(this.textures)
+    createForestTextures(this.textures)
     createFxTextures(this.textures)
     this.buildBackground()
     if (this.level.background === 'snow') snowfall(this)
@@ -347,6 +358,7 @@ export class LevelScene extends Phaser.Scene {
     })
     this.applyCamera()
     this.updateParallax()
+    this.updateDarkness()
   }
 
   private applyCamera() {
@@ -587,6 +599,16 @@ export class LevelScene extends Phaser.Scene {
       c.update(dt, riding)
     }
     if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
+    for (const w of this.winds) {
+      w.update(dt)
+      if (pb && w.pushes(pb)) this.player?.nudge(w.dir * WIND_SPEED * dt) // 陣風把玩家往一邊推
+    }
+    if (pb)
+      for (const l of this.lanterns)
+        if (!l.lit && overlaps(pb, l.bounds())) {
+          l.light()
+          run.collected.add(l.key)
+        }
     this.enemies = this.enemies.filter((e) => e.alive)
     this.blocks = this.blocks.filter((b) => b.alive)
     this.pickups = this.pickups.filter((p) => p.alive)
@@ -598,6 +620,7 @@ export class LevelScene extends Phaser.Scene {
   /** 背景：單色漸層打底；視差圖（art/bg/<組名>_far|mid|near.png）有放才疊上去。 */
   private buildBackground() {
     const desert = this.level.background === 'desert'
+    const forest = this.level.background === 'forest'
     const gradient = `${GRADIENT_KEY}-${this.level.background}`
     const height = GAME_HEIGHT
     if (!this.textures.exists(gradient)) {
@@ -605,9 +628,10 @@ export class LevelScene extends Phaser.Scene {
       const canvas = this.textures.createCanvas(gradient, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)
-      fill.addColorStop(0, desert ? '#6cc0e8' : '#8fc7ee')
+      fill.addColorStop(0, desert ? '#6cc0e8' : forest ? '#2e5f7a' : '#8fc7ee')
       if (desert) fill.addColorStop(0.55, '#ffe3b0')
-      fill.addColorStop(1, desert ? '#f7b27a' : '#eaf5fc')
+      if (forest) fill.addColorStop(0.55, '#6fc9a4')
+      fill.addColorStop(1, desert ? '#f7b27a' : forest ? '#d3f2cf' : '#eaf5fc')
       ctx.fillStyle = fill
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
@@ -638,8 +662,29 @@ export class LevelScene extends Phaser.Scene {
         .setAlpha(alpha)
         .setScrollFactor(0)
         .setDepth(-6)
-    glow(GAME_WIDTH * 0.86, 10, 620, 0xfffaea, 0.6)
-    glow(GAME_WIDTH / 2, GAME_HEIGHT, 1300, desert ? 0xffe2b8 : 0xe8f5ff, 0.7, 0.32)
+    glow(GAME_WIDTH * 0.86, 10, 620, forest ? 0xc8ffe6 : 0xfffaea, 0.6)
+    glow(
+      GAME_WIDTH / 2,
+      GAME_HEIGHT,
+      1300,
+      desert ? 0xffe2b8 : forest ? 0xcdf5df : 0xe8f5ff,
+      0.7,
+      0.32,
+    )
+  }
+
+  /** 黑暗的關卡：每幀重畫遮罩，光圈跟著玩家（火焰帽更亮）與亮著的燈籠。 */
+  private updateDarkness() {
+    const player = this.player
+    if (!this.darkness || !player) return
+    const lights = this.lanterns
+      .filter((l) => l.lit)
+      .map((l) => ({ x: l.x, y: l.y, r: LIGHT.lantern }))
+    lights.push({ x: player.x, y: player.y, r: playerLight(player.ability?.id ?? null) })
+    this.darkness.update(
+      { x: this.follow.x - GAME_WIDTH / 2, y: this.follow.y - GAME_HEIGHT / 2 },
+      lights,
+    )
   }
 
   private updateParallax() {
@@ -736,6 +781,12 @@ export class LevelScene extends Phaser.Scene {
       g.fillRect(r.x - 2, r.y - 14, 4, 8)
     }
 
+    for (const v of this.level.vines)
+      this.add
+        .tileSprite(v.x + v.w / 2, v.y + v.h / 2, v.w, v.h, W3_ITEM_ART.vine.key)
+        .setTileScale(1 / ART_SCALE)
+        .setDepth(3)
+
     for (const d of this.level.doors) marker(FLAG_ART.door, d.rect, 0x6b4226, 1)
     for (const g of this.level.goals) marker(FLAG_ART.goal, g, 0xffd96b, 1)
     for (const { id, rect } of this.level.checkpoints) {
@@ -779,6 +830,11 @@ export class LevelScene extends Phaser.Scene {
       (s) => new PowerSwitch(this, s, opened.has(s.id), (sw) => this.onSwitch(sw)),
     )
     this.fans = this.level.fans.map((f) => new Fan(this, f.rect))
+    this.winds = this.level.winds.map((w, i) => new WindZone(this, w.rect, w.dir, i))
+    this.lanterns = this.level.lanterns.map(
+      (l) => new Lantern(this, l.key, l.x, l.y, run.collected.has(l.key)),
+    )
+    if (this.level.dark > 0) this.darkness = new Darkness(this, this.level.dark)
     const oneWays = this.add.group()
     for (const o of geometry.oneWays) {
       const r = rect(o.x, o.y, o.w, o.h)
@@ -836,6 +892,7 @@ export class LevelScene extends Phaser.Scene {
         ...this.fans,
       ],
       rings: () => this.level.rings,
+      vines: () => this.level.vines,
     }
     const player = new Player(
       this,

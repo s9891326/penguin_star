@@ -16,6 +16,8 @@ export const ENEMY_TEX = {
   umbrellaJelly: 'enemy-umbrellajelly',
   // P10：W2 新敵人（提示詞見 docs/ART_PROMPTS.md §13）
   vulture: 'enemy-vulture',
+  // P10：W3 新敵人（提示詞見 docs/ART_PROMPTS.md §15）
+  spikyCaterpillar: 'enemy-spikycaterpillar',
 } as const
 export const ITEM_TEX = { star: 'item-star', fish: 'item-fish' } as const
 
@@ -35,6 +37,7 @@ export const ENEMY_ART: [key: string, path: string][] = [
   [ENEMY_TEX.bombCrab, 'art/enemies/bombcrab.png'],
   [ENEMY_TEX.umbrellaJelly, 'art/enemies/umbrellajelly.png'],
   [ENEMY_TEX.vulture, 'art/enemies/vulture.png'],
+  [ENEMY_TEX.spikyCaterpillar, 'art/enemies/spikycaterpillar.png'],
   [ITEM_TEX.star, 'art/items/star.png'],
   [ITEM_TEX.fish, 'art/items/fish.png'],
 ]
@@ -250,6 +253,30 @@ const SPECS: Spec[] = [
         '#f2b84b',
       )
       dot(ctx, 23, 8, 1.4)
+    },
+  },
+  {
+    // 刺刺毛蟲（佔位）：綠色一節一節的毛蟲，背上一排紅刺，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §15）
+    key: ENEMY_TEX.spikyCaterpillar,
+    w: 30,
+    h: 18,
+    draw: (ctx) => {
+      blob(ctx, 6, 12, 5, 5, '#7cc56a')
+      blob(ctx, 13, 11, 6, 6, '#8fd67a')
+      blob(ctx, 20, 11, 6, 6, '#7cc56a')
+      blob(ctx, 25, 10, 5, 5.5, '#8fd67a')
+      for (const x of [8, 14, 20])
+        poly(
+          ctx,
+          [
+            [x - 2, 6],
+            [x, 0],
+            [x + 2, 6],
+          ],
+          '#e2574c',
+        )
+      dot(ctx, 27, 9, 1.4)
     },
   },
   {

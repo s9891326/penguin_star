@@ -54,6 +54,25 @@ export const SNAKE_PHASES: Record<
   2: { rest: 0.75, darts: 5, dashSpeed: 290, spikes: 5, tumbleweeds: 2 },
 }
 
+/** 貓頭鷹魔術師的三種招式，照順序輪流使用。 */
+export type OwlAttack = 'cards' | 'vanish' | 'feathers'
+export const OWL_ORDER: readonly OwlAttack[] = ['cards', 'vanish', 'feathers']
+
+/** 下一招（第一次從魔術牌開始：同時會變出可以套的魔法球）。 */
+export function nextOwlAttack(prev: OwlAttack | null): OwlAttack {
+  if (prev === null) return OWL_ORDER[0]
+  return OWL_ORDER[(OWL_ORDER.indexOf(prev) + 1) % OWL_ORDER.length]
+}
+
+/** 貓頭鷹魔術師每個階段的數值：魔術牌數、消失後落下的速度、羽毛數、魔法球數。 */
+export const OWL_PHASES: Record<
+  BossPhase,
+  { rest: number; cards: number; diveSpeed: number; feathers: number; orbs: number }
+> = {
+  1: { rest: 1.2, cards: 3, diveSpeed: 330, feathers: 5, orbs: 1 },
+  2: { rest: 0.75, cards: 5, diveSpeed: 440, feathers: 8, orbs: 2 },
+}
+
 /** 飛鏢扇形的發射角：以 aim 為中心、總寬 spread（弧度）平均分成 count 發。 */
 export function dartAngles(aim: number, count: number, spread: number): number[] {
   if (count <= 1) return [aim]

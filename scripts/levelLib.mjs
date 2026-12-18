@@ -31,6 +31,7 @@ export class Level {
     this.waterG = grid()
     this.objects = []
     this.nextId = 1
+    this.dark = 0 // 黑暗程度（百分比）；0 = 不黑
   }
 
   // ───── 地形 ─────
@@ -160,6 +161,19 @@ export class Level {
     this.add('minecart', col1 * 16, row * 16, (col2 - col1 + 1) * 16, 8)
   }
 
+  /** W3 風區：[col1,col2] × [row1,row2]，dir = 1 往右吹、-1 往左吹 */
+  wind(col1, col2, row1, row2, dir) {
+    this.add('wind', col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16, { dir })
+  }
+  /** W3 藤蔓：第 col 欄、從 row1 到 row2（含）；寬 16px */
+  vine(col, row1, row2) {
+    this.add('vine', col * 16, row1 * 16, 16, (row2 - row1 + 1) * 16)
+  }
+  /** W3 燈籠：中心在 (col, row) 這格的中心 */
+  lantern(col, row) {
+    this.add('lantern', col * 16 + 8, row * 16 + 8)
+  }
+
   // ───── 輸出 ─────
   layer(id, name, grid, pick) {
     const data = []
@@ -202,6 +216,7 @@ export class Level {
       nextobjectid: this.nextId,
       properties: [
         { name: 'background', type: 'string', value: this.background },
+        ...(this.dark > 0 ? [{ name: 'dark', type: 'int', value: this.dark }] : []),
         ...(this.tileset === 'snow'
           ? []
           : [{ name: 'tileset', type: 'string', value: this.tileset }]),
@@ -293,6 +308,9 @@ export class Level {
       ice_wall: 'X',
       grapple_ring: 'O',
       minecart: 'M',
+      lantern: 'L',
+      vine: null,
+      wind: null,
     }
     for (const o of this.objects) {
       if (o.type === 'enemy') put(o.x, o.y - 1, o.properties[0].value[0].toUpperCase())
@@ -301,6 +319,12 @@ export class Level {
       else if (o.type === 'ice_wall') {
         for (let c = o.x; c < o.x + o.width; c += 16)
           for (let r = o.y; r < o.y + o.height; r += 16) put(c, r, 'X')
+      } else if (o.type === 'vine') {
+        for (let r = o.y; r < o.y + o.height; r += 16) put(o.x, r, 'v')
+      } else if (o.type === 'wind') {
+        for (let c = o.x; c < o.x + o.width; c += 16)
+          for (let r = o.y; r < o.y + o.height; r += 16)
+            put(c, r, o.properties[0].value > 0 ? '>' : '<')
       } else if (o.type === 'hint') {
         for (let c = o.x; c < o.x + o.width; c += 16) put(c, o.y, 'h')
       } else if (mark[o.type])

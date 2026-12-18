@@ -7,6 +7,8 @@ export const BOSS_TEX = {
   snowball: 'boss-snowball',
   rattlesnake: 'boss-rattlesnake',
   tumbleweed: 'boss-tumbleweed',
+  owlMagician: 'boss-owlmagician',
+  magicOrb: 'boss-magicorb',
   aurora: 'item-aurora-shard',
 } as const
 
@@ -19,6 +21,8 @@ export const BOSS_ART: [key: string, path: string][] = [
   [BOSS_TEX.snowball, 'art/enemies/snowball.png'],
   [BOSS_TEX.rattlesnake, 'art/enemies/rattlesnake.png'],
   [BOSS_TEX.tumbleweed, 'art/enemies/tumbleweed.png'],
+  [BOSS_TEX.owlMagician, 'art/enemies/owl_magician.png'],
+  [BOSS_TEX.magicOrb, 'art/enemies/magic_orb.png'],
   [BOSS_TEX.aurora, 'art/items/aurora_shard.png'],
 ]
 
@@ -111,6 +115,55 @@ const SPECS: { key: string; w: number; h: number; draw: (ctx: Ctx) => void }[] =
       ctx.moveTo(4, 12)
       ctx.lineTo(12, 4)
       ctx.stroke()
+    },
+  },
+  {
+    // 貓頭鷹魔術師（佔位）：紫色圓胖貓頭鷹 + 高禮帽 + 黃色大眼睛，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §15）
+    key: BOSS_TEX.owlMagician,
+    w: 64,
+    h: 72,
+    draw: (ctx) => {
+      blob(ctx, 30, 46, 22, 22, '#8b6fc0') // 身體
+      blob(ctx, 34, 52, 13, 14, '#e8dcf5') // 肚子
+      blob(ctx, 12, 46, 8, 14, '#6f55a8') // 翅膀
+      blob(ctx, 34, 28, 19, 15, '#8b6fc0') // 頭
+      ctx.fillStyle = '#2f2350'
+      ctx.fillRect(22, 2, 22, 16) // 禮帽
+      ctx.fillRect(16, 16, 34, 5)
+      ctx.strokeStyle = OUTLINE
+      ctx.lineWidth = 3
+      ctx.strokeRect(22, 2, 22, 16)
+      ctx.strokeRect(16, 16, 34, 5)
+      blob(ctx, 28, 28, 6, 6, '#fff3b0') // 眼睛
+      blob(ctx, 42, 28, 6, 6, '#fff3b0')
+      ctx.fillStyle = OUTLINE
+      ctx.fillRect(30, 26, 3, 5)
+      ctx.fillRect(44, 26, 3, 5)
+      ctx.fillStyle = '#f2b84b'
+      ctx.beginPath()
+      ctx.moveTo(52, 30)
+      ctx.lineTo(60, 34)
+      ctx.lineTo(52, 38)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+      blob(ctx, 24, 68, 6, 4, '#f2b84b') // 腳
+      blob(ctx, 38, 68, 6, 4, '#f2b84b')
+    },
+  },
+  {
+    // 魔法球（佔位）：可以被套住的紫色發光球
+    key: BOSS_TEX.magicOrb,
+    w: 16,
+    h: 16,
+    draw: (ctx) => {
+      blob(ctx, 8, 8, 6.5, 6.5, '#c9a9f5')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(5, 4, 3, 3)
+      ctx.fillStyle = OUTLINE
+      ctx.fillRect(5, 8, 2, 2)
+      ctx.fillRect(10, 8, 2, 2)
     },
   },
   {

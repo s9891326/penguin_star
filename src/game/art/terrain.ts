@@ -45,6 +45,18 @@ const THEMES: Record<string, Theme> = {
     ice: '#c46a4c',
     iceDeep: '#8f4436',
   },
+  forest: {
+    top: '#b8f09a',
+    topShade: '#6fbf6a',
+    body: '#7a5c3e',
+    deep: '30,26,24',
+    patch: '#654a2f',
+    patchLight: '#97754f',
+    line: '#3a2a20',
+    iceTop: '#c9e8f0',
+    ice: '#7fb8c9',
+    iceDeep: '#3f7f99',
+  },
 }
 
 /** 地形本體的顏色（0xRRGGBB），關卡外圍補色用 */

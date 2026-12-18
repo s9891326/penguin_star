@@ -6,7 +6,10 @@ import {
   dartAngles,
   icicleXs,
   nextAttack,
+  nextOwlAttack,
   nextSnakeAttack,
+  OWL_ORDER,
+  OWL_PHASES,
   SNAKE_ORDER,
   SNAKE_PHASES,
 } from './bossLogic'
@@ -69,6 +72,23 @@ describe('響尾蛇鏢客', () => {
     expect(SNAKE_PHASES[2].dashSpeed).toBeGreaterThan(SNAKE_PHASES[1].dashSpeed)
     expect(SNAKE_PHASES[2].spikes).toBeGreaterThan(SNAKE_PHASES[1].spikes)
     expect(SNAKE_PHASES[2].tumbleweeds).toBeGreaterThan(SNAKE_PHASES[1].tumbleweeds)
+  })
+
+  it('貓頭鷹魔術師：招式從魔術牌開始輪流，第二階段全面加強', () => {
+    expect(nextOwlAttack(null)).toBe('cards')
+    const seq: string[] = []
+    let a = nextOwlAttack(null)
+    for (let i = 0; i < 6; i++) {
+      seq.push(a)
+      a = nextOwlAttack(a)
+    }
+    expect(seq).toEqual(['cards', 'vanish', 'feathers', 'cards', 'vanish', 'feathers'])
+    expect(new Set(OWL_ORDER).size).toBe(3)
+    expect(OWL_PHASES[2].rest).toBeLessThan(OWL_PHASES[1].rest)
+    expect(OWL_PHASES[2].cards).toBeGreaterThan(OWL_PHASES[1].cards)
+    expect(OWL_PHASES[2].diveSpeed).toBeGreaterThan(OWL_PHASES[1].diveSpeed)
+    expect(OWL_PHASES[2].feathers).toBeGreaterThan(OWL_PHASES[1].feathers)
+    expect(OWL_PHASES[2].orbs).toBeGreaterThan(OWL_PHASES[1].orbs)
   })
 
   it('飛鏢扇形以瞄準角為中心、平均散開', () => {

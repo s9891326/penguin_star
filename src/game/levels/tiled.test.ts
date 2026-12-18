@@ -453,3 +453,111 @@ describe('W2 仙人掌峽谷（P10）', () => {
     }
   })
 })
+
+describe('W3 極光森林（P10）', () => {
+  const names = ['w3_1', 'w3_2', 'w3_3', 'w3_boss']
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  const inSolid = (l: (typeof levels)[string], r: { x: number; y: number; w: number; h: number }) =>
+    l.geometry.solids.some((s) => overlaps(r, s))
+  const onGround = (l: (typeof levels)[string], x: number, y: number) =>
+    inSolid(l, { x: x - 1, y, w: 2, h: 3 })
+
+  it('森林圖塊集與背景；每關有終點、BOSS 場地沒有終點', () => {
+    for (const l of Object.values(levels)) {
+      expect(l.tileset).toBe('forest')
+      expect(l.background).toBe('forest')
+    }
+    for (const n of ['w3_1', 'w3_2', 'w3_3']) expect(levels[n].goals, n).toHaveLength(1)
+    expect(levels.w3_boss.goals).toHaveLength(0)
+    expect(levels.w3_boss.boss?.kind).toBe('owlMagician')
+  })
+
+  it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
+    for (const n of ['w3_1', 'w3_2', 'w3_3']) {
+      const l = levels[n]
+      expect(
+        l.items
+          .filter((i) => i.kind === 'shard')
+          .map((i) => i.index)
+          .sort(),
+        n,
+      ).toEqual([1, 2, 3])
+      expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
+      for (const i of l.items)
+        expect(
+          inSolid(l, { x: i.x - 6, y: i.y - 6, w: 12, h: 12 }),
+          `${n} 的 ${i.kind}@${i.x},${i.y} 嵌在地形裡`,
+        ).toBe(false)
+    }
+  })
+
+  it('地面敵人腳下有地面（蝙蝠在空中不用）', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const e of l.enemies)
+        if (e.kind !== 'whirlBat')
+          expect(onGround(l, e.x, e.feetY), `${n} 的 ${e.kind}@${e.x} 懸空`).toBe(true)
+  })
+
+  it('新機制：W3-1 有風區（兩個方向）與藤蔓；黑暗關有燈籠；藤蔓、燈籠不嵌在地形裡', () => {
+    expect(levels.w3_1.dark).toBe(0)
+    expect(levels.w3_1.winds.map((w) => w.dir).sort()).toEqual([-1, 1])
+    for (const n of ['w3_1', 'w3_2', 'w3_3']) {
+      const l = levels[n]
+      expect(l.vines.length, n).toBeGreaterThan(0)
+      for (const v of l.vines) expect(inSolid(l, v), `${n} 的藤蔓 x=${v.x} 嵌在地形裡`).toBe(false)
+      for (const lt of l.lanterns)
+        expect(inSolid(l, { x: lt.x - 4, y: lt.y - 4, w: 8, h: 8 }), `${n} 的燈籠嵌在地形裡`).toBe(
+          false,
+        )
+    }
+    expect(levels.w3_2.dark).toBeGreaterThan(0.5)
+    expect(levels.w3_2.lanterns.length).toBeGreaterThanOrEqual(8)
+    expect(levels.w3_3.winds.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('每道藤蔓的底端接著地面、頂端有單向平台可以翻上去', () => {
+    for (const n of ['w3_1', 'w3_2', 'w3_3']) {
+      const l = levels[n]
+      for (const v of l.vines) {
+        const cx = v.x + v.w / 2
+        expect(onGround(l, cx, v.y + v.h), `${n} 的藤蔓 x=${v.x} 底端沒接地面`).toBe(true)
+        expect(
+          l.geometry.oneWays.some((o) => cx >= o.x && cx < o.x + o.w && Math.abs(o.y - v.y) < 1),
+          `${n} 的藤蔓 x=${v.x} 頂端沒有單向平台`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('wind 的 dir 只能是 ±1；世界地圖的 W3 節點都指到存在的地圖檔', async () => {
+    const bad = {
+      ...load('w3_1'),
+      layers: load('w3_1').layers.map((ly) =>
+        ly.type === 'objectgroup'
+          ? {
+              ...ly,
+              objects: [
+                {
+                  id: 999,
+                  name: 'wind',
+                  class: 'wind',
+                  x: 0,
+                  y: 0,
+                  width: 16,
+                  height: 16,
+                  properties: [{ name: 'dir', value: 2 }],
+                },
+                ...(ly.objects ?? []),
+              ],
+            }
+          : ly,
+      ),
+    }
+    expect(() => parseTiledMap(bad, 'bad')).toThrow(/dir/)
+    const { LEVEL_NODES } = await import('./worlds')
+    for (const node of LEVEL_NODES.filter((n) => n.world === 3)) {
+      expect(node.file).not.toBeNull()
+      expect(files[`../../../public/levels/${node.file}.tmj`]).toBeDefined()
+    }
+  })
+})

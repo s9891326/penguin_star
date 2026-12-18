@@ -42,7 +42,8 @@ describe('worlds：節點與解鎖', () => {
     expect(isPlayable(1, cleared)).toBe(true) // W1-2 已做、W1-1 已通關
     expect(isPlayable(2, cleared)).toBe(false) // W1-3 還沒解鎖
     expect(isPlayable(4, (id) => id === 'w1-boss')).toBe(true) // W2-1 已做（P10）
-    expect(isPlayable(8, (id) => id === 'w2-boss')).toBe(false) // W3-1 還在製作中
+    expect(isPlayable(8, (id) => id === 'w2-boss')).toBe(true) // W3-1 已做（P10）
+    expect(isPlayable(12, (id) => id === 'w3-boss')).toBe(false) // W4-1 還在製作中
   })
 
   it('「繼續」站在第一個還沒通關的節點；全通關停在最後一個', () => {
