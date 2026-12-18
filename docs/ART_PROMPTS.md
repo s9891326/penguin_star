@@ -388,6 +388,13 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 - **共用參考圖**：附上 `art_src/portraits_1024/blue_normal.png` 與已完成的 `shared_hat_fire.png`（讓帽型一致），加一句 `Match the rendering style of the attached images exactly; same hat shape and size as the attached fire hat, only change the colors and the decoration on top.`
 - **每張都要**：完整貼上〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`
 - **尺寸比例**：和火焰帽相同，**58 : 46**（略高於寬）。頂飾要立在帽頂，不要蓋住帽沿。
+- **對齊用的幾何規格（每張必加，貼在 `<描述>` 之後）**：帽子靠程式擺在固定位置，帽沿位置不一致就會「禿出來」（帽沿太窄／太高，露出頭頂）或歪掉。只有雷電帽剛好對，所以統一用它當規格：
+  ```
+  HAT GEOMETRY (must follow exactly, same as the attached cowboy hat): the hat base is the attached brown cowboy hat redrawn in the new colors, NOT a new shape. The wide brim is the widest part and touches the LEFT and RIGHT edges of the image; the brim is horizontal and symmetric, its lowest edge is a smooth shallow curve sitting at about 86% of the image height, with the bottom 14% left empty. The crown is wide and short, about 60% of the brim width, standing on the brim, with its base at least as wide as a penguin head. The decoration stands on the crown top and uses only the top 35% of the image height and at most 45% of the width, centered; it never widens the hat and never hangs over the brim. Perfectly front view and level, no tilt, no perspective. The brim must be fully visible with no part cut off.
+  ```
+- **參考圖改為**：`art_src/penguin/blue_hat_cowboy.png`（帽型）＋ `shared_hat_thunder.png`（比例），不再附火焰帽或冰晶帽（它們的帽沿比例不一致）。加一句 `Reuse the exact brim and crown of the attached brown cowboy hat; only recolor it and add the decoration.`
+- **工地帽例外**：安全帽沒有寬帽沿，但必須有一圈**和牛仔帽沿等寬**的短帽沿（兩側各超出圓頂一小段），圓頂底部和牛仔帽冠底同寬，才能蓋住頭頂。把上面的 brim 規格改成 `a short flat brim as wide as the cowboy brim, dome base covering the full width of the head`。
+- **重新生成優先順序**：先重做和雷電帽比例差最多的 `ice`（太扁）、`sharpshooter`（羽毛撐高、帽沿偏窄）、`fire`、`hardhat`、`whirlwind`、`umbrella`、`bomb`。
 
 | 檔名（`art_src/penguin/`） | 能力 | `<描述>`（接在共用前綴後面） |
 |---|---|---|
