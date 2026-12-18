@@ -17,7 +17,14 @@
 開始前請先讀 docs/GAME_DESIGN.md 和 ROADMAP.md，遵守裡面的技術架構與資料夾結構。
 所有角色、敵人、美術、命名都必須原創，不可使用任何現有商業遊戲的素材或名稱。
 完成後：執行型別檢查與測試、用瀏覽器實際跑起來確認，並把 ROADMAP.md 中本階段完成的項目打勾。
+美術圖一律由使用者用 Gemini 生成：需要美術時，把提示詞寫進 docs/ART_PROMPTS.md 並寫好載入邏輯，不要自己用程式畫成品；圖放進去並驗證前不要打勾。
 ```
+
+### 美術資源流程（Gemini）
+
+- **新增的美術圖一律由使用者用 Gemini 生成**：角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖。Claude 負責在 `docs/ART_PROMPTS.md` 產出提示詞（含共用風格前綴、存放路徑、尺寸、去背方式）並寫好載入邏輯，不自己用 canvas／SVG 畫成品。
+- 流程：`/next` 遇到美術項目 → 寫提示詞 → 停下來等 → 使用者放圖到約定路徑 → 載入驗證 → 才打勾。提示詞寫法見 `.claude/skills/next/SKILL.md`「美術素材」。
+- **P0–P4 已完成的程式繪製素材**（`PenguinRig` 部件、`tiles.ts`、`enemyArt.ts` 等）維持現狀，當作可運作的暫用美術，不回頭改勾選狀態；是否逐項換成 Gemini 圖見「待決定事項」。
 
 ---
 
@@ -217,10 +224,11 @@
    圖塊大小 16px、圖層命名（ground/oneway/ice/water/hazard/decor）、
    物件圖層 entities 的物件類型與自訂屬性（player_start、enemy{kind}、star、fish、badge_shard{index}、
    door{target,spawn}、checkpoint、goal、grapple_ring）
-2. 把程式繪製的圖塊輸出成 tileset PNG（寫一個 node script 產生），讓 Tiled 可以使用
+2. tileset PNG 由 Gemini 生成（提示詞寫進 docs/ART_PROMPTS.md；16px 網格、可無縫拼接，尺寸由我縮放對齊）。
+   圖還沒到之前，可先用 P2 的 `art/tiles.ts` 輸出 tileset PNG 讓 Tiled 流程跑通
 3. LevelScene 讀取 levels/*.tmj，依規範生成碰撞與實體；工廠模式根據 kind 建立敵人
 4. 門 → 淡出淡入切換到同關卡的另一張子地圖；檢查點；終點 → victory 動畫 → React 結算畫面
-5. 背景視差 2–3 層（程式繪製的雪山、樹林、雲）
+5. 背景視差 2–3 層（雪山、樹林、雲由 Gemini 生成，可橫向無縫延展；圖到之前用單色漸層佔位）
 6. 把 P2 的測試關卡改用 Tiled 重做一次證明流程可行
 ```
 
@@ -268,7 +276,7 @@
 1. src/story/schema.ts：定義劇情腳本格式（TypeScript 型別 + 驗證），指令包含
    say{speaker,expression,text}、show/hide{character}、playAnim{character,anim}、
    camera{pan/zoom}、wait{ms}、image{src}、setFlag、sfx、bgm
-2. src/ui/DialogBox.tsx：頭像（用 PenguinRig 渲染的表情頭像）、名字、打字機效果、
+2. src/ui/DialogBox.tsx：頭像（Gemini 生成的各表情頭像 PNG，提示詞寫進 docs/ART_PROMPTS.md）、名字、打字機效果、
    按鍵快轉當前句、長按或按鈕跳過整段
 3. src/story/CutscenePlayer：可在 Phaser 場景中或獨立畫面播放
 4. 撰寫劇本（繁體中文，語氣可愛活潑、適合全年齡）：
@@ -318,7 +326,7 @@
 依 GAME_DESIGN.md §4.4 表格，用 P3 的能力框架實作剩下 6 種能力：
 雷電帽、神槍手帽、旋風帽、工地帽、炸彈帽、雨傘帽。
 每個能力：
-- 新的帽子部件（加到 penguinParts，兩種調色盤都要好看）
+- 新的帽子圖（Gemini 生成，提示詞寫進 docs/ART_PROMPTS.md；小藍、小黑配色都要有，透過既有的帽子註冊介面載入）
 - 專屬攻擊動作（加到 animations.ts）
 - 至少一個關卡互動物件（雷電→電力開關、工地帽→木樁/硬地板、炸彈→裂牆、雨傘→落石區、旋風→風扇、神槍手→遠處標靶開關）
 - 對應來源敵人（見 §5 表格）
@@ -342,8 +350,8 @@
 【P10 世界 W{N}】（把 {N} 換成 2~5，一次做一個世界）
 依 GAME_DESIGN.md §5 表格製作 W{N}：
 1. 新的關卡機制（寫成可重用的物件，並更新 LEVEL_GUIDE.md）
-2. 新敵人（Enemy 基底類別擴充，原創可愛造型）
-3. 這個世界的圖塊配色、背景視差圖層
+2. 新敵人（Enemy 基底類別擴充，原創可愛造型；外型圖由 Gemini 生成）
+3. 這個世界的圖塊與背景視差圖層（Gemini 生成，配色與前一個世界有區別）
 4. 三張關卡地圖：第一關介紹新機制、第二關延伸、第三關綜合挑戰；每關 3 個警徽碎片
 5. BOSS（用 BossBase）：3 種攻擊模式 + 半血強化，並會掉出可套的東西
 6. 接上 w{N}_clear 劇情與世界地圖解鎖
@@ -383,7 +391,7 @@
 
 - [ ] 角色定義資料化（`characters.ts`：數值、調色盤、專屬動作）
 - [ ] 小黑專屬：影子衝刺（取代腹部滑行，衝刺中無敵）
-- [ ] 小黑的能力帽配色、頭像、對話表情
+- [ ] 小黑的能力帽配色、頭像、對話表情（圖由 Gemini 生成）
 - [ ] 標題畫面 / 世界地圖可切換角色
 - [ ] 紀錄分角色保存；地圖上顯示「小黑也通關了」標記
 - [ ] 可選：關卡中依角色顯示不同的小對話
@@ -468,4 +476,5 @@
 - [ ] 兩隻企鵝的正式名字（目前暫名「小藍」「小黑」）
 - [ ] 遊戲正式名稱（目前「企鵝之星 Penguin Star」）
 - [ ] 參考圖的版權：若是自己的作品，之後可考慮請繪師依同樣風格畫正式 spritesheet 取代程式繪製版本
+- [ ] P1–P4 已完成的程式繪製素材（企鵝部件 rig、圖塊、W1 敵人）是否要逐項換成 Gemini 圖；若換，PenguinRig 的部件與動畫要如何對應 Gemini 生成的圖（逐部件圖／整張姿勢圖）
 - [ ] 是否需要英文/日文多語系（若要，建議 P7 劇情系統時就把文字抽成語系檔）

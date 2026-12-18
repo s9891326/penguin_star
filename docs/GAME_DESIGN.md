@@ -25,7 +25,7 @@
 - https://chp851125.github.io/penguin-puzzle-house/art/hero/0-idea.webp （舉手有靈感，旁邊燈泡）
 - https://chp851125.github.io/penguin-puzzle-house/art/hero/0-cheer.webp （雙手張開歡呼、單腳抬起）
 
-外型規格（程式內以向量部件重繪，才能做骨架動畫）：
+外型規格（P1 以向量部件重繪以做骨架動畫；之後新增的美術圖由 Gemini 生成，這張表同時是提示詞的設定依據，見 §7.6）：
 
 | 部位 | 描述 | 參考色 |
 |---|---|---|
@@ -193,7 +193,7 @@
 | React ↔ Phaser | EventBus（事件匯流排） | 參考 Phaser 官方 React 模板做法 |
 | 狀態管理 | Zustand（含 persist 存到 localStorage） | 輕量，React 和 Phaser 兩邊都能讀 |
 | 關卡編輯 | Tiled（輸出 .tmj JSON） | 免費、Phaser 原生支援 |
-| 角色美術 | **程式向量部件骨架（SVG parts rig）** | 一套部件可做所有動作；換調色盤即得黑企鵝；能力帽直接換部件 |
+| 角色美術 | P1–P4：**程式向量部件骨架（SVG parts rig）**；之後新增美術：**Gemini 生成圖**（見 §7.6） | rig 一套部件可做所有動作、換調色盤即得黑企鵝；新增的帽子、敵人、BOSS、圖塊、背景、頭像、插圖都由 Gemini 生成 |
 | 音效 | jsfxr 生成音效 + 免授權 BGM | 先求有，再求好 |
 | 測試 | Vitest（邏輯）、Playwright（冒煙測試） | |
 | 部署 | GitHub Pages + GitHub Actions | 免費 |
@@ -210,13 +210,15 @@ src/
     PhaserGame.tsx            # 掛載 Phaser 的 React 元件
     config.ts
     scenes/                   # Boot、Preload、Level、Boss、FinalShooter
-    art/                      # penguinRig、palettes、hats、tiles（程式繪製素材）
+    art/                      # penguinRig、palettes、hats、tiles（P1–P4 程式繪製素材）+ 圖片載入邏輯
     entities/                 # Player、enemies/、bosses/、items/
     abilities/                # 每個能力一個檔案 + registry
     systems/                  # input、camera、damage、checkpoint
     levels/                   # Tiled .tmj + 關卡 metadata
   story/                      # 劇情腳本 JSON
   dev/                        # 角色動作預覽頁、關卡快速跳轉
+public/art/                   # Gemini 生成的美術圖（角色、敵人、圖塊、背景、頭像、插圖）
+docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + 每張圖一個條目）
 ```
 
 ### 7.2 角色動畫做法
@@ -256,6 +258,15 @@ src/
 - **狀態** `store/sessionStore.ts`（zustand）：hp、lives、stars、能力名稱、鼓帽，Phaser 寫入、React 讀取；`store/settingsStore.ts`：音量、畫面晃動（P6 加持久化；音量到 P13 才有作用）。
 - **UI** `ui/HUD.tsx`（左上血量魚 + 能力帽、右上殘機與星星）、`ui/PauseMenu.tsx`（繼續 / 重新開始 / 回地圖〔P6 前停用〕/ 設定）。兩者放進 `.game-frame`（貼齊 16:9 畫布的疊層）。Phaser 偵測 Esc / P / 手把 Start 後暫停場景並送 `PauseChanged`；暫停中再按 Esc / P 由 React 監聽，送 `ResumeRequest`；`RestartRequest` 重來。
 - 目前掛在 `?dev=tuning` 測試關卡（`TestLevelScene`）；正式遊戲流程在 P5、P6 接上。
+
+### 7.6 美術資源流程（Gemini）
+
+- **範圍**：P4 之後新增的所有美術圖（角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖）一律由使用者用 Gemini 生成。P1–P4 已完成的程式繪製素材（`PenguinRig` 部件、`art/tiles.ts`、`art/enemyArt.ts`）維持現狀，是否替換為 Gemini 圖列在 ROADMAP「待決定事項」。
+- **分工**：Claude 在 `docs/ART_PROMPTS.md` 產出提示詞並寫好載入邏輯，不自己用程式畫成品；使用者生成後把圖放到約定路徑（`public/art/…`）。
+- **提示詞檔結構**：最上方是「共用風格前綴」（畫風、線條、配色、光源、視角，沿用 §2 的外型規格與 `#3A2A20` 深棕描邊風格），每張圖的提示詞都完整帶入以維持一致；之後每張圖一個條目（名稱與用途、路徑與檔名、尺寸、是否透明、提示詞、生成後檢查重點）。
+- **技術限制**：Gemini 不保證輸出真透明背景與精準像素尺寸，所以提示詞要求純洋紅底（`#FF00FF`）、無陰影，去背與縮放對齊（例如圖塊 16px 網格）由使用者後處理。
+- **原創性**：提示詞不得提到現有商業遊戲或角色的名稱，也不模仿其特定造型。
+- **驗收**：圖沒放進去並實際載入驗證前，對應的 ROADMAP 項目不打勾；圖到之前程式端可用單色幾何形狀佔位並標 `TODO`。
 
 ---
 
