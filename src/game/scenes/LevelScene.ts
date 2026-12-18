@@ -15,6 +15,8 @@ import {
   SHARD_PATH,
   SHARD_TEX,
   TILESET_PATH,
+  tilesetKey,
+  tilesetPath,
 } from '../art/levelArt'
 import { texKey } from '../art/penguinParts'
 import { loadPenguinTextures } from '../art/textureFactory'
@@ -27,13 +29,14 @@ import { createEnemy } from '../entities/enemies'
 import { HatPickup } from '../entities/HatPickup'
 import { IceBlock } from '../entities/IceBlock'
 import { IceWall } from '../entities/IceWall'
+import { MineCart } from '../entities/MineCart'
 import { Barrier, Fan, FAN_LIFT, PowerSwitch, RockFall } from '../entities/mechanisms'
 import { Player } from '../entities/Player'
 import { overlaps } from '../entities/playerLogic'
 import type { Rect } from '../entities/playerLogic'
 import { tuning } from '../entities/playerTuning'
 import type { HitTarget, PlayerLink } from '../entities/targets'
-import { DEFAULT_SPAWN, mapBackground, parseTiledMap } from '../levels/tiled'
+import { DEFAULT_SPAWN, mapBackground, mapTileset, parseTiledMap } from '../levels/tiled'
 import type { LevelData, LevelItem, TiledMap } from '../levels/tiled'
 import { markAbilitySeen } from '../systems/codex'
 import { DamageSystem } from '../systems/damage'
@@ -110,6 +113,7 @@ export class LevelScene extends Phaser.Scene {
   private switches: PowerSwitch[] = []
   private fans: Fan[] = []
   private rockFalls: RockFall[] = []
+  private carts: MineCart[] = []
   private boss?: BossBase
   /** 重生後重打 BOSS 時縮短入場演出 */
   private bossAttempts = 0
@@ -157,6 +161,7 @@ export class LevelScene extends Phaser.Scene {
     this.switches = []
     this.fans = []
     this.rockFalls = []
+    this.carts = []
     this.boss = undefined
     this.bossAttempts = 0
     this.bossDefeated = false
@@ -177,6 +182,9 @@ export class LevelScene extends Phaser.Scene {
     const queueBackground = () => {
       const data = this.cache.tilemap.get(key)?.data as TiledMap | undefined
       if (!data) return
+      const tilesetName = mapTileset(data)
+      if (!this.textures.exists(tilesetKey(tilesetName)))
+        this.load.image(tilesetKey(tilesetName), `${BASE}${tilesetPath(tilesetName)}`)
       for (const { name } of BG_LAYERS) {
         const k = bgKey(mapBackground(data), name)
         if (!this.textures.exists(k))
@@ -497,6 +505,7 @@ export class LevelScene extends Phaser.Scene {
     for (const p of this.pickups) p.destroy()
     this.blocks = []
     this.pickups = []
+    for (const c of this.carts) c.reset()
     this.spawnEnemies()
     this.spawnCollectibles()
   }
@@ -522,6 +531,11 @@ export class LevelScene extends Phaser.Scene {
     for (const f of this.fans) f.update(dt)
     for (const r of this.rockFalls) r.update(dt)
     const pb = this.playerBounds()
+    for (const c of this.carts) {
+      const riding = pb !== null && c.carries(pb)
+      if (riding) this.player?.nudge(c.deltaX) // 站在車上：跟著車一起走
+      c.update(dt, riding)
+    }
     if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
     this.enemies = this.enemies.filter((e) => e.alive)
     this.blocks = this.blocks.filter((b) => b.alive)
@@ -572,15 +586,16 @@ export class LevelScene extends Phaser.Scene {
   private buildTiles() {
     const { width, height } = this.level
     const map = this.make.tilemap({ key: mapKey(this.levelName) })
+    const tilesetName = this.level.tileset
     const tileset = map.addTilesetImage(
       map.tilesets[0].name,
-      TILESET_KEY,
+      tilesetKey(tilesetName),
       TILE_SIZE,
       TILE_SIZE,
       0,
       0,
     )
-    if (!tileset) throw new Error(`圖塊集圖片沒載入（public/${TILESET_PATH}）`)
+    if (!tileset) throw new Error(`圖塊集圖片沒載入（public/${tilesetPath(tilesetName)}）`)
     for (const [name, depth] of LAYER_DEPTH)
       if (map.getLayer(name)) map.createLayer(name, tileset)!.setDepth(depth)
 
@@ -603,6 +618,17 @@ export class LevelScene extends Phaser.Scene {
         .setStrokeStyle(2, 0x3a2a20)
         .setDepth(2)
         .setAlpha(alpha)
+    }
+
+    // TODO: 換成 Gemini 圖（勾環，見 docs/ART_PROMPTS.md §14）
+    for (const r of this.level.rings) {
+      const g = this.add.graphics().setDepth(3)
+      g.lineStyle(3, 0x3a2a20, 1)
+      g.strokeCircle(r.x, r.y, 7)
+      g.lineStyle(2, 0xffd96b, 1)
+      g.strokeCircle(r.x, r.y, 7)
+      g.fillStyle(0x7d7d8a, 1)
+      g.fillRect(r.x - 2, r.y - 14, 4, 8)
     }
 
     for (const d of this.level.doors) marker(FLAG_ART.door, d.rect, 0x6b4226, 1)
@@ -657,6 +683,7 @@ export class LevelScene extends Phaser.Scene {
       body.checkCollision.right = false
       oneWays.add(r)
     }
+    this.carts = this.level.carts.map((c) => new MineCart(this, c, oneWays))
 
     this.enemyGroup = this.physics.add.group()
     this.iceGroup = this.physics.add.group()
@@ -701,6 +728,7 @@ export class LevelScene extends Phaser.Scene {
         ...this.switches,
         ...this.fans,
       ],
+      rings: () => this.level.rings,
     }
     const player = new Player(
       this,

@@ -267,7 +267,7 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **門**：站在 `door` 矩形內按 ↑ → 鏡頭淡出 → 重啟場景載入 `target` 地圖、出生在 `spawn` 指的 `player_start`。**檢查點**只在同一張地圖有效（其他地圖死亡回到進入點）。**終點**：碰到 `goal` → `Player.celebrate()`（停住、播 victory）→ 1.6 秒後送 `LevelComplete`（`LevelResultData`）→ `ui/LevelResult.tsx` 結算畫面（星星、警徽碎片 1–3、時間；「再玩一次」、「回地圖」）。
 - **警徽碎片**：`badge_shard` 物件，`Collectible` 的 `shard` 類型，`sessionStore.shards` 記錄；每關三個、可分散在不同地圖。
 - **背景**：漸層打底，`art/bg/<組名>_far|mid|near.png` 有放才疊上去做視差（0.1 / 0.3 / 0.55）。**美術圖的約定路徑**在 `art/levelArt.ts`，提示詞在 `docs/ART_PROMPTS.md`；缺圖時 console 會有「Failed to process file」，畫面改用色塊佔位。
-- 尚未做：`hazard` 圖層（刺類地形）、`grapple_ring`（W2）。P8 新增 `hint`、`ice_wall`、`boss` 物件，見 §7.10。
+- 尚未做：`hazard` 圖層（刺類地形）。W2 新增 `grapple_ring`、`minecart`，見 §7.11。P8 新增 `hint`、`ice_wall`、`boss` 物件，見 §7.10。
 
 ### 7.8 標題、世界地圖與存檔（P6）
 
@@ -316,6 +316,14 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **技術限制**：Gemini 不保證輸出真透明背景與精準像素尺寸，所以提示詞要求純洋紅底（`#FF00FF`）、無陰影，去背與縮放對齊（例如圖塊 16px 網格）由使用者後處理。
 - **原創性**：提示詞不得提到現有商業遊戲或角色的名稱，也不模仿其特定造型。
 - **驗收**：圖沒放進去並實際載入驗證前，對應的 ROADMAP 項目不打勾；圖到之前程式端可用單色幾何形狀佔位並標 `TODO`。
+
+### 7.11 W2 仙人掌峽谷（P10）
+- **地圖屬性 `tileset`**：圖塊集名稱（`art/levelArt.ts` 的 `tilesetKey/tilesetPath`），W2 用 `desert`（順序與 `snow` 相同）；`LevelScene.preload` 在讀完地圖後才排入對應圖塊集與背景。
+- **套索盪勾環** `systems/swing.ts`（純邏輯、有單元測試）＋ `Player.grabRing/updateSwing`：沒戴能力帽時按 X，範圍內有 `grapple_ring` 就掛上，鐘擺（重力＝玩家重力、← → 推擺、阻尼、最大擺角）；跳／X／↓ 或撞牆撞頭鬆手，沿切線飛出並補滿拍翅。`PlayerLink.rings()` 提供位置。
+- **礦車** `entities/MineCart.ts`：Arcade 的 immovable 單向平台（只擋上方）自己用速度前進，玩家站上去就出發、到終點停、2.5 秒沒人再退回；`LevelScene.updateWorld` 用 `Player.nudge(deltaX)` 帶著站在上面的玩家走；玩家重生時全部歸位。
+- **禿鷹** `enemies/w2.ts`：空中左右巡邏，玩家在下方 110px 內就俯衝到玩家當時的位置，再飛回原高度（冷卻 1.6 秒）；可套、無能力。
+- **響尾蛇鏢客** `bosses/Rattlesnake.ts`（10 血，三招輪流：飛鏢扇形＋丟滾草球 → 低身衝撞穿過場地 → 地面尖刺；過半血第二階段：休息變短、飛鏢 3→5、衝撞 210→290、尖刺 3→5、滾草球 1→2）。和大熊一樣靠套住滾草球吐成星星打 BOSS；滾草球沿用 `SmallSnowball` 類別。
+- **美術**：禿鷹、響尾蛇、滾草球、沙漠背景、礦車／勾環目前是補位圖形（desert 圖塊集是 `scripts/gen_desert_tileset.py` 調色出的 stand-in），Gemini 提示詞見 `ART_PROMPTS.md` §13–14。
 
 ---
 

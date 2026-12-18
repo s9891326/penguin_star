@@ -25,11 +25,14 @@ export interface LevelNode {
   kind: 'level' | 'boss'
   /** 顯示名稱，例如 '1-1'、'BOSS' */
   label: string
-  /** public/levels/<file>.tmj；null = 還沒做（P8 以後陸續補上） */
+  /** public/levels/<file>.tmj；null = 還沒做（P10 起陸續補上） */
   file: string | null
 }
 
 export const LEVELS_PER_WORLD = 3
+
+/** 已經有關卡檔的世界（W3 起在 P10 陸續補上）。 */
+const BUILT_WORLDS = new Set([1, 2])
 
 /** 全部節點，依遊玩順序排列（W1-1 … W1-BOSS、W2-1 …）。 */
 export const LEVEL_NODES: LevelNode[] = WORLDS.flatMap((w) => [
@@ -38,14 +41,14 @@ export const LEVEL_NODES: LevelNode[] = WORLDS.flatMap((w) => [
     world: w.id,
     kind: 'level',
     label: `${w.id}-${i + 1}`,
-    file: w.id === 1 ? `w1_${i + 1}` : null,
+    file: BUILT_WORLDS.has(w.id) ? `w${w.id}_${i + 1}` : null,
   })),
   {
     id: `w${w.id}-boss`,
     world: w.id,
     kind: 'boss',
     label: 'BOSS',
-    file: w.id === 1 ? 'w1_boss' : null,
+    file: BUILT_WORLDS.has(w.id) ? `w${w.id}_boss` : null,
   },
 ])
 

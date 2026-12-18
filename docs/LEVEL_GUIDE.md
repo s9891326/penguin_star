@@ -2,7 +2,7 @@
 
 關卡是 [Tiled](https://www.mapeditor.org/) 地圖（`.tmj`），放在 `public/levels/`。**改地圖不必改程式**：存檔後重新整理就能玩。
 
-- 範例：`test.tmj`（P2 測試關卡改寫，含地面、冰面、水池、斜坡、單向平台、深淵、門、檢查點、終點）、`test_room.tmj`（門後的小房間）。W1 的正式關卡：`w1_1`、`w1_2`（+ `w1_2_room`）、`w1_3`（+ `w1_3_room`）、`w1_boss`，是用 `node scripts/gen_w1_levels.mjs` 產生的（用「格」描述地形與物件，輸出標準 `.tmj`）。可以直接用 Tiled 改 `.tmj`，但重新執行腳本會覆蓋手改的內容；想大改就改腳本。
+- 範例：`test.tmj`（P2 測試關卡改寫，含地面、冰面、水池、斜坡、單向平台、深淵、門、檢查點、終點）、`test_room.tmj`（門後的小房間）。W2 的正式關卡 `w2_1`、`w2_2`、`w2_3`、`w2_boss` 由 `node scripts/gen_w2_levels.mjs` 產生（共用 `scripts/levelLib.mjs`）。W1 的正式關卡：`w1_1`、`w1_2`（+ `w1_2_room`）、`w1_3`（+ `w1_3_room`）、`w1_boss`，是用 `node scripts/gen_w1_levels.mjs` 產生的（用「格」描述地形與物件，輸出標準 `.tmj`）。可以直接用 Tiled 改 `.tmj`，但重新執行腳本會覆蓋手改的內容；想大改就改腳本。
 - 試玩：`npm run dev` → `http://localhost:5173/?dev=tuning&level=<檔名，不含 .tmj>`（沒給 `level` 就是 `test`）。
 - 解析在 `src/game/levels/tiled.ts`（純邏輯、有 Vitest），場景在 `src/game/scenes/LevelScene.ts`。物件類型寫錯、`kind` 不存在、缺少必填屬性時，載入會直接丟出指名到物件的錯誤訊息。
 
@@ -19,6 +19,7 @@
 | 圖塊大小 | **16×16**（地圖與圖塊集都是） |
 | 方向 / 格式 | 正交（Orthogonal）、右下順序；圖層資料編碼用 **CSV**（Tiled 預設；Base64 也可，但不要壓縮） |
 | 圖塊集 | **嵌入地圖**（`Embed Tileset`，不要用外部 `.tsx/.tsj`，Phaser 讀不到）。圖片是 `public/art/tilesets/snow.png`，圖塊集名稱隨意（程式取地圖裡第一個圖塊集） |
+| 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert` |
 | 地圖屬性 `background` | 字串，視差背景圖組名稱，預設 `snow`（讀 `public/art/bg/<名稱>_far/mid/near.png`，沒圖就用漸層） |
 
 ### 圖塊集的圖塊順序（`snow.png`，橫排 9 格）
@@ -55,7 +56,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | 類別 | 形狀 | 位置 | 自訂屬性 | 說明 |
 |---|---|---|---|---|
 | `player_start` | 點 | 玩家**腳底中央** | — | **名稱**＝出生點名稱；沒填名稱就叫 `start`。至少要有一個，從標題進入用 `start`，門用 `spawn` 屬性指到名稱 |
-| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`（飄浮的兩種位置＝身體底部） | 死亡 / 重生時會重新擺放 |
+| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） | 死亡 / 重生時會重新擺放 |
 | `star` | 點 | 中心 | — | 星星，收走後同一輪不再出現 |
 | `fish` | 點 | 中心 | — | 魚乾（回 2 格血） |
 | `badge_shard` | 點 | 中心 | `index`（整數 1–3，必填） | 警徽碎片，每關 3 個（一個簡單、一個要探索、一個要特定能力）；跨地圖加起來要有 1、2、3 各一個 |
@@ -64,14 +65,15 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | `goal` | 矩形 | 終點旗（底邊貼地） | — | 碰到 → 玩家播 victory → 結算畫面 |
 | `hint` | 矩形 | 觸發範圍 | `id`（字串，必填，全遊戲唯一）、`text`（字串，必填） | 教學提示：玩家站進矩形就在畫面下方顯示 `text`，**每個存檔只在第一次**顯示（離開範圍時記成看過；設定的「教學提示」可全部關掉）。`text` 裡的 `{jump}` `{action}` `{down}` `{up}` `{drop}` `{left}` `{right}` 會換成玩家目前設定的按鍵 |
 | `ice_wall` | 矩形 | 牆的範圍（對齊 16px 格） | — | 冰牆：實心，**只有火焰帽的火焰能融化**（約 0.6 秒），星星子彈與冰息打不壞。燒掉後這一輪不再出現。請放在可選的支線（例如擋住碎片的小屋），並讓同一關拿得到火焰帽 |
-| `boss` | 點 | BOSS 腳底中央 | `kind`（字串，必填）：`snowBear` | BOSS 場地（一個畫面大，鏡頭固定在底部）。**有 `boss` 的地圖不要放 `goal`**：BOSS 倒下後掉出極光碎片，撿起來就過關。BOSS 戰沒有檢查點，死亡會從頭重打 |
+| `boss` | 點 | BOSS 腳底中央 | `kind`（字串，必填）：`snowBear`、`rattlesnake`（W2 響尾蛇鏢客） | BOSS 場地（一個畫面大，鏡頭固定在底部）。**有 `boss` 的地圖不要放 `goal`**：BOSS 倒下後掉出極光碎片，撿起來就過關。BOSS 戰沒有檢查點，死亡會從頭重打 |
 | `switch` | 矩形 | 開關位置（電力開關 16×32、標靶 16×32，打得到的高度） | `id`（字串，必填）、`needs`（`zap` 雷電放電 / `cork` 軟木塞命中） | 啟動後打開同 `id` 的 `gate`；啟動狀態記進這一輪，過門回來仍開著 |
 | `gate` | 矩形 | 閘門範圍 | `id`（字串，必填） | 實心擋路，只能靠同 `id` 的開關打開。請把上半用岩壁封到天花板，免得繞過去 |
 | `stake` | 矩形 | 木樁範圍 | — | 實心，**只有工地帽重擊**打得壞 |
 | `cracked_wall` | 矩形 | 裂牆範圍 | — | 實心，**只有炸彈爆炸**炸得開 |
 | `fan` | 矩形 | 氣流柱（風扇在最底下一格） | — | 旋風帽吹到風扇底座就轉 7 秒，柱內玩家被往上推；柱要夠高 |
 | `rock_fall` | 矩形 | 落石區（石頭從矩形頂端落下） | — | 每 2.4 秒掉一顆（先有灰塵預告），打到玩家受傷；舉雨傘可擋 |
-| `grapple_ring` | — | — | — | **保留**給 W2 的套索盪勾環（P10），目前尚未支援，放了會被當成不認得的類型而報錯 |
+| `grapple_ring` | 點 | 環的中心 | — | 套索盪勾環（W2）：**沒戴能力帽**時按 X，套索會直接甩上「面向前方 72px、上方 96px、下方 12px」內最近的勾環，掛上去變鐘擺；← → 推擺，跳 / X / ↓ 鬆手飛出去（跳 = 多一點上跳），撞牆或撞頭也會鬆手。鬆手後空中可再甩下一個。數值在 `playerTuning.ts` 的 `ring*` / `swing*`。**設計準則**：相鄰勾環水平間距約 6 格、高度差 ≤ 2 格；落點平台要比最後一個勾環的擺弧低（至少低 2 格），不然身體會撞到平台側面 |
+| `minecart` | 矩形 | 軌道：x、寬 = 軌道左右範圍，y = 軌道面（寬度 8px 即可） | — | 礦車（W2）：從左端出發，玩家站上去就自己往右滾（120px/s）到終點停住；沒人站著 2.5 秒後退回起點。車面 = 軌道面上方 16px，**兩端請接上地面（地面頂 = 軌道面 − 16px）**。`scripts/levelLib.mjs` 的 `L.cart(col1, col2, row)` 的 `row` 填「地面列 + 1」 |
 
 範例對照：`test.tmj` 的 `door_to_room` ↔ `test_room.tmj` 的 `door_back`，兩邊各有一個 `player_start`（`from_room`、`from_test`）當落點。
 

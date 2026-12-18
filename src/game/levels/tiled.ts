@@ -52,8 +52,8 @@ export interface LevelItem {
 }
 
 /** 關卡裡的 BOSS 種類（entities/bosses/ 各有一個類別）。 */
-export type BossKind = 'snowBear'
-const BOSS_KINDS: Record<BossKind, true> = { snowBear: true }
+export type BossKind = 'snowBear' | 'rattlesnake'
+const BOSS_KINDS: Record<BossKind, true> = { snowBear: true, rattlesnake: true }
 
 /** P9 機關（entities/mechanisms.ts） */
 export type BarrierSpawnKind = 'stake' | 'cracked_wall'
@@ -85,10 +85,16 @@ export interface LevelData {
   fans: { rect: Rect }[]
   /** 落石區：rect 頂端定時掉石頭 */
   rockFalls: { rect: Rect }[]
+  /** W2 套索盪勾環（中心座標） */
+  rings: { x: number; y: number }[]
+  /** W2 礦車軌道：x、w = 軌道左右範圍，y = 軌道面；礦車從左端出發 */
+  carts: Rect[]
   /** BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal，打倒後掉極光碎片 */
   boss: { kind: BossKind; x: number; feetY: number } | null
   /** 背景視差圖組名稱（public/art/bg/<名稱>_far|mid|near.png） */
   background: string
+  /** 圖塊集名稱（public/art/tilesets/<名稱>.png），預設 snow */
+  tileset: string
 }
 
 export const DEFAULT_SPAWN = 'start'
@@ -113,6 +119,7 @@ const ENEMY_KINDS: Record<EnemyKind, true> = {
   beaverForeman: true,
   bombCrab: true,
   umbrellaJelly: true,
+  vulture: true,
 }
 
 const prop = (o: TiledObject, name: string) => o.properties?.find((p) => p.name === name)?.value
@@ -199,6 +206,11 @@ export function mapBackground(map: TiledMap): string {
   return String(map.properties?.find((p) => p.name === 'background')?.value ?? 'snow')
 }
 
+/** 地圖屬性 tileset（圖塊集名稱），沒設定就是 snow。 */
+export function mapTileset(map: TiledMap): string {
+  return String(map.properties?.find((p) => p.name === 'tileset')?.value ?? 'snow')
+}
+
 /** 解析一張 Tiled 地圖；name 是關卡檔名（不含 .tmj），用來產生唯一的物件鍵與錯誤訊息。 */
 export function parseTiledMap(map: TiledMap, name: string): LevelData {
   if (map.tilewidth !== TILE_SIZE || map.tileheight !== TILE_SIZE)
@@ -221,8 +233,11 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     switches: [],
     fans: [],
     rockFalls: [],
+    rings: [],
+    carts: [],
     boss: null,
     background: mapBackground(map),
+    tileset: mapTileset(map),
   }
 
   const objects =
@@ -294,6 +309,12 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
         break
       case 'rock_fall':
         level.rockFalls.push({ rect })
+        break
+      case 'grapple_ring':
+        level.rings.push({ x: o.x, y: o.y })
+        break
+      case 'minecart':
+        level.carts.push(rect)
         break
       case 'boss': {
         const boss = requireString(name, o, 'kind')

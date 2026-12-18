@@ -4,6 +4,10 @@
  */
 export const TILESET_PATH = 'art/tilesets/snow.png'
 
+/** 地圖屬性 tileset 對應的貼圖 key 與路徑（snow 沿用 P5 的 'tiles'；其他世界是 tiles-<名稱>） */
+export const tilesetKey = (name: string) => (name === 'snow' ? 'tiles' : `tiles-${name}`)
+export const tilesetPath = (name: string) => `art/tilesets/${name}.png`
+
 export const SHARD_TEX = 'item-badge-shard'
 export const FLAG_ART = {
   goal: { key: 'goal-flag', path: 'art/items/goal_flag.png' },

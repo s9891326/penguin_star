@@ -10,7 +10,7 @@ import { BEAR_PHASES, icicleXs, nextAttack } from './bossLogic'
 import type { BearAttack, BossPhase } from './bossLogic'
 
 /** 招式放出來的東西：自己更新，BOSS 被擊敗或玩家重生時清掉。 */
-interface Hazard {
+export interface Hazard {
   alive: boolean
   destroy(): void
 }
@@ -169,10 +169,10 @@ const SNOWBALL: EnemyDef = {
   grabbable: true,
   drop: 'star',
 }
-const SNOWBALL_LIFE = 12
+const SNOWBALL_LIFE = 12 // 滾草球（響尾蛇鏢客）也沿用這個小怪
 
 /** 大熊丟出來的小雪球：落地後朝玩家滾過去。用套索套住它、當星星吐向大熊，是打倒 BOSS 的辦法。 */
-class SmallSnowball extends Enemy {
+export class SmallSnowball extends Enemy {
   private life = SNOWBALL_LIFE
 
   /** 以 (vx, vy) 丟出去。 */

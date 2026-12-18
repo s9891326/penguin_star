@@ -34,6 +34,8 @@ export interface Grabbable extends HitTarget {
 export interface PlayerLink {
   grabbables(): Grabbable[]
   targets(): HitTarget[]
+  /** 套索盪勾環的位置（W2 起；中心座標） */
+  rings(): { x: number; y: number }[]
 }
 
-export const NO_LINK: PlayerLink = { grabbables: () => [], targets: () => [] }
+export const NO_LINK: PlayerLink = { grabbables: () => [], targets: () => [], rings: () => [] }

@@ -377,3 +377,79 @@ describe('能力測試場 ability_test.tmj', () => {
     expect(level.goals).toHaveLength(1)
   })
 })
+
+describe('W2 仙人掌峽谷（P10）', () => {
+  const names = ['w2_1', 'w2_2', 'w2_3', 'w2_boss']
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  const onGround = (l: (typeof levels)[string], x: number, y: number) =>
+    l.geometry.solids.some((s) => overlaps({ x: x - 1, y, w: 2, h: 3 }, s))
+
+  it('沙漠圖塊集與背景；每關有終點、BOSS 場地沒有終點', () => {
+    for (const l of Object.values(levels)) {
+      expect(l.tileset).toBe('desert')
+      expect(l.background).toBe('desert')
+    }
+    for (const n of ['w2_1', 'w2_2', 'w2_3']) expect(levels[n].goals, n).toHaveLength(1)
+    expect(levels.w2_boss.goals).toHaveLength(0)
+    expect(levels.w2_boss.boss?.kind).toBe('rattlesnake')
+  })
+
+  it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
+    for (const n of ['w2_1', 'w2_2', 'w2_3']) {
+      const l = levels[n]
+      expect(
+        l.items
+          .filter((i) => i.kind === 'shard')
+          .map((i) => i.index)
+          .sort(),
+        n,
+      ).toEqual([1, 2, 3])
+      expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
+      for (const i of l.items)
+        expect(
+          l.geometry.solids.some((s) => overlaps({ x: i.x - 6, y: i.y - 6, w: 12, h: 12 }, s)),
+          `${n} 的 ${i.kind}@${i.x},${i.y} 嵌在地形裡`,
+        ).toBe(false)
+    }
+  })
+
+  it('地面敵人腳下有地面（禿鷹在空中不用）', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const e of l.enemies)
+        if (e.kind !== 'vulture')
+          expect(onGround(l, e.x, e.feetY), `${n} 的 ${e.kind}@${e.x} 懸空`).toBe(true)
+  })
+
+  it('礦車軌道兩端各接著地面，車面和地面同高', () => {
+    for (const n of ['w2_1', 'w2_2', 'w2_3']) {
+      const l = levels[n]
+      expect(l.carts.length, n).toBeGreaterThan(0)
+      for (const c of l.carts) {
+        const surface = c.y - 16 // 車面
+        const solidAt = (x: number) =>
+          l.geometry.solids.some(
+            (s) => x >= s.x && x < s.x + s.w && surface >= s.y && surface < s.y + 1,
+          )
+        expect(solidAt(c.x - 8), `${n} 軌道 x=${c.x} 左端沒接上地面`).toBe(true)
+        expect(solidAt(c.x + c.w + 8), `${n} 軌道 x=${c.x} 右端沒接上地面`).toBe(true)
+      }
+    }
+  })
+
+  it('有勾環；勾環不在地形裡；世界地圖的 W2 節點都指到存在的地圖檔', async () => {
+    for (const n of ['w2_1', 'w2_2', 'w2_3']) {
+      expect(levels[n].rings.length, n).toBeGreaterThanOrEqual(3)
+      for (const r of levels[n].rings)
+        expect(
+          levels[n].geometry.solids.some((s) =>
+            overlaps({ x: r.x - 6, y: r.y - 6, w: 12, h: 12 }, s),
+          ),
+        ).toBe(false)
+    }
+    const { LEVEL_NODES } = await import('./worlds')
+    for (const node of LEVEL_NODES.filter((n) => n.world === 2)) {
+      expect(node.file).not.toBeNull()
+      expect(files[`../../../public/levels/${node.file}.tmj`]).toBeDefined()
+    }
+  })
+})

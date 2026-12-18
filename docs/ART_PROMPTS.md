@@ -361,6 +361,45 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ---
 
-## 12. 關卡機關（P9，目前是程式補位，**還沒有提示詞**）
+## 12. 關卡機關（P9，目前是程式補位，**還沒有提示詞**；W2 的礦車與勾環見 §14）
 
 閘門、電力開關、標靶開關、木樁、裂牆、風扇、落石的外觀是 `entities/mechanisms.ts` 裡的簡單形狀（和 W1 的冰牆一樣）。等 6 頂帽子與 6 隻敵人確認風格後，若想換成專用圖，再跟我說，我補提示詞與載入邏輯（都是 16px 格子的可重複拼接圖塊或小物件）。
+
+
+---
+
+## 13. W2 仙人掌峽谷：新敵人與 BOSS（P10）
+
+- **做法**：同 §11（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的棕色小鳥、盤起來的黃蛇、乾草球就是補位）。
+- **配色**：西部沙漠，暖色為主（沙黃、赭紅、仙人掌綠），要和 W1 的冷色敵人、W2 已有的仙人掌槍手（綠）、炸彈螃蟹（紅）區分。都是「被黑霧附身的可愛動物」，眼神壞壞但不嚇人。
+
+| 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
+|---|---|---|---|
+| `vulture.png` | 30×24 | 禿鷹（空中俯衝） | `a chubby little vulture flying with wings half spread, dark brown feathers (#8B5E3C, shadow #7A5230), a bald pinkish-cream head (#E8C9A0) with a hooked yellow beak (#F2B84B), a fluffy cream neck ruff, round black eye with a tilted eyebrow; wider than tall (about 5:4), facing right` |
+| `rattlesnake.png` | 80×64 | BOSS 響尾蛇鏢客 | `a big cute rattlesnake outlaw boss, coiled in a round pile, sandy-gold scales (#D9B45C, shadow #C9A34A) with diamond patterns, wearing a brown cowboy hat (#8A5A3A) and a red bandana (#E2574C) around the neck, a rattle of pale-cream rings (#F2E2B0) at the tail end, small black mischievous eyes with tilted eyebrows, a tiny forked tongue; head raised on the right side facing right, wider than tall (about 5:4)` |
+| `tumbleweed.png` | 16×16 | 滾草球（BOSS 丟出、可套） | `a small round tumbleweed ball of tangled dry twigs (#C9A16A, shadow #7A5230) with a cute mischievous face (two tiny black dot eyes and a small mouth); 1:1. Friendly-ish and easy to recognize, because the player lassos it` |
+
+- **提示詞骨架**：同 §8.1 / §9（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 洋紅底、無陰影、無漸層、無文字）。
+- **檢查重點**：禿鷹縮到 30 px 還認得出是鳥且在俯衝時不像仙人掌槍手；響尾蛇朝右、盤起的底部貼底（碰撞盒約 56×40，貼底置中）、帽子和領巾辨識度高；乾草球和 W1 的小雪球一樣是「小而可套」。
+- **對應 ROADMAP**：P10 W2 的「新敵人」「BOSS」在這三張放好並載入驗證前不打勾。
+
+## 14. W2 關卡機關：礦車、勾環、沙漠圖塊與背景（P10）
+
+### 14.1 沙漠圖塊集
+- **路徑**：`public/art/tilesets/desert.png`（目前是 `scripts/gen_desert_tileset.py` 由 `snow.png` 調色得到的 stand-in）
+- **規格**：和 §1 完全一樣——**144×16**、9 格橫排、順序不可變：0 沙地上緣、1 沙地內部、2 岩石上緣（紅褐）、3 岩石內部、4 木平台（上半 16×8）、5 水、6 水面、7 上坡、8 下坡。W2 關卡只用到沙地（0、1）、木平台（4）、斜坡（7、8）。
+- **提示詞**：同 §1，把雪地描述換成 `sandy desert ground: top edge with a thick warm sand-yellow cap (#E8C480) over a slightly darker orange-tan body (#C49654) with a few tiny pebble speckles`；岩石格 `red-brown canyon rock (#C47050, shadow #964C38)`。風格前綴的配色改成沙漠調：`cheerful desert-canyon palette (sand yellow #E8C480, terracotta #C47050, sky blue #8FC7EE, cactus green #6FC57A, warm wood brown #A86B3C)`（其他世界依此類推；**W1 的前綴不用重生**）。
+
+### 14.2 沙漠視差背景
+- **路徑／尺寸／透明**：同 §2，檔名 `public/art/bg/desert_far.png`、`desert_mid.png`、`desert_near.png`，1280×360，高度剛好 360、左右無縫。
+- **描述**：遠景 `pale warm sky with a few round clouds and distant flat-topped mesas in low-contrast peach-orange silhouettes`；中景 `canyon walls, rock arches and tall saguaro cacti in terracotta tones, empty sky area at the top on solid magenta`；近景 `sparse small details only — dry bushes, small rocks, a wooden fence piece and a cow skull — along the bottom third, everything else solid magenta`。
+- 缺圖時背景用漸層後備（console 會有 `bg-desert-*` 的 Failed to process file，屬預期）。
+
+### 14.3 礦車與勾環（程式補位，圖放好後再告訴我接載入邏輯）
+| 素材 | 建議路徑 | 最終尺寸 | `<描述>` |
+|---|---|---|---|
+| 礦車 | `public/art/items/minecart.png` | 36×22（含輪子，車面頂端到輪底） | `a small wooden mine cart with two iron wheels, brown planks (#A86B3C, shadow #7A5230) bound by dark iron straps, an open top; side view, wider than tall` |
+| 軌道 | `public/art/items/rail.png` | 16×8，可左右無縫重複 | `a short piece of mine-cart railroad track: two thin grey iron rails on top of one wooden sleeper (#6B4226), seamlessly tileable left-to-right` |
+| 套索勾環 | `public/art/items/grapple_ring.png` | 20×28 | `an iron hook post with a big round golden-yellow ring (#FFD96B) hanging from a short grey metal bracket on top, the ring is thick and easy to see; 5:7` |
+
+- **檢查重點**：礦車輪子底部貼軌道面、車面頂端對齊地面高度；勾環縮小後環心仍看得出空洞（玩家要把套索甩進去）。

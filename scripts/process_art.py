@@ -56,6 +56,10 @@ ENEMIES = {
     "beaverforeman": ("enemies", (32, 30), "bottom"),
     "bombcrab": ("enemies", (32, 22), "bottom"),
     "umbrellajelly": ("enemies", (26, 30), "bottom"),
+    # P10 W2（docs/ART_PROMPTS.md §13）
+    "vulture": ("enemies", (30, 24), "bottom"),
+    "rattlesnake": ("enemies", (80, 64), "bottom"),
+    "tumbleweed": ("enemies", (16, 16), "bottom"),
     "aurora_shard": ("items", (24, 24), "center"),
     "star": ("items", (16, 16), "center"),
     "fish": ("items", (22, 14), "center"),

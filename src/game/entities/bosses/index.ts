@@ -1,5 +1,6 @@
 import type { BossKind } from '../../levels/tiled'
 import type { BossBase, BossContext } from './BossBase'
+import { Rattlesnake } from './Rattlesnake'
 import { SnowBear } from './SnowBear'
 
 /** 依種類生成 BOSS。x = 中心、feetY = 腳底；quick = 重生後的重打，入場演出縮短。 */
@@ -13,5 +14,7 @@ export function createBoss(
   switch (kind) {
     case 'snowBear':
       return new SnowBear(ctx, x, feetY, quick)
+    case 'rattlesnake':
+      return new Rattlesnake(ctx, x, feetY, quick)
   }
 }

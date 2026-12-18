@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { BEAR_ORDER, BEAR_PHASES, bossPhase, icicleXs, nextAttack } from './bossLogic'
+import {
+  BEAR_ORDER,
+  BEAR_PHASES,
+  bossPhase,
+  dartAngles,
+  icicleXs,
+  nextAttack,
+  nextSnakeAttack,
+  SNAKE_ORDER,
+  SNAKE_PHASES,
+} from './bossLogic'
 
 describe('bossLogic', () => {
   it('血量一半以下進第二階段', () => {
@@ -37,5 +47,36 @@ describe('bossLogic', () => {
       const slot = (608 - 32) / 5
       for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThan(slot * 0.3)
     }
+  })
+})
+
+describe('響尾蛇鏢客', () => {
+  it('招式從射飛鏢開始，依序輪流', () => {
+    expect(nextSnakeAttack(null)).toBe('dart')
+    const seq: string[] = []
+    let a = nextSnakeAttack(null)
+    for (let i = 0; i < 6; i++) {
+      seq.push(a)
+      a = nextSnakeAttack(a)
+    }
+    expect(seq).toEqual(['dart', 'dash', 'spikes', 'dart', 'dash', 'spikes'])
+    expect(new Set(SNAKE_ORDER).size).toBe(3)
+  })
+
+  it('第二階段更快、飛鏢更多、衝撞更快、尖刺更密、多丟一顆滾草球', () => {
+    expect(SNAKE_PHASES[2].rest).toBeLessThan(SNAKE_PHASES[1].rest)
+    expect(SNAKE_PHASES[2].darts).toBeGreaterThan(SNAKE_PHASES[1].darts)
+    expect(SNAKE_PHASES[2].dashSpeed).toBeGreaterThan(SNAKE_PHASES[1].dashSpeed)
+    expect(SNAKE_PHASES[2].spikes).toBeGreaterThan(SNAKE_PHASES[1].spikes)
+    expect(SNAKE_PHASES[2].tumbleweeds).toBeGreaterThan(SNAKE_PHASES[1].tumbleweeds)
+  })
+
+  it('飛鏢扇形以瞄準角為中心、平均散開', () => {
+    expect(dartAngles(1, 1, 0.5)).toEqual([1])
+    const a = dartAngles(0, 5, 1)
+    expect(a).toHaveLength(5)
+    expect(a[0]).toBeCloseTo(-0.5)
+    expect(a[2]).toBeCloseTo(0)
+    expect(a[4]).toBeCloseTo(0.5)
   })
 })

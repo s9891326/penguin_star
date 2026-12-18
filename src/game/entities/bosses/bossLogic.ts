@@ -34,3 +34,28 @@ export function icicleXs(min: number, max: number, count: number, rand: () => nu
   const slot = (max - min) / count
   return Array.from({ length: count }, (_, i) => min + slot * (i + 0.15 + rand() * 0.7))
 }
+
+/** 響尾蛇鏢客的三種招式，照順序輪流使用。 */
+export type SnakeAttack = 'dart' | 'dash' | 'spikes'
+export const SNAKE_ORDER: readonly SnakeAttack[] = ['dart', 'dash', 'spikes']
+
+/** 下一招（第一次從射飛鏢開始：同時會丟出可以套的滾草球）。 */
+export function nextSnakeAttack(prev: SnakeAttack | null): SnakeAttack {
+  if (prev === null) return SNAKE_ORDER[0]
+  return SNAKE_ORDER[(SNAKE_ORDER.indexOf(prev) + 1) % SNAKE_ORDER.length]
+}
+
+/** 響尾蛇鏢客每個階段的數值。 */
+export const SNAKE_PHASES: Record<
+  BossPhase,
+  { rest: number; darts: number; dashSpeed: number; spikes: number; tumbleweeds: number }
+> = {
+  1: { rest: 1.2, darts: 3, dashSpeed: 210, spikes: 3, tumbleweeds: 1 },
+  2: { rest: 0.75, darts: 5, dashSpeed: 290, spikes: 5, tumbleweeds: 2 },
+}
+
+/** 飛鏢扇形的發射角：以 aim 為中心、總寬 spread（弧度）平均分成 count 發。 */
+export function dartAngles(aim: number, count: number, spread: number): number[] {
+  if (count <= 1) return [aim]
+  return Array.from({ length: count }, (_, i) => aim - spread / 2 + (spread * i) / (count - 1))
+}

@@ -13,6 +13,8 @@ export const ENEMY_TEX = {
   beaverForeman: 'enemy-beaverforeman',
   bombCrab: 'enemy-bombcrab',
   umbrellaJelly: 'enemy-umbrellajelly',
+  // P10：W2 新敵人（提示詞見 docs/ART_PROMPTS.md §13）
+  vulture: 'enemy-vulture',
 } as const
 export const ITEM_TEX = { star: 'item-star', fish: 'item-fish' } as const
 
@@ -31,6 +33,7 @@ export const ENEMY_ART: [key: string, path: string][] = [
   [ENEMY_TEX.beaverForeman, 'art/enemies/beaverforeman.png'],
   [ENEMY_TEX.bombCrab, 'art/enemies/bombcrab.png'],
   [ENEMY_TEX.umbrellaJelly, 'art/enemies/umbrellajelly.png'],
+  [ENEMY_TEX.vulture, 'art/enemies/vulture.png'],
   [ITEM_TEX.star, 'art/items/star.png'],
   [ITEM_TEX.fish, 'art/items/fish.png'],
 ]
@@ -215,6 +218,37 @@ const SPECS: Spec[] = [
       )
       dot(ctx, 17, 17, 1.6)
       dot(ctx, 11, 17, 1.6)
+    },
+  },
+  {
+    // 禿鷹（佔位）：棕色圓身體 + 光頭 + 勾嘴 + 翅膀，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §13）
+    key: ENEMY_TEX.vulture,
+    w: 30,
+    h: 24,
+    draw: (ctx) => {
+      poly(
+        ctx,
+        [
+          [6, 12],
+          [0, 3],
+          [14, 8],
+          [18, 12],
+        ],
+        '#7a5230',
+      )
+      blob(ctx, 14, 15, 9, 6, '#8b5e3c')
+      blob(ctx, 22, 9, 5, 5, '#e8c9a0')
+      poly(
+        ctx,
+        [
+          [26, 8],
+          [30, 11],
+          [26, 12],
+        ],
+        '#f2b84b',
+      )
+      dot(ctx, 23, 8, 1.4)
     },
   },
   {

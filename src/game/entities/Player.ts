@@ -10,6 +10,8 @@ import { PenguinRig } from '../art/PenguinRig'
 import { DEFAULT_HAT } from '../art/penguinParts'
 import type { GameInput } from '../systems/input'
 import { Lasso } from '../systems/lasso'
+import { ringInReach, startSwing, stepSwing, swingPosition, swingVelocity } from '../systems/swing'
+import type { Swing, SwingParams } from '../systems/swing'
 import { approach, overlaps, pointInRects } from './playerLogic'
 import type { Geometry, Rect } from './playerLogic'
 import { tuning } from './playerTuning'
@@ -45,6 +47,9 @@ export class Player implements AbilityHost {
   private input: GameInput
   private link: PlayerLink
   private lasso = new Lasso<Grabbable>()
+  /** 掛在勾環上盪的時候（W2）；null = 沒在盪 */
+  private swing: Swing | null = null
+  private swingTime = 0
   private rope: Phaser.GameObjects.Graphics
   private abilityRt = newRuntime()
   /** 動作動畫覆蓋（套索、吸收、歡呼…）：依序播放，第一個是目前的 */
@@ -124,6 +129,19 @@ export class Player implements AbilityHost {
 
   raiseShield() {
     this.shieldOn = true
+  }
+
+  /** 被移動平台（礦車）帶著走：水平位移 dx，外觀同步。 */
+  nudge(dx: number) {
+    this.zone.x += dx
+    this.body.position.x += dx
+    this.body.updateCenter()
+    this.syncRig()
+  }
+
+  /** 正掛在勾環上盪嗎？ */
+  get swinging() {
+    return this.swing !== null
   }
 
   /** 雨傘舉著嗎？（落石、從上方來的彈會被擋住） */
@@ -276,6 +294,12 @@ export class Player implements AbilityHost {
       if (b.velocity.y < 0) b.velocity.y = Math.min(b.velocity.y, -t.swimExitHop)
       this.coyote = t.coyoteTime
       this.state = 'fall'
+    }
+
+    // ───────── 盪勾環 ─────────
+    if (this.swing) {
+      this.updateSwing(dt, dir)
+      return
     }
 
     // ───────── 計時器 ─────────
@@ -462,6 +486,7 @@ export class Player implements AbilityHost {
 
   /** 中斷進行中的套索 / 能力 / 衝刺 / 覆蓋動畫（受傷、入水、重生）。 */
   private cancelActions() {
+    this.swing = null
     this.lasso.cancel()?.release()
     this.dashTime = 0
     this.overrides = []
@@ -496,8 +521,77 @@ export class Player implements AbilityHost {
   }
 
   private throwLasso() {
+    const t = tuning
+    const ring = ringInReach(
+      this.link.rings(),
+      this.hand(),
+      this.facing,
+      t.ringReachX,
+      t.ringReachUp,
+      t.ringReachDown,
+    )
+    if (ring) return this.grabRing(ring)
     this.lasso.start()
     this.queueAnim('lasso', 0.3)
+  }
+
+  private swingParams(): SwingParams {
+    const t = tuning
+    return {
+      gravity: t.gravity,
+      pump: t.swingPump,
+      damping: t.swingDamping,
+      maxAngle: t.swingMaxAngle,
+      minLen: t.swingMinLen,
+      maxLen: t.swingMaxLen,
+    }
+  }
+
+  /** 套索甩上勾環：用目前的位置與速度當作鐘擺的起點。 */
+  private grabRing(ring: { x: number; y: number }) {
+    const b = this.body
+    this.sliding = false
+    this.jumping = false
+    this.dashTime = 0
+    if (this.crouched && this.canStand()) this.setCrouched(false)
+    this.swing = startSwing(
+      ring,
+      { x: b.center.x, y: b.center.y },
+      { x: b.velocity.x, y: b.velocity.y },
+      this.swingParams(),
+    )
+    this.swingTime = 0
+    this.queueAnim('lasso', 0.3)
+  }
+
+  /** 盪的時候：← → 推擺，跳 / 套索鍵 / 撞到東西就鬆手飛出去。 */
+  private updateSwing(dt: number, dir: number) {
+    const swing = this.swing!
+    const b = this.body
+    const inp = this.input
+    const release = inp.justPressed('jump') || inp.justPressed('action') || inp.justPressed('down')
+    this.swingTime += dt
+    // 腳踩著地面盪是正常的（只忽略下方）；撞牆 / 撞頭才鬆手，剛掛上的 0.15 秒先不算
+    const bumped = this.swingTime > 0.15 && (b.blocked.left || b.blocked.right || b.blocked.up)
+    if (release || bumped) {
+      const v = swingVelocity(swing)
+      this.swing = null
+      b.velocity.x = v.x
+      b.velocity.y = v.y - (inp.justPressed('jump') ? tuning.swingReleaseHop : 0)
+      this.flapsLeft = this.flapCap
+      this.coyote = 0
+      this.state = 'jump'
+      this.finish(false)
+      return
+    }
+    stepSwing(swing, dt, dir, this.swingParams())
+    if (dir !== 0) this.facing = dir as 1 | -1
+    // 朝圓弧上的目標位置前進（碰撞由 Arcade 處理，撞到就會鬆手）
+    const target = swingPosition(swing)
+    b.velocity.x = (target.x - b.center.x) / dt
+    b.velocity.y = (target.y - b.center.y) / dt
+    this.state = 'jump'
+    this.finish(false)
   }
 
   private stepLasso(dt: number) {
@@ -616,6 +710,12 @@ export class Player implements AbilityHost {
   private drawRope() {
     const g = this.rope
     g.clear()
+    if (this.swing) {
+      const hand = this.hand()
+      g.lineStyle(2, 0xc98a55)
+      g.lineBetween(hand.x, hand.y, this.swing.anchor.x, this.swing.anchor.y)
+      return
+    }
     if (!this.lasso.active) return
     const hand = this.hand()
     const tip = this.tip(this.lasso.len)
