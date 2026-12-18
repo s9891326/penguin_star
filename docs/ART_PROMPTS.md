@@ -485,7 +485,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 - **描述**：遠景 `pale warm sky with a few round clouds and distant flat-topped mesas in low-contrast peach-orange silhouettes`；中景 `canyon walls, rock arches and tall saguaro cacti in terracotta tones, empty sky area at the top on solid magenta`；近景 `sparse small details only — dry bushes, small rocks, a wooden fence piece and a cow skull — along the bottom third, everything else solid magenta`。
 - 缺圖時背景用漸層後備（console 會有 `bg-desert-*` 的 Failed to process file，屬預期）。
 
-### 14.3 礦車與勾環（程式補位，圖放好後再告訴我接載入邏輯）
+### 14.3 礦車與勾環（圖已放入並接上載入，缺圖時自動用程式補位）
 | 素材 | 建議路徑 | 最終尺寸 | `<描述>` |
 |---|---|---|---|
 | 礦車 | `public/art/items/minecart.png` | 36×22（含輪子，車面頂端到輪底） | `a small wooden mine cart with two iron wheels, brown planks (#A86B3C, shadow #7A5230) bound by dark iron straps, an open top; side view, wider than tall` |

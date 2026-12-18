@@ -18,6 +18,7 @@ import {
   SHARD_TEX,
   TILESET_PATH,
   tilesetKey,
+  W2_ITEM_ART,
   tilesetPath,
 } from '../art/levelArt'
 import { texKey } from '../art/penguinParts'
@@ -210,6 +211,7 @@ export class LevelScene extends Phaser.Scene {
       [TILESET_KEY, TILESET_PATH],
       [SHARD_TEX, SHARD_PATH],
       ...Object.values(FLAG_ART).map((a): [string, string] => [a.key, a.path]),
+      ...Object.values(W2_ITEM_ART).map((a): [string, string] => [a.key, a.path]),
       ...ENEMY_ART,
       ...BOSS_ART,
     ]
@@ -714,8 +716,17 @@ export class LevelScene extends Phaser.Scene {
         .setAlpha(alpha)
     }
 
-    // TODO: 換成 Gemini 圖（勾環，見 docs/ART_PROMPTS.md §14）
     for (const r of this.level.rings) {
+      // 圖 20×28：環在上半，物件座標 = 環心
+      if (this.textures.exists(W2_ITEM_ART.ring.key)) {
+        this.add
+          .image(r.x, r.y, W2_ITEM_ART.ring.key)
+          .setOrigin(0.5, 0.36)
+          .setScale(1 / ART_SCALE)
+          .setDepth(3)
+        continue
+      }
+      // 缺圖後備
       const g = this.add.graphics().setDepth(3)
       g.lineStyle(3, 0x3a2a20, 1)
       g.strokeCircle(r.x, r.y, 7)

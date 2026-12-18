@@ -1,4 +1,6 @@
 import Phaser from 'phaser'
+import { ART_SCALE } from '../art/artScale'
+import { W2_ITEM_ART } from '../art/levelArt'
 import { overlaps } from './playerLogic'
 import type { Rect } from './playerLogic'
 
@@ -23,6 +25,7 @@ export class MineCart {
   private readonly box: Phaser.GameObjects.Rectangle
   private readonly gfx: Phaser.GameObjects.Graphics
   private readonly wheels: Phaser.GameObjects.Graphics
+  private readonly cartImg?: Phaser.GameObjects.Image
 
   /** rail = 軌道範圍（y 是軌道面）；礦車從左端出發。platforms = 玩家站得上去的單向平台群組（只擋上方）。 */
   constructor(scene: Phaser.Scene, rail: Rect, platforms: Phaser.GameObjects.Group) {
@@ -41,7 +44,16 @@ export class MineCart {
     platforms.add(this.box)
     this.gfx = scene.add.graphics().setDepth(2)
     this.wheels = scene.add.graphics().setDepth(4)
-    this.drawRail()
+    if (scene.textures.exists(W2_ITEM_ART.cart.key)) {
+      // 有 Gemini 圖：車身改用圖（輪底對齊軌道面），不畫補位輪子
+      this.box.setAlpha(0)
+      this.cartImg = scene.add
+        .image(0, 0, W2_ITEM_ART.cart.key)
+        .setOrigin(0.5, 1)
+        .setScale(1 / ART_SCALE)
+        .setDepth(4)
+    }
+    this.drawRail(scene)
     this.draw()
   }
 
@@ -112,10 +124,19 @@ export class MineCart {
     return { x: this.body.x, y: this.body.y, w: CART_W, h: CART_H }
   }
 
-  private drawRail() {
+  private drawRail(scene: Phaser.Scene) {
     const { x, y, w } = this.rail
     const g = this.gfx
-    // TODO: 換成 Gemini 圖（礦車軌道，見 docs/ART_PROMPTS.md §14）
+    if (this.rail.w > 0 && scene.textures.exists(W2_ITEM_ART.rail.key)) {
+      // 軌道圖 16×8，軌面在圖上緣附近；左右重複鋪滿
+      scene.add
+        .tileSprite(x, y - 1, w, 8, W2_ITEM_ART.rail.key)
+        .setOrigin(0, 0)
+        .setTileScale(1 / ART_SCALE)
+        .setDepth(2)
+      return
+    }
+    // 缺圖後備
     g.fillStyle(0x6b4226, 1)
     for (let tx = x + 4; tx < x + w; tx += 12) g.fillRect(tx, y + 1, 6, 5)
     g.fillStyle(0x7d7d8a, 1)
@@ -126,6 +147,10 @@ export class MineCart {
 
   private draw() {
     const r = this.platformRect()
+    if (this.cartImg) {
+      this.cartImg.setPosition(r.x + CART_W / 2, r.y + CART_H)
+      return
+    }
     // 車身是 rectangle（跟著物理 body 走）；輪子與車斗邊緣用 Graphics 疊在上面
     const wheels = this.wheels
     wheels.clear()

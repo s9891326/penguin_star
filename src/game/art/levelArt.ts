@@ -24,3 +24,10 @@ export const BG_LAYERS = [
 
 export const bgKey = (set: string, layer: string) => `bg-${set}-${layer}`
 export const bgPath = (set: string, layer: string) => `art/bg/${set}_${layer}.png`
+
+/** W2 道具：礦車、軌道、勾環（圖是遊戲內尺寸的 4 倍，沒圖時各自用程式補位） */
+export const W2_ITEM_ART = {
+  cart: { key: 'item-minecart', path: 'art/items/minecart.png' },
+  rail: { key: 'item-rail', path: 'art/items/rail.png' },
+  ring: { key: 'item-grapple-ring', path: 'art/items/grapple_ring.png' },
+} as const
