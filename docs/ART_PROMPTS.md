@@ -213,15 +213,15 @@ centered, filling about 80% of the image, front view, perfectly upright.
 
 | 檔名 | `<描述>` |
 |---|---|
-| `blue_body` | `the bare body of a chubby round penguin: a plump egg / water-drop shape, wider at the bottom with a flat-ish base, about as wide as it is tall (52:56). Blue (#3F7FD6, shadow #2E62B0) back and head cap; a large white face-and-belly mask (#FFFFFF, shadow #E3ECF7) starting about 25% below the top and covering the whole front down to the bottom edge, leaving a thin blue border on both sides. NO eyes, NO beak, NO cheeks, NO wings, NO feet, NO hat, NO badge: the white mask must be completely blank, because those parts are separate layers` |
+| `blue_body` | `the bare body of a chubby round penguin: a plump egg / water-drop shape, wider at the bottom with a flat-ish base, about as wide as it is tall (52:56). Blue (#3F7FD6, shadow #2E62B0) back and head cap; a large white face-and-belly mask (#FFFFFF, shadow #E3ECF7) starting about 25% below the top and covering the whole front down to the bottom edge, leaving a thin blue border on both sides. NO eyes, NO beak, NO cheeks, NO wings, NO feet, NO hat, NO badge: the white mask must be completely blank, because those parts are separate layers. The WHOLE body must be fully visible inside the image with a clear magenta margin on all four sides (nothing cropped at the bottom or the sides), a complete egg shape with a flat-ish base, NOT a half-body portrait. Perfectly symmetrical front view, not turned sideways. The white mask is ONE single smooth continuous heart/rounded shape: NO blue wedge, NO blue notch, NO blue nose-like oval in the middle of the white area. Use the attached reference only for colors, outline thickness and rendering style, NOT for composition or pose` |
 | `blue_wing` | `one single penguin flipper hanging straight down, a rounded paddle shape, narrower at the top (the shoulder) and widest near the lower third, rounded tip at the bottom, 1:2 tall (16:28). Blue (#3F7FD6, shadow #2E62B0). No arm, no body` |
 | `blue_badge` | `a golden five-pointed sheriff star badge, slightly rounded points, small round dimple in the center, warm gold (#E9B44C, shade #B8862B) with a tiny white highlight, 1:1` |
 | `blue_hat_cowboy` | `a brown cowboy hat seen from the front: brim curved up at both sides and drooping slightly in the middle, a crown with a soft pinch in the top, a darker hat band. Hat brown #A86B3C, shade #8A5530, band #6B4226. Wider than tall (58:34). No snow, no head under it` |
-| `black_*` | 同上，但先附上已生成好的 `blue_*` 那張當第二張參考圖，加一句 `Same shape, same pose, same proportions; only recolor it.`，配色見下方 |
+| `black_*` | 同上，但先附上已生成好的 `blue_*` 那張當第二張參考圖，加一句 `Same shape, same pose, same proportions; only recolor it.`，配色見下方。**`black_hat_cowboy` 特別注意**：必須是深灰色帽子（`#555868`、暗部 `#40424F`、帽帶 `#23242E`），**不可以是棕色**；請再加一句 `The hat must be dark grey, NOT brown. Keep the exact same hat shape as the attached brown hat.`（曾經生成成和藍色版一模一樣的棕色，要重生成） |
 | `shared_foot` | `one single orange penguin foot seen from above and slightly front: three rounded chubby toes joined by a small web, orange #F5A524, wider than tall (18:10)` |
 | `shared_blush` | `two soft pink cheek blush ovals (#F6A9B5) side by side in the same image, far apart: the empty gap between them is about twice the width of one oval. No outline, very wide and short (44:10)` |
 | `shared_hat_fire` | `a red-orange cowboy hat (#E8552F, shade #C13F1E, golden-yellow band #FFD25A), same shape and size as a normal cowboy hat, with a cartoon flame (#FFB02E outer, #FFE45C inner) licking up from the top of the crown. Slightly taller than wide (58:46)` |
-| `shared_hat_ice` | `a pale-blue cowboy hat (#8CCDEE, shade #5FA9D6, white-blue band #E8F8FF), same shape and size as a normal cowboy hat, with three tall pointed ice crystals (#D8F4FF with white highlights) sticking up from the top of the crown. Slightly taller than wide (58:46)` |
+| `shared_hat_ice` | `a pale-blue cowboy hat (#8CCDEE, shade #5FA9D6, white-blue band #E8F8FF), same shape and size as a normal cowboy hat, WITH A WIDE CURVED BRIM (brim curved up at both sides, NOT a fur hat, NOT ear flaps, NOT a crown or tiara), with three tall pointed ice crystals (#D8F4FF with white highlights) sticking up from the top of the crown only. Slightly taller than wide (58:46)`。重生成時附上 `shared_hat_fire.png` 當第二張參考圖，加一句 `Same hat shape and brim as the attached fire hat; only change the colors and the decoration on top.` |
 
 **小黑配色**（`black_*`）：身體與翅膀 `#2B2D3A`（暗部 `#1C1D27`），白色臉罩不變；警徽改銀色 `#C9CED6`（暗部 `#8E95A3`）；牛仔帽深灰 `#555868`（暗部 `#40424F`、帽帶 `#23242E`）。
 **`black_scarf`** 描述：`a red neckerchief seen from the front: a curved band across the top, with a triangular piece hanging down in the middle like a bandana, red #D9383A, shadow #A92427, wider than tall (34:23)`。
@@ -240,7 +240,7 @@ of empty magenta (at least one full row height) so the rows are clearly separate
 1) open eyes: big glossy black ovals (#1E1E2A) with one large and one small white highlight;
 2) closed eyes: two calm downward-curved lines, like sleeping;
 3) happy eyes: two upward arcs like ^ ^;
-4) hurt eyes: two bold X marks;
+4) hurt eyes: two identical bold dark-brown X marks, left and right exactly the same size and style (no spirals, no swirls, no < > shapes, no sweat drops, no stars);
 5) determined eyes: black ovals with one large highlight, each with a thick dark-brown eyebrow slanting
    down toward the center.
 Solid magenta (#FF00FF) background, no shadow, no gradient, no text, no numbers, no row labels.

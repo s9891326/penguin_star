@@ -82,7 +82,11 @@ async function geminiCanvas(
   const refVariant = REF_VARIANT[part]
   const refArt = refVariant ? (getPartArt(palette, part, refVariant) ?? art) : art
   const target = await contentBox(refArt)
-  const dest = fitInto({ w: png.naturalWidth, h: png.naturalHeight }, target, PART_ANCHOR[part])
+  // 身體要和臉罩、眼、喙的固定位置對齊，所以拉伸填滿輪廓，不等比縮放
+  const dest =
+    part === 'body'
+      ? target
+      : fitInto({ w: png.naturalWidth, h: png.naturalHeight }, target, PART_ANCHOR[part])
 
   const canvas = document.createElement('canvas')
   canvas.width = art.w * TEXTURE_SCALE
