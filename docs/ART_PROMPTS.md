@@ -176,17 +176,18 @@ because a dialog box will cover it. Important details sit in the upper half.
 
 ## 7. 企鵝部件（角色換成 Gemini 圖）
 
-- **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）會把每張圖**自動對齊到原本 SVG 部件的輪廓**，所以圖的位置不必精準，**只要形狀比例接近、風格一致**。缺哪張就用程式版補哪張，可以分批放。
+- **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）依 `geminiParts.ts` 的 `PART_LAYOUT`（每張圖的寬度與軸心）擺放，**不做自動對齊**；換圖時要一起重新量版位，並用 `?dev=character` 檢查。缺哪張就用程式版補哪張，可以分批放。
 - **原圖放哪**：`art_src/penguin/<檔名>.png`（洋紅底、1024 以上的正方形大圖即可，不用縮）。放好後跟我說一聲，或自己跑 `python scripts/process_art.py`（去背、裁邊、拆表格、輸出到 `public/art/penguin/`，並列出還缺哪些）。
-- **共用參考圖**：每次生成都**附上 `art_src/portraits_1024/blue_normal.png`**（小黑用 `black_normal.png`）當角色與畫風參考，提示詞加一句 `Match the character design, colors and rendering style of the attached reference image exactly.`
-- **每張都要**：完整貼上上面的〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`
+- **目前採用的圖**：身體、翅膀、腳、警徽、領巾、眼睛、牛仔帽、火焰帽、冰晶帽都從 `art_src/penguin/` 的合輯圖裁出，來源與裁切框在 `scripts/process_art.py` 的 `PENGUIN_CROPS`、`EYES`（身體例外：用單張 `blue_body.png`，小黑身體由它換色）。下面的單張檔名只剩身體、喙、腮紅與 6 頂能力帽還在用；其他部件要換圖，請改裁切表。
+- **共用參考圖**：每次生成都**附上 `art_src/portraits_1024/blue_normal.png`**（小黑用 `black_normal.png`）當角色與畫風參考，提示詞加一句 `Match the character design, colors and rendering style of the attached reference image exactly.`**身體例外**：不要附頭像，見 7.2.1。
+- **每張都要**：完整貼上上面的〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`（身體例外，見 7.2.1）
 - **關鍵**：這是「拆開的零件」，**不要**畫成完整的企鵝。每張只有該部件，其他部位（臉、翅膀、腳、帽子…）都不能出現。
 
 ### 7.1 檔名與規格總表（13 張單圖 + 2 張表格 = 15 次生成，腳本輸出 20 個檔）
 
 | 原圖檔名（`art_src/penguin/`） | 內容 | 形狀比例（寬:高） | 張數 |
 |---|---|---|---|
-| `blue_body.png` | 小藍身體（**含白色臉罩＋肚子**，沒有五官） | 52 : 56 | 1 |
+| `blue_body.png` | 小藍的頭＋身體（**含白色臉與肚子**，沒有五官、翅膀、腳），微側面 | 約 2 : 3 | 1 |
 | `blue_wing.png` | 小藍單邊翅膀 | 16 : 28 | 1 |
 | `blue_badge.png` | 金色警長星 | 1 : 1 | 1 |
 | `blue_hat_cowboy.png` | 棕色牛仔帽 | 58 : 34 | 1 |
@@ -213,11 +214,11 @@ centered, filling about 80% of the image, front view, perfectly upright.
 
 | 檔名 | `<描述>` |
 |---|---|
-| `blue_body` | `the bare body of a chubby round penguin: a plump egg / water-drop shape, wider at the bottom with a flat-ish base, about as wide as it is tall (52:56). Blue (#3F7FD6, shadow #2E62B0) back and head cap; a large white face-and-belly mask (#FFFFFF, shadow #E3ECF7) starting about 25% below the top and covering the whole front down to the bottom edge, leaving a thin blue border on both sides. NO eyes, NO beak, NO cheeks, NO wings, NO feet, NO hat, NO badge: the white mask must be completely blank, because those parts are separate layers. The WHOLE body must be fully visible inside the image with a clear magenta margin on all four sides (nothing cropped at the bottom or the sides), a complete egg shape with a flat-ish base, NOT a half-body portrait. Perfectly symmetrical front view, not turned sideways. The white mask is ONE single smooth continuous heart/rounded shape: NO blue wedge, NO blue notch, NO blue nose-like oval in the middle of the white area. Use the attached reference only for colors, outline thickness and rendering style, NOT for composition or pose` |
+| `blue_body`／`black_body` | **不要用上面的骨架**，改用下方 7.2.1 的獨立提示詞 |
 | `blue_wing` | `one single penguin flipper hanging straight down, a rounded paddle shape, narrower at the top (the shoulder) and widest near the lower third, rounded tip at the bottom, 1:2 tall (16:28). Blue (#3F7FD6, shadow #2E62B0). No arm, no body` |
 | `blue_badge` | `a golden five-pointed sheriff star badge, slightly rounded points, small round dimple in the center, warm gold (#E9B44C, shade #B8862B) with a tiny white highlight, 1:1` |
 | `blue_hat_cowboy` | `a brown cowboy hat seen from the front: brim curved up at both sides and drooping slightly in the middle, a crown with a soft pinch in the top, a darker hat band. Hat brown #A86B3C, shade #8A5530, band #6B4226. Wider than tall (58:34). No snow, no head under it` |
-| `black_*` | 同上，但先附上已生成好的 `blue_*` 那張當第二張參考圖，加一句 `Same shape, same pose, same proportions; only recolor it.`，配色見下方。**`black_hat_cowboy` 特別注意**：必須是深灰色帽子（`#555868`、暗部 `#40424F`、帽帶 `#23242E`），**不可以是棕色**；請再加一句 `The hat must be dark grey, NOT brown. Keep the exact same hat shape as the attached brown hat.`（曾經生成成和藍色版一模一樣的棕色，要重生成） |
+| `black_*`（身體除外） | 同上，但先附上已生成好的 `blue_*` 那張當第二張參考圖，加一句 `Same shape, same pose, same proportions; only recolor it.`，配色見下方。**`black_hat_cowboy` 特別注意**：必須是深灰色帽子（`#555868`、暗部 `#40424F`、帽帶 `#23242E`），**不可以是棕色**；請再加一句 `The hat must be dark grey, NOT brown. Keep the exact same hat shape as the attached brown hat.`（曾經生成成和藍色版一模一樣的棕色，要重生成） |
 | `shared_foot` | `one single orange penguin foot seen from above and slightly front: three rounded chubby toes joined by a small web, orange #F5A524, wider than tall (18:10)` |
 | `shared_blush` | `two soft pink cheek blush ovals (#F6A9B5) side by side in the same image, far apart: the empty gap between them is about twice the width of one oval. No outline, very wide and short (44:10)` |
 | `shared_hat_fire` | `a red-orange cowboy hat (#E8552F, shade #C13F1E, golden-yellow band #FFD25A), same shape and size as a normal cowboy hat, with a cartoon flame (#FFB02E outer, #FFE45C inner) licking up from the top of the crown. Slightly taller than wide (58:46)` |
@@ -225,6 +226,67 @@ centered, filling about 80% of the image, front view, perfectly upright.
 
 **小黑配色**（`black_*`）：身體與翅膀 `#2B2D3A`（暗部 `#1C1D27`），白色臉罩不變；警徽改銀色 `#C9CED6`（暗部 `#8E95A3`）；牛仔帽深灰 `#555868`（暗部 `#40424F`、帽帶 `#23242E`）。
 **`black_scarf`** 描述：`a red neckerchief seen from the front: a curved band across the top, with a triangular piece hanging down in the middle like a bandana, red #D9383A, shadow #A92427, wider than tall (34:23)`。
+
+#### 7.2.1 身體專用提示詞（小藍、小黑）
+
+**目標造型**：`art_src/penguin/ref_blue_full.png`（圓頭＋胖身體、脖子微微內縮、微側面朝右、臉中間有藍色鼻樑）。
+
+**使用方式**：
+
+1. 開**新對話**，只附 `art_src/penguin/ref_blue_full.png`。**不要附** `f56ef89f-….png`（舊的水滴形身體，ChatGPT 會照抄），也不要附 `blue_normal.png`（半身像，下半身會被切掉）。
+2. 下面整段直接貼上，**不要加共用風格前綴**。做法是「編輯這張圖、把零件拿掉」，不是重新畫一隻。
+3. 畫布選直式 2:3。結果不對就開新對話重來。
+
+**小藍 `blue_body.png`**：
+
+```
+Edit the attached image. Keep this exact penguin, but remove the removable parts so that only its
+bare head and body remain. Do not redesign it and do not simplify it into an egg or a gumdrop.
+
+KEEP EXACTLY AS IN THE ATTACHED IMAGE
+- The same slight 3/4 view, with the face turned toward the right side of the image.
+- The same silhouette: a big round head sitting on a wider chubby body, with a soft pinch at the neck
+  where the head meets the body.
+- The same white face: two rounded white lobes separated by a blue wedge that comes down from the forehead
+  between the eyes. The right lobe is narrower because of the 3/4 view.
+- The same separate white oval belly below the face, with the small pale-blue chin shadow between them.
+- The same blue colors, flat two-tone shading, line thickness and dark outline.
+
+REMOVE, AND FILL IN WHAT WAS BEHIND
+- Hat and snow: draw the complete smooth round blue top of the head, like a ball. No flat top, no dent,
+  no ear-like corners.
+- Both eyes and both pink cheeks: plain white.
+- Beak: remove it completely. The blue wedge ends in a short soft rounded point just above where the beak
+  was, and everything below it is plain white. No blue oval and no beak outline left behind.
+- Gold star badge: plain white belly.
+- Both wings: remove them completely, including their outlines. Draw the smooth blue side of the body
+  that was behind them, from the neck down to the base.
+- Both orange feet: close the bottom of the body with a smooth, wide, gently curved base and outline.
+
+FRAMING
+- Show the whole head and the whole body down to the base, centered, with empty margin on all four sides.
+  Nothing is cropped.
+- Background: one flat solid magenta #FF00FF, no ground, no shadow, no glow, no text.
+- The result is one single object: a blank penguin head and body with no face features, no wings,
+  no feet, no hat and no accessories.
+```
+
+**小黑 `black_body.png`**：先完成小藍，再開新對話，只附**完成的小藍身體圖**，貼上：
+
+```
+Edit the attached image. Change ONLY the blue areas to near-black; this is a pure recolor.
+- Main blue becomes #2B2D3A. Darker blue shadow becomes #1C1D27.
+- Keep the white areas, their pale-blue shadows, the dark outline and the solid magenta #FF00FF
+  background exactly as they are.
+- Keep the silhouette, proportions, size, position and the shape of the white areas identical, so the two
+  images line up exactly when overlaid.
+- Do not redraw, rotate, crop, resize or restyle anything. Do not add eyes, a beak, wings, feet, a hat,
+  a scarf, a badge, text or any other object.
+```
+
+**檢查重點**：頭頂是完整圓形；頭和身體分得出來；藍色鼻樑還在、但沒有喙的殘影；沒有翅膀、腳、五官；底部完整、四邊都有洋紅空白。
+
+> 腳本直接讀 `art_src/penguin/blue_body.png`，`black_body` 由它自動換色，**小黑不必另外生成**。換新的身體圖後跑 `python scripts/process_art.py body`；若尺寸或構圖不同，要同步改 `PENGUIN_CROPS` 的裁切框、`PART_LAYOUT` 與 `PenguinRig.ts` 的 `REST`（五官、翅膀、帽子、腳的位置）。
 
 ### 7.3 表格（一次生成多列，腳本自動拆開）
 
@@ -322,7 +384,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ## 10. 6 頂能力帽（P9）
 
-- **做法**：和 §7 的 `shared_hat_fire`／`shared_hat_ice` 完全一樣——兩隻企鵝共用、一頂一張，原圖放 `art_src/penguin/<檔名>.png`（洋紅底、1024 以上），跑 `python scripts/process_art.py` 去背輸出到 `public/art/penguin/`。載入程式已就緒（`art/geminiParts.ts` 對 `shared_hat_<能力>` 自動對齊到帽子輪廓），**缺圖時用簡單形狀的補位帽**（`art/abilityHats.ts`），可以分批放。
+- **做法**：和 §7 的 `shared_hat_fire`／`shared_hat_ice` 完全一樣——兩隻企鵝共用、一頂一張，原圖放 `art_src/penguin/<檔名>.png`（洋紅底、1024 以上），跑 `python scripts/process_art.py` 去背輸出到 `public/art/penguin/`。載入程式已就緒（`art/geminiParts.ts` 對 `shared_hat_<能力>` 依 `PART_LAYOUT` 擺放），**缺圖時用簡單形狀的補位帽**（`art/abilityHats.ts`），可以分批放。
 - **共用參考圖**：附上 `art_src/portraits_1024/blue_normal.png` 與已完成的 `shared_hat_fire.png`（讓帽型一致），加一句 `Match the rendering style of the attached images exactly; same hat shape and size as the attached fire hat, only change the colors and the decoration on top.`
 - **每張都要**：完整貼上〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`
 - **尺寸比例**：和火焰帽相同，**58 : 46**（略高於寬）。頂飾要立在帽頂，不要蓋住帽沿。

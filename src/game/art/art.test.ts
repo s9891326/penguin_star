@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import './abilityHats' // 註冊火焰帽、冰晶帽
 import { ACTION_NAMES, ACTIONS, PART_IDS, normalizeTime, sampleAction } from './animations'
 import { PALETTES } from './palettes'
-import { fitInto, geminiPartFile } from './geminiParts'
-import { FX_VARIANTS, getPartArt, paletteVariants } from './penguinParts'
+import { geminiPartFile, PART_LAYOUT } from './geminiParts'
+import { EYE_KINDS, FX_VARIANTS, getPartArt, paletteVariants } from './penguinParts'
 
 describe('動作資料', () => {
   it('涵蓋 GDD §7.2 的 18 個動作與 6 個能力攻擊動作', () => {
@@ -132,13 +132,25 @@ describe('Gemini 部件圖約定', () => {
     ) // fmt: skip
   })
 
-  it('fitInto：等比縮進目標框，依 anchor 垂直對齊、水平置中', () => {
-    const target = { x: 10, y: 20, w: 40, h: 20 }
-    const src = { w: 100, h: 100 } // 受高度限制 → 20×20
-    expect(fitInto(src, target, 'center')).toEqual({ x: 20, y: 20, w: 20, h: 20 })
-    const wide = { w: 200, h: 50 } // 受寬度限制 → 40×10
-    expect(fitInto(wide, target, 'top')).toEqual({ x: 10, y: 20, w: 40, h: 10 })
-    expect(fitInto(wide, target, 'bottom')).toEqual({ x: 10, y: 30, w: 40, h: 10 })
-    expect(fitInto(wide, target)).toEqual({ x: 10, y: 25, w: 40, h: 10 })
+  it('每張部件圖都有指定版位，軸心落在圖內', () => {
+    for (const p of Object.values(PALETTES)) {
+      for (const { part, variant } of paletteVariants(p)) {
+        const file = geminiPartFile(p.id, part, variant)
+        if (!file) continue
+        const l = PART_LAYOUT[file]
+        expect(l, file).toBeDefined()
+        for (const v of [l.px, l.py]) {
+          expect(v).toBeGreaterThanOrEqual(0)
+          expect(v).toBeLessThanOrEqual(1)
+        }
+      }
+    }
+  })
+
+  it('兩隻企鵝的身體、同一部件的各表情版位相同（切換時不會跳動）', () => {
+    expect(PART_LAYOUT.black_body).toEqual(PART_LAYOUT.blue_body)
+    for (const kind of EYE_KINDS)
+      expect(PART_LAYOUT[`shared_eyes_${kind}`]).toEqual(PART_LAYOUT.shared_eyes_open)
+    expect(PART_LAYOUT.shared_beak_open).toEqual(PART_LAYOUT.shared_beak_closed)
   })
 })

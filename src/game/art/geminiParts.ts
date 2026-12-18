@@ -33,41 +33,46 @@ export function geminiPartFile(
   }
 }
 
-export type Anchor = 'center' | 'top' | 'bottom'
-
-/** Gemini 圖在部件框內的對齊方式；沒列的用置中。 */
-export const PART_ANCHOR: Partial<Record<PartKind, Anchor>> = {
-  body: 'bottom',
-  hat: 'bottom',
-  wing: 'top',
-  scarf: 'top',
-  beak: 'top',
-}
-
-/** 變體之間大小要一致的部件：以哪個變體的 SVG 輪廓當「內容範圍」。 */
-export const REF_VARIANT: Partial<Record<PartKind, string>> = { eyes: 'open', beak: 'open' }
-
-export interface Box {
-  x: number
-  y: number
+export interface PartLayout {
+  /** 圖在遊戲裡的寬度（rig 單位），高度依原圖比例 */
   w: number
-  h: number
+  /** 高度倍率（只有領巾需要壓扁），預設 1 */
+  sy?: number
+  /** 軸心在圖上的位置（0~1）：這一點會落在 PenguinRig 的 REST 座標，也是旋轉中心 */
+  px: number
+  py: number
 }
 
-/** 把 src 等比縮放放進 target（contain），再依 anchor 垂直對齊、水平置中。 */
-export function fitInto(
-  src: { w: number; h: number },
-  target: Box,
-  anchor: Anchor = 'center',
-): Box {
-  const s = Math.min(target.w / src.w, target.h / src.h)
-  const w = src.w * s
-  const h = src.h * s
-  const y =
-    anchor === 'top'
-      ? target.y
-      : anchor === 'bottom'
-        ? target.y + target.h - h
-        : target.y + (target.h - h) / 2
-  return { x: target.x + (target.w - w) / 2, y, w, h }
+/**
+ * 每張圖的大小與軸心，依圖的實際內容量出來（肩膀、腳踝、帽子套住頭的位置）。
+ * 換圖時要重新量；不做自動對齊，否則圖的留白或構圖一變，五官與帽子就會歪掉。
+ */
+export const PART_LAYOUT: Record<string, PartLayout> = {
+  blue_body: { w: 43.8, px: 0.5, py: 0.978 },
+  black_body: { w: 43.8, px: 0.5, py: 0.978 },
+  blue_wing: { w: 10.5, px: 0.5, py: 0.14 },
+  black_wing: { w: 10.5, px: 0.5, py: 0.14 },
+  shared_foot: { w: 15, px: 0.55, py: 0.22 },
+  shared_eyes_open: { w: 32, px: 0.5, py: 0.5 },
+  shared_eyes_closed: { w: 32, px: 0.5, py: 0.5 },
+  shared_eyes_happy: { w: 32, px: 0.5, py: 0.5 },
+  shared_eyes_hurt: { w: 32, px: 0.5, py: 0.5 },
+  shared_eyes_determined: { w: 32, px: 0.5, py: 0.5 },
+  shared_beak_closed: { w: 9.5, px: 0.5, py: 0.08 },
+  shared_beak_open: { w: 9.5, px: 0.5, py: 0.08 },
+  shared_blush: { w: 25, px: 0.5, py: 0.5 },
+  blue_badge: { w: 9, px: 0.5, py: 0.52 },
+  black_badge: { w: 9, px: 0.5, py: 0.52 },
+  black_scarf: { w: 36, sy: 0.77, px: 0.6, py: 0.14 },
+  // 帽子：軸心在帽沿底邊往上約 6 單位、頭的正中央
+  blue_hat_cowboy: { w: 54, px: 0.5, py: 0.75 },
+  black_hat_cowboy: { w: 54, px: 0.5, py: 0.76 },
+  shared_hat_ice: { w: 54, px: 0.5, py: 0.81 },
+  shared_hat_fire: { w: 50, px: 0.5, py: 0.86 },
+  shared_hat_thunder: { w: 54, px: 0.5, py: 0.85 },
+  shared_hat_sharpshooter: { w: 54, px: 0.5, py: 0.8 },
+  shared_hat_whirlwind: { w: 54, px: 0.5, py: 0.85 },
+  shared_hat_hardhat: { w: 42, px: 0.5, py: 0.82 },
+  shared_hat_bomb: { w: 54, px: 0.5, py: 0.85 },
+  shared_hat_umbrella: { w: 54, px: 0.5, py: 0.86 },
 }

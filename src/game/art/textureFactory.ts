@@ -1,7 +1,6 @@
 import Phaser from 'phaser'
 import './abilityHats' // 註冊能力帽造型（須在產生貼圖前）
-import { fitInto, geminiPartFile, PART_ANCHOR, PENGUIN_ART_DIR, REF_VARIANT } from './geminiParts'
-import type { Box } from './geminiParts'
+import { geminiPartFile, PART_LAYOUT, PENGUIN_ART_DIR } from './geminiParts'
 import { FX_PALETTE, FX_VARIANTS, getPartArt, paletteVariants, texKey } from './penguinParts'
 import { PALETTES, PALETTE_IDS } from './palettes'
 import type { Palette, PaletteId } from './palettes'
@@ -37,65 +36,32 @@ function loadPng(file: string): Promise<HTMLImageElement | null> {
   })
 }
 
-/** SVG 版輪廓（有內容的像素範圍），單位是部件框座標。Gemini 圖要對齊到這個範圍。 */
-async function contentBox(art: PartArt): Promise<Box> {
-  const img = await toImage(art)
-  const w = art.w * TEXTURE_SCALE
-  const h = art.h * TEXTURE_SCALE
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, 0, w, h)
-  const data = ctx.getImageData(0, 0, w, h).data
-  let x0 = w
-  let y0 = h
-  let x1 = -1
-  let y1 = -1
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (data[(y * w + x) * 4 + 3] < 16) continue
-      if (x < x0) x0 = x
-      if (x > x1) x1 = x
-      if (y < y0) y0 = y
-      if (y > y1) y1 = y
-    }
-  }
-  if (x1 < 0) return { x: 0, y: 0, w: art.w, h: art.h }
-  const s = TEXTURE_SCALE
-  return { x: x0 / s, y: y0 / s, w: (x1 - x0 + 1) / s, h: (y1 - y0 + 1) / s }
-}
-
-/** 把 Gemini 圖貼進與 SVG 版同樣大小的畫布，位置與大小對齊 SVG 版的輪廓，rig 的軸心與動作數值都不用改。 */
-async function geminiCanvas(
-  paletteId: PaletteKey,
-  palette: Palette,
-  part: PartKind,
-  variant: string,
-  art: PartArt,
-): Promise<HTMLCanvasElement | null> {
-  const file = geminiPartFile(paletteId, part, variant)
-  if (!file) return null
+/** 把 Gemini 圖縮成 PART_LAYOUT 指定的大小。 */
+async function geminiCanvas(file: string): Promise<HTMLCanvasElement | null> {
   const png = await loadPng(file)
   if (!png) return null
-
-  const refVariant = REF_VARIANT[part]
-  const refArt = refVariant ? (getPartArt(palette, part, refVariant) ?? art) : art
-  const target = await contentBox(refArt)
-  // 身體要和臉罩、眼、喙的固定位置對齊，所以拉伸填滿輪廓，不等比縮放
-  const dest =
-    part === 'body'
-      ? target
-      : fitInto({ w: png.naturalWidth, h: png.naturalHeight }, target, PART_ANCHOR[part])
-
+  const { w, sy = 1 } = PART_LAYOUT[file]
   const canvas = document.createElement('canvas')
-  canvas.width = art.w * TEXTURE_SCALE
-  canvas.height = art.h * TEXTURE_SCALE
+  canvas.width = Math.round(w * TEXTURE_SCALE)
+  canvas.height = Math.round(((w * png.naturalHeight) / png.naturalWidth) * sy * TEXTURE_SCALE)
   const ctx = canvas.getContext('2d')!
   ctx.imageSmoothingQuality = 'high'
-  const s = TEXTURE_SCALE
-  ctx.drawImage(png, dest.x * s, dest.y * s, dest.w * s, dest.h * s)
+  ctx.drawImage(png, 0, 0, canvas.width, canvas.height)
   return canvas
+}
+
+const svgPivot = (art: PartArt) => ({ px: art.pivotX / art.w, py: art.pivotY / art.h })
+
+/** 軸心記在貼圖上，Image.setTexture 時 Phaser 會自動套成 origin。 */
+function setPivot(
+  textures: Phaser.Textures.TextureManager,
+  key: string,
+  { px, py }: { px: number; py: number },
+) {
+  const frame = textures.getFrame(key)
+  frame.customPivot = true
+  frame.pivotX = px
+  frame.pivotY = py
 }
 
 /** 肚子併在 Gemini 的身體圖裡，這時 belly 部件換成完全透明的 1×1。 */
@@ -124,12 +90,15 @@ export async function loadPenguinTextures(textures: Phaser.Textures.TextureManag
     const art = getPartArt(palette, part, variant)
     if (!art || textures.exists(key)) return null
     const job = (async () => {
-      const canvas = await geminiCanvas(paletteId, palette, part, variant, art)
+      const file = geminiPartFile(paletteId, part, variant)
+      const canvas = file ? await geminiCanvas(file) : null
+      const fallback = canvas ? null : await toImage(art)
       // 載入途中遊戲可能已被銷毀（React StrictMode 會重建一次）
       if (!textures.game || textures.exists(key)) return canvas !== null
       if (canvas) textures.addCanvas(key, canvas)
-      else textures.addImage(key, await toImage(art))
+      else textures.addImage(key, fallback!)
       textures.get(key)?.setFilter(Phaser.Textures.FilterMode.LINEAR)
+      setPivot(textures, key, file && canvas ? PART_LAYOUT[file] : svgPivot(art))
       return canvas !== null
     })()
     jobs.push(job)
@@ -150,6 +119,7 @@ export async function loadPenguinTextures(textures: Phaser.Textures.TextureManag
             if (usedGemini) textures.addCanvas(key, blankCanvas())
             else textures.addImage(key, await toImage(art))
             textures.get(key)?.setFilter(Phaser.Textures.FilterMode.LINEAR)
+            setPivot(textures, key, svgPivot(art))
           }),
         )
         continue

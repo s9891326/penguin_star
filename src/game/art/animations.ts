@@ -5,6 +5,7 @@ import type { BeakKind, EyeKind } from './penguinParts'
  * x/y（rig 單位）、r（度，順時針為正）、sx/sy（倍率）、a（透明度，只有特效部件用）。
  * 影格沒提到的部件＝靜止姿勢。影格之間補間；表情（眼/嘴）是獨立的離散軌道。
  *
+ * 腳不在 torso 底下：torso 大角度旋轉時，腳要自己給位移與同樣的角度，才會留在身體底部。
  * 翅膀角度提醒：r 為正＝翅膀尖端往左（身體後方）；左翅 +、右翅 − 是「往外上舉」。
  */
 
@@ -342,8 +343,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
       k(0, {
         root: { x: 2, y: 0 },
         torso: { r: 14, sx: 1.2, sy: 0.6 },
-        footL: { x: -20, y: -1, r: 80 },
-        footR: { x: -16, y: 1, r: 80 },
+        footL: { x: -1, y: -2, r: 14 },
+        footR: { x: 2, y: 0, r: 8 },
         wingL: { r: 30 },
         wingR: { r: 40 },
         hat: { r: 4, y: 1 },
@@ -351,8 +352,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
       k(0.5, {
         root: { x: 2, y: -0.8 },
         torso: { r: 16, sx: 1.2, sy: 0.62 },
-        footL: { x: -22, y: 0, r: 70 },
-        footR: { x: -18, y: 0, r: 90 },
+        footL: { x: -2, y: -1.5, r: 8 },
+        footR: { x: 3, y: -0.5, r: 14 },
         wingL: { r: 38 },
         wingR: { r: 32 },
         hat: { r: 6, y: 1 },
@@ -360,8 +361,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
       k(1, {
         root: { x: 2, y: 0 },
         torso: { r: 14, sx: 1.2, sy: 0.6 },
-        footL: { x: -20, y: -1, r: 80 },
-        footR: { x: -16, y: 1, r: 80 },
+        footL: { x: -1, y: -2, r: 14 },
+        footR: { x: 2, y: 0, r: 8 },
         wingL: { r: 30 },
         wingR: { r: 40 },
         hat: { r: 4, y: 1 },
@@ -508,24 +509,24 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
         torso: { r: 48, sx: 0.92, sy: 0.95 },
         wingL: { r: -40 },
         wingR: { r: 40 },
-        footL: { x: -9, y: 3, r: 70 },
-        footR: { x: -11, y: -3, r: 70 },
+        footL: { x: 2.5, y: -4.7, r: 55 },
+        footR: { x: -2.1, y: 5, r: 45 },
       }),
       k(0.5, {
         root: { x: -2, y: -7 },
         torso: { r: 52, sx: 0.92, sy: 0.95 },
         wingL: { r: 10 },
         wingR: { r: -10 },
-        footL: { x: -11, y: -3, r: 70 },
-        footR: { x: -9, y: 3, r: 70 },
+        footL: { x: 4, y: -6, r: 45 },
+        footR: { x: -3.6, y: 6.3, r: 55 },
       }),
       k(1, {
         root: { x: -2, y: -6 },
         torso: { r: 48, sx: 0.92, sy: 0.95 },
         wingL: { r: -40 },
         wingR: { r: 40 },
-        footL: { x: -9, y: 3, r: 70 },
-        footR: { x: -11, y: -3, r: 70 },
+        footL: { x: 2.5, y: -4.7, r: 55 },
+        footR: { x: -2.1, y: 5, r: 45 },
       }),
     ],
     eyes: [[0, 'open']],
@@ -669,6 +670,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
         torso: { r: -10 },
         wingL: { r: 90 },
         wingR: { r: -90 },
+        footL: { y: 1.6, r: -10 },
+        footR: { y: -1.5, r: -10 },
         hat: { y: -4, r: -20 },
       }),
       k(0.25, {
@@ -676,6 +679,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
         torso: { r: -30 },
         wingL: { r: 100 },
         wingR: { r: -100 },
+        footL: { x: 0.5, y: 4.7, r: -30 },
+        footR: { x: -2, y: -4.3, r: -30 },
         hat: { x: -4, y: -10, r: -50 },
       }),
       k(0.65, {
@@ -683,8 +688,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
         torso: { r: -75 },
         wingL: { r: 60 },
         wingR: { r: -60 },
-        footL: { y: -2 },
-        footR: { y: -2 },
+        footL: { x: 5.2, y: 9.8, r: -75 },
+        footR: { x: -8.1, y: -7.6, r: -75 },
         hat: { x: -2, y: -14, r: -30 },
       }),
       k(1, {
@@ -692,8 +697,8 @@ export const ACTIONS: Record<ActionName, ActionDef> = {
         torso: { r: -92 },
         wingL: { r: 30 },
         wingR: { r: -50 },
-        footL: { y: -1, r: 15 },
-        footR: { y: -1, r: -10 },
+        footL: { x: 7.8, y: 10.5, r: -82 },
+        footR: { x: -10.8, y: -7.5, r: -98 },
         hat: { y: -16, r: 10 },
       }),
     ],

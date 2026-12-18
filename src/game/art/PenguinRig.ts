@@ -1,49 +1,48 @@
 import Phaser from 'phaser'
 import { ACTIONS, sampleAction } from './animations'
 import type { ActionName, FullPose } from './animations'
-import { PALETTES } from './palettes'
 import type { PaletteId } from './palettes'
-import { DEFAULT_HAT, FX_PALETTE, getPartArt, texKey } from './penguinParts'
+import { DEFAULT_HAT, FX_PALETTE, texKey } from './penguinParts'
 import type { BeakKind, EyeKind, HatKey, PartKind } from './penguinParts'
 import { TEXTURE_SCALE } from './textureFactory'
 
 /**
  * 階層（座標原點＝腳底中央，y 往上為負）：
  *   rig(Container：玩家縮放) → flip(朝向) → root
- *     ├ footL / footR / fx
- *     └ torso（軸心＝身體底部）：body、belly、scarf、badge、wingL/R、face(blush/eyes/beak)、hat
+ *     ├ torso（軸心＝身體底部）：body、belly、wingL、scarf、badge、wingR、face(blush/eyes/beak)、hat
+ *     └ footL / footR / fx（腳畫在身體前面，腳趾才看得到）
  */
 
 type V2 = { x: number; y: number }
 const TORSO: V2 = { x: 0, y: -6 }
-const FACE: V2 = { x: 0, y: -36 }
+const FACE: V2 = { x: 5, y: -43 }
 
 /** 各部件在 rig 座標的靜止位置（部件的 pivot 落在此處）與靜止旋轉（度）。 */
 const REST = {
   body: { x: 0, y: -4 },
   belly: { x: 0, y: -7 },
-  scarf: { x: 0, y: -27 },
-  badge: { x: 10, y: -18 },
-  wingL: { x: -21, y: -30 },
-  wingR: { x: 21, y: -30 },
-  footL: { x: -9, y: -7.5 },
-  footR: { x: 9, y: -7.5 },
-  blush: { x: 0, y: -32.5 },
-  eyes: { x: 0, y: -40 },
-  beak: { x: 0, y: -35 },
-  hat: { x: 1, y: -52 },
+  scarf: { x: 0.5, y: -33 },
+  badge: { x: 9.3, y: -24.5 },
+  wingL: { x: -14.5, y: -31.5 },
+  wingR: { x: 17.5, y: -31 },
+  footL: { x: -7.6, y: -6 },
+  footR: { x: 10.2, y: -6 },
+  blush: { x: 4.3, y: -41.4 },
+  eyes: { x: 4.7, y: -46 },
+  beak: { x: 5.8, y: -45.5 },
+  hat: { x: -0.9, y: -56 },
   bulb: { x: -37, y: -50 },
   sparkleA: { x: -34, y: -22 },
   sparkleB: { x: 32, y: -58 },
   sparkleC: { x: 36, y: -26 },
 }
-const REST_ROT = { wingL: 14, wingR: -14, hat: -5, badge: 8 }
+const REST_ROT = { wingL: 18, wingR: -14, hat: 0, badge: 0 }
 const FX_PARTS = ['bulb', 'sparkleA', 'sparkleB', 'sparkleC'] as const
 
 const DEG = Math.PI / 180
 const S = 1 / TEXTURE_SCALE
 /** 帽子比身體略小，比例更接近參考圖 */
-const HAT_SCALE = 0.9
+const HAT_SCALE = 0.85
 
 const sub = (a: V2, b: V2): V2 => ({ x: a.x - b.x, y: a.y - b.y })
 
@@ -86,14 +85,14 @@ export class PenguinRig extends Phaser.GameObjects.Container {
     }
 
     // 繪製順序 = 加入順序
+    this.rootC.add(this.torsoC)
     mk('footL', REST.footL, this.rootC, { x: 0, y: 0 })
     mk('footR', REST.footR, this.rootC, { x: 0, y: 0 }).setFlipX(true)
-    this.rootC.add(this.torsoC)
     mk('body', REST.body, this.torsoC, TORSO)
     mk('belly', REST.belly, this.torsoC, TORSO)
+    mk('wingL', REST.wingL, this.torsoC, TORSO)
     mk('scarf', REST.scarf, this.torsoC, TORSO)
     mk('badge', REST.badge, this.torsoC, TORSO).setRotation(REST_ROT.badge * DEG)
-    mk('wingL', REST.wingL, this.torsoC, TORSO)
     mk('wingR', REST.wingR, this.torsoC, TORSO).setFlipX(true)
     this.torsoC.add(this.faceC)
     mk('blush', REST.blush, this.faceC, FACE)
@@ -104,7 +103,6 @@ export class PenguinRig extends Phaser.GameObjects.Container {
       const part: PartKind = id === 'bulb' ? 'bulb' : 'sparkle'
       const img = mk(id, REST[id], this.rootC, { x: 0, y: 0 })
       img.setTexture(texKey(FX_PALETTE, part))
-      this.setPivot(img, part, 'default')
       img.setAlpha(0)
     }
 
@@ -165,11 +163,6 @@ export class PenguinRig extends Phaser.GameObjects.Container {
 
   // ───────────── 內部 ─────────────
 
-  private setPivot(img: Phaser.GameObjects.Image, part: PartKind, variant: string) {
-    const art = getPartArt(PALETTES[this.paletteId], part, variant)
-    if (art) img.setOrigin(art.pivotX / art.w, art.pivotY / art.h)
-  }
-
   private useTexture(id: string, part: PartKind, variant = 'default') {
     const img = this.imgs[id]
     const key = texKey(this.paletteId, part, variant)
@@ -181,7 +174,6 @@ export class PenguinRig extends Phaser.GameObjects.Container {
       throw new Error(`企鵝貼圖尚未載入：${key}（請先 await loadPenguinTextures）`)
     }
     img.setTexture(key)
-    this.setPivot(img, part, variant)
     img.setVisible(true)
   }
 

@@ -27,6 +27,7 @@ export class HatPickup {
     this.abilityId = abilityId
     this.image = scene.physics.add
       .image(x, y, textureKey)
+      .setOrigin(0.5) // 帽子貼圖自帶 rig 用的軸心，掉落物要置中
       .setScale(SCALE * 1.4)
       .setDepth(5)
     group.add(this.image)

@@ -310,7 +310,7 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 
 ### 7.6 美術資源流程（Gemini）
 
-- **範圍**：P4 之後新增的所有美術圖（角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖）一律由使用者用 Gemini 生成。P1–P4 已完成的程式繪製素材（`PenguinRig` 部件、`art/tiles.ts`、`art/enemyArt.ts`）維持現狀，是否替換為 Gemini 圖列在 ROADMAP「待決定事項」。企鵝與 W1 敵人已決定換：企鵝**逐部件**換圖（`art/geminiParts.ts` 把 Gemini 圖自動對齊到 SVG 部件輪廓，缺圖用 SVG 版；肚子併入身體圖），敵人與掉落物每個一張（`enemyArt.ts` 的 `ENEMY_ART`，缺圖用 canvas 版）；原圖放 `art_src/`，`scripts/process_art.py` 去背裁邊。
+- **範圍**：P4 之後新增的所有美術圖（角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖）一律由使用者用 Gemini 生成。P1–P4 已完成的程式繪製素材（`PenguinRig` 部件、`art/tiles.ts`、`art/enemyArt.ts`）維持現狀，是否替換為 Gemini 圖列在 ROADMAP「待決定事項」。企鵝與 W1 敵人已決定換：企鵝**逐部件**換圖（`art/geminiParts.ts` 的 `PART_LAYOUT` 指定每張圖的寬度與軸心，缺圖用 SVG 版；肚子併入身體圖），敵人與掉落物每個一張（`enemyArt.ts` 的 `ENEMY_ART`，缺圖用 canvas 版）；原圖放 `art_src/`，`scripts/process_art.py` 去背裁邊。
 - **分工**：Claude 在 `docs/ART_PROMPTS.md` 產出提示詞並寫好載入邏輯，不自己用程式畫成品；使用者生成後把圖放到約定路徑（`public/art/…`）。
 - **提示詞檔結構**：最上方是「共用風格前綴」（畫風、線條、配色、光源、視角，沿用 §2 的外型規格與 `#3A2A20` 深棕描邊風格），每張圖的提示詞都完整帶入以維持一致；之後每張圖一個條目（名稱與用途、路徑與檔名、尺寸、是否透明、提示詞、生成後檢查重點）。
 - **技術限制**：Gemini 不保證輸出真透明背景與精準像素尺寸，所以提示詞要求純洋紅底（`#FF00FF`）、無陰影，去背與縮放對齊（例如圖塊 16px 網格）由使用者後處理。
