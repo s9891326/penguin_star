@@ -1,0 +1,40 @@
+{
+  "id": "w1_clear",
+  "commands": [
+    { "type": "image", "src": "clue_w1" },
+    { "type": "show", "character": "blue", "side": "center", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "滾雪球大熊身上的黑霧散開了。牠揉揉眼睛，一臉睡醒的樣子，抱歉地低下頭。"
+    },
+    { "type": "sfx", "name": "get_shard" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "牠身後的雪地裡，閃著一小塊亮晶晶的東西——是第一塊「極光碎片」！"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idle" },
+    { "type": "camera", "x": 0.65, "y": 0.45, "zoom": 1.5, "ms": 900 },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "咦？旁邊還有一小塊紅色的布……"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "worried",
+      "text": "這是小黑的紅領巾！他一定經過這裡。"
+    },
+    { "type": "camera", "ms": 700 },
+    { "type": "playAnim", "character": "blue", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "idea",
+      "text": "太好了，小黑還平安，而且留下了線索！我們繼續往前找！"
+    }
+  ]
+}

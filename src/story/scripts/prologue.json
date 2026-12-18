@@ -1,0 +1,99 @@
+{
+  "id": "prologue",
+  "commands": [
+    { "type": "bgm", "name": "festival" },
+    { "type": "image", "src": "prologue_festival" },
+    { "type": "show", "character": "blue", "side": "left", "anim": "cheer" },
+    { "type": "show", "character": "black", "side": "right" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "企鵝之星的夜晚，今天是一年一度的「極光祭」！"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "happy",
+      "text": "小黑你看！極光好漂亮，今年的比去年還要亮！"
+    },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "normal",
+      "text": "……嗯。星核運轉得很穩定。"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "idea",
+      "text": "對了！祭典結束以後，我們去雪松小鎮的山坡上看個夠吧！"
+    },
+    { "type": "say", "speaker": "black", "expression": "normal", "text": "……好。" },
+    { "type": "sfx", "name": "aurora_flicker" },
+    { "type": "image", "src": "prologue_fog" },
+    { "type": "camera", "x": 0.5, "y": 0.2, "zoom": 1.4, "ms": 1200 },
+    { "type": "playAnim", "character": "blue", "anim": "jump" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "就在這時，天空的極光忽然一閃、一閃，然後——熄滅了。"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "怎、怎麼回事？！天空變黑了！"
+    },
+    { "type": "say", "speaker": "black", "expression": "serious", "text": "有東西……在上面。" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "黑色的霧氣從天而降，一艘冰霧海盜船遮住了月亮。"
+    },
+    { "type": "camera", "ms": 600 },
+    { "type": "image", "src": "prologue_capture" },
+    { "type": "bgm", "name": "danger" },
+    {
+      "type": "say",
+      "speaker": "baron",
+      "expression": "laugh",
+      "text": "哇哈哈哈！極光星核，本男爵收下了！"
+    },
+    {
+      "type": "say",
+      "speaker": "baron",
+      "expression": "normal",
+      "text": "沒有星核，這顆小星球很快就會變成一大塊冰。想要回去？來暴風要塞找我吧！"
+    },
+    { "type": "playAnim", "character": "black", "anim": "jump" },
+    { "type": "say", "speaker": "black", "expression": "serious", "text": "站住！把星核還來！" },
+    { "type": "say", "speaker": "narrator", "text": "小黑縱身一躍追了上去——卻被黑霧一把捲走。" },
+    { "type": "hide", "character": "black" },
+    { "type": "playAnim", "character": "blue", "anim": "hurt" },
+    { "type": "say", "speaker": "blue", "expression": "surprised", "text": "小黑——！！" },
+    { "type": "wait", "ms": 800 },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "海盜船帶著星核和小黑，消失在夜空。極光祭，只剩下一片安靜的黑暗。"
+    },
+    { "type": "bgm", "name": "departure" },
+    { "type": "image", "src": "prologue_depart" },
+    { "type": "playAnim", "character": "blue", "anim": "idle" },
+    { "type": "say", "speaker": "blue", "expression": "worried", "text": "……小黑，你等我。" },
+    { "type": "playAnim", "character": "blue", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "idea",
+      "text": "我是企鵝鎮的小警長，絕對不會丟下我的搭檔！"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "小藍戴好帽子、別上警徽。冒險，從雪松小鎮出發！"
+    }
+  ]
+}

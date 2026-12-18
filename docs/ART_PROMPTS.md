@@ -107,3 +107,67 @@ Solid magenta (#FF00FF) background, no shadow, no gradient.
 ```
 
 - **檢查重點**：底邊貼齊圖的下緣（不要留白，否則會浮空）；檢查點旗的半透明狀態仍看得清楚。
+
+## 5. 對話頭像（P7）
+
+- **用途**：對話框左邊的說話者頭像（`ui/DialogBox.tsx` 依 `說話者_表情` 取圖，缺圖時改顯示名字第一個字）。
+- **路徑與檔名**：`public/art/portraits/<角色>_<表情>.png`，共 10 張。
+- **最終尺寸**：**256×256**，不透明或洋紅去背皆可（對話框內是淺藍底框，建議去背後讓框色透出來）；胸像構圖（頭到胸口），角色置中、臉朝向畫面右前方 3/4 側。
+- **角色與表情**（表情字串必須與程式一致，改名要同步改 `src/story/schema.ts` 的 `EXPRESSIONS`）：
+
+| 檔名 | 表情說明 |
+|---|---|
+| `blue_normal.png` | 平常：嘴巴微笑、眼睛有神 |
+| `blue_happy.png` | 開心：眼睛瞇成「^ ^」、張嘴笑 |
+| `blue_surprised.png` | 驚訝：眼睛睜大、嘴巴張成圓形、頭頂冒出小驚嘆汗滴 |
+| `blue_worried.png` | 擔心：眉毛（用深棕線條畫）下垂、嘴巴微抿、眼睛水汪汪 |
+| `blue_idea.png` | 靈感：一邊翅膀舉起、頭頂亮起小燈泡、笑得自信 |
+| `black_normal.png` | 平常：面無表情、眼神冷靜 |
+| `black_serious.png` | 認真：眉頭微皺、眼神銳利 |
+| `black_surprised.png` | 驚訝：眼睛睜大但嘴巴還是小小的（話少的人驚訝也很克制） |
+| `baron_normal.png` | 海象男爵：得意、嘴角上揚、一邊眉毛挑起 |
+| `baron_laugh.png` | 海象男爵：仰頭大笑、露出兩根大象牙 |
+
+- **提示詞骨架**（中文：胸像頭像，一次一張）：
+
+```
+<共用風格前綴>
+Character portrait (head and upper chest) for a visual-novel style dialog box, 256x256, 3/4 view
+facing the lower right, centered. Character: <角色描述>. Expression: <表情描述>.
+Solid magenta (#FF00FF) background, no shadow, no gradient, no text, no frame.
+```
+
+  - 小藍：`a chubby round blue penguin sheriff (body #3F7FD6, white belly oval, big black eyes with one large and one small white highlight, pink cheek blush, small orange beak), wearing a brown cowboy hat (#A86B3C) with a darker hat band and a golden five-pointed sheriff star badge on the left chest`
+  - 小黑：`the same chubby round penguin design but with a near-black body (#2B2D3A, darker shade #1C1D27), white belly oval, a dark-grey cowboy hat, a red neckerchief and a silver five-pointed sheriff star badge; calm, quiet personality`
+  - 海象男爵：`a big chubby walrus pirate captain, warm grey-brown skin, two thick cream-white tusks, small round eyes, bushy whisker dots, wearing a dark-navy captain's tricorn hat and a navy coat with gold buttons, a wisp of dark purple fog curling around him; villain but cute, never scary`
+- **角色一致性**：小藍與小黑務必「同一個設計換配色」；每個角色第一張生成後，之後的表情用「以前一張為參考圖，保持角色設定完全一致，只改表情」。
+- **檢查重點**：同一角色五官位置、比例、帽子形狀一致；表情一眼看得出差異；沒有多餘文字或邊框。
+
+## 6. 劇情過場插圖（P7）
+
+- **用途**：過場背景（`ui/CutscenePlayer.tsx` 依劇本的 `image` 指令載入，缺圖時露出預設夜空）。企鵝是程式疊上去的，**插圖裡不要畫小藍與小黑**。
+- **路徑**：`public/art/story/<名稱>.png`，共 9 張。
+- **最終尺寸**：**640×360**（16:9，不透明）。請生成 1280×720 或更大的 16:9 圖再用最近鄰／BOX 縮小。
+- **構圖要求**：畫面下方約 40% 是對話框與企鵝站的位置，**重要主體放在上半部**；下方留平靜的雪地或地面。
+- **提示詞骨架**：
+
+```
+<共用風格前綴>
+Wide 16:9 background illustration for a story cutscene, 1280x720. Scene: <場景描述>.
+No characters, no text, no UI. Keep the lower 40% of the image calm (snow ground or dark sky)
+because a dialog box will cover it. Important details sit in the upper half.
+```
+
+| 檔名 | 場景描述 | 備註 |
+|---|---|---|
+| `prologue_festival.png` | 極光祭之夜：深藍夜空中有綠色與粉紫色的極光帶，雪鎮屋頂掛著小燈串，遠處有小攤位與雪人，溫暖熱鬧 | 序章第一段 |
+| `prologue_fog.png` | 同一個夜空，極光正在熄滅，一團黑紫色霧氣從天頂壓下來，遠處出現一艘冰霧海盜船的剪影（木船、破舊風帆、船首像是海象） | 劇本會把鏡頭推向畫面上方，船放上方正中 |
+| `prologue_capture.png` | 全黑的夜空，海盜船停在半空，船下垂著黑霧觸手，船上亮著一顆被黑霧纏繞的發光星核（圓形水晶球），雪鎮在下方暗成一片 | 海象男爵台詞用 |
+| `prologue_depart.png` | 清晨的雪松小鎮入口：木牌、積雪的松樹、小路向右延伸到遠方的雪山，天空剛透出一點微光 | 序章結尾，小藍出發 |
+| `clue_w1.png` | 雪地裡躺著一小塊撕下來的紅色布條（領巾碎片），旁邊散落幾顆雪球，背景是雪松林；布條放在畫面中間偏右、約離上緣 45% 處 | 小黑的紅領巾 |
+| `clue_w2.png` | 仙人掌峽谷的黃昏沙地，一枚銀色五角警長星徽章半埋在沙裡，閃著反光，背景是橘紅色岩壁與仙人掌；徽章放在中間偏右 | 小黑的銀徽章 |
+| `clue_w3.png` | 極光森林的夜晚，發光的藤蔓與樹木，樹下一張摺起來的紙條，旁邊落著一根貓頭鷹羽毛；紙條放在中間偏右 | 小黑的紙條 |
+| `clue_w4.png` | 珊瑚冰宮的水面，一頂深灰色牛仔帽漂在發光的水面上，水下是粉色與藍色的珊瑚；帽子放在中間偏右 | 小黑的帽子 |
+| `clue_w5.png` | 雲端鐘塔的窗邊，窗外是雲海與遠處被暴風雲包圍的黑色要塞剪影，窗台上放著一枚發光的極光碎片（五角星形的碎片，綠藍色光）| 暴風要塞預告 |
+
+- **檢查重點**：九張風格與前面的圖塊／背景一致；沒有畫到企鵝；上半部重點明確、下方不雜；`clue_*` 的線索物件大到縮成 640×360 還看得清楚。

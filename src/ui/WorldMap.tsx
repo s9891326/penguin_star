@@ -13,7 +13,10 @@ import { formatTime } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
 import { hasShard, isCleared, shardCount } from '../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
+import { pendingStory } from '../story'
+import { CutscenePlayer } from './CutscenePlayer'
 import { PenguinCanvas } from './PenguinCanvas'
+import { StoryReplay } from './StoryReplay'
 
 /** 企鵝在地圖上的走速（地圖寬度 = 100） */
 const WALK_SPEED = 32
@@ -34,6 +37,10 @@ export function WorldMap() {
   const mapTo = useAppStore((s) => s.mapTo)
   const [selected, setSelected] = useState(mapTo)
   const [walker, setWalker] = useState<Walker>({ p: mapAt, facing: 'right' })
+  /** 正在播的劇情（新遊戲的序章、打倒 BOSS 後的通關劇情），進地圖時檢查一次 */
+  const [story, setStory] = useState<string | null>(() => pendingStory(slot))
+  const [replaying, setReplaying] = useState(false)
+  const busy = story !== null || replaying
 
   const cleared = (id: string) => isCleared(slot, id)
   const arrived = walker.p === selected
@@ -64,6 +71,7 @@ export function WorldMap() {
 
   // 鍵盤：←→ 選節點、Enter / Z / 空白 進入、Esc 返回
   useEffect(() => {
+    if (busy) return
     const unlocked = (i: number) => isUnlocked(i, (id) => isCleared(slot, id))
     const move = (dir: 1 | -1) =>
       setSelected((cur) => {
@@ -83,7 +91,7 @@ export function WorldMap() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [slot, selected, walker.p])
+  }, [slot, selected, walker.p, busy])
 
   const penguin = pointAt(NODE_POINTS, walker.p)
   const record = slot?.levels[node.id]
@@ -196,9 +204,12 @@ export function WorldMap() {
           </div>
           <div className="map-top">
             <button onClick={() => useAppStore.getState().go('title')}>返回標題</button>
+            <button onClick={() => setReplaying(true)}>劇情回顧</button>
             <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
         </div>
+        {story && <CutscenePlayer scriptId={story} onDone={() => setStory(null)} />}
+        {replaying && <StoryReplay onClose={() => setReplaying(false)} />}
       </div>
     </div>
   )

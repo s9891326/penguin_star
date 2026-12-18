@@ -1,0 +1,38 @@
+{
+  "id": "w4_clear",
+  "commands": [
+    { "type": "image", "src": "clue_w4" },
+    { "type": "show", "character": "blue", "side": "center", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "鮟鱇燈籠王頭上的燈籠重新亮起暖暖的光，黑霧像泡泡一樣一個個破掉了。"
+    },
+    { "type": "sfx", "name": "get_shard" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "燈光照亮了第四塊「極光碎片」，也照亮了一頂漂在水上的深灰色帽子。"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "worried",
+      "text": "這是小黑的帽子！他一定很趕，連帽子都掉了……"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "帽帶裡夾著一張小紙片：「鐘塔」。海盜船往天上去了！"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "idea",
+      "text": "我先幫你收好帽子，等找到你，再親手還給你！"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "w2_clear",
+  "commands": [
+    { "type": "image", "src": "clue_w2" },
+    { "type": "show", "character": "blue", "side": "center", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "響尾蛇鏢客的黑霧散了，牠把帽子壓低，不好意思地輕輕搖著尾巴。"
+    },
+    { "type": "sfx", "name": "get_shard" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "第二塊「極光碎片」，在峽谷的夕陽下閃閃發亮。"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "沙地上有個銀色的小東西……這是小黑的銀徽章！"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "worried",
+      "text": "徽章背面刻了字：「往森林」。是小黑偷偷刻的！"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "idea",
+      "text": "小黑好厲害，被抓走了還能留記號。我們追上去！"
+    }
+  ]
+}

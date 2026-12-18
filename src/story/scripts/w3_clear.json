@@ -1,0 +1,37 @@
+{
+  "id": "w3_clear",
+  "commands": [
+    { "type": "image", "src": "clue_w3" },
+    { "type": "show", "character": "blue", "side": "center", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "貓頭鷹魔術師的黑霧散去，極光森林的燈光又變得溫柔了。"
+    },
+    { "type": "sfx", "name": "get_shard" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "魔術師的帽子裡，掉出了第三塊「極光碎片」——還有一張摺好的紙條。"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "紙條上的字很小很整齊……是小黑寫的！"
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "「小藍：我沒事。海盜船往海底的冰宮去了。別逞強，記得帶上能力帽。——黑」"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "happy",
+      "text": "嘿嘿，連叮嚀都這麼像小黑。好，下一站——珊瑚冰宮！"
+    }
+  ]
+}

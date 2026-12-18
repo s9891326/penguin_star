@@ -7,11 +7,12 @@ import type { PenguinLook } from '../game/scenes/PenguinShowcaseScene'
 export function PenguinCanvas({
   action,
   facing = 'right',
+  palette,
   className,
 }: Partial<PenguinLook> & { className?: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<PenguinShowcaseScene | null>(null)
-  const lookRef = useRef<PenguinLook>({ action: action ?? 'idle', facing })
+  const lookRef = useRef<PenguinLook>({ action: action ?? 'idle', facing, palette })
 
   useLayoutEffect(() => {
     const scene = new PenguinShowcaseScene(lookRef.current)
@@ -33,9 +34,9 @@ export function PenguinCanvas({
   }, [])
 
   useEffect(() => {
-    lookRef.current = { action: action ?? 'idle', facing }
+    lookRef.current = { action: action ?? 'idle', facing, palette }
     sceneRef.current?.setLook(lookRef.current)
-  }, [action, facing])
+  }, [action, facing, palette])
 
   return <div ref={hostRef} className={`penguin-canvas ${className ?? ''}`} />
 }

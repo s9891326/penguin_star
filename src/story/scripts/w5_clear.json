@@ -1,0 +1,34 @@
+{
+  "id": "w5_clear",
+  "commands": [
+    { "type": "image", "src": "clue_w5" },
+    { "type": "show", "character": "blue", "side": "center", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "機械布穀鳥「咕咕」地響了一聲，停下了亂轉的齒輪，鐘塔終於恢復了安靜。"
+    },
+    { "type": "sfx", "name": "get_shard" },
+    { "type": "say", "speaker": "narrator", "text": "鐘面後面，藏著第五塊「極光碎片」。" },
+    { "type": "playAnim", "character": "blue", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "鐘塔的窗外……雲海盡頭有一座黑壓壓的要塞，被暴風雲包著！"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "worried",
+      "text": "那一定就是暴風要塞。小黑和星核，都在那裡。"
+    },
+    { "type": "playAnim", "character": "blue", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "idea",
+      "text": "五塊碎片、一個警徽、滿滿的線索——最後一站，出發！"
+    }
+  ]
+}

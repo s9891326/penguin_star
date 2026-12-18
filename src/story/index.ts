@@ -1,0 +1,55 @@
+/** 劇本註冊表與觸發規則（純邏輯）。 */
+import prologue from './scripts/prologue.json'
+import w1_clear from './scripts/w1_clear.json'
+import w2_clear from './scripts/w2_clear.json'
+import w3_clear from './scripts/w3_clear.json'
+import w4_clear from './scripts/w4_clear.json'
+import w5_clear from './scripts/w5_clear.json'
+import { validateScript } from './schema'
+import type { StoryScript } from './schema'
+
+const RAW = [prologue, w1_clear, w2_clear, w3_clear, w4_clear, w5_clear]
+
+/** 全部劇本（載入時就驗證，寫錯會立刻丟出指名的錯誤）。 */
+export const SCRIPTS: StoryScript[] = RAW.map(validateScript)
+
+export const getScript = (id: string): StoryScript | undefined => SCRIPTS.find((s) => s.id === id)
+
+/** 劇本的標題（劇情回顧清單用） */
+export const SCRIPT_TITLES: Record<string, string> = {
+  prologue: '序章：極光祭',
+  w1_clear: 'W1 雪松小鎮 通關',
+  w2_clear: 'W2 仙人掌峽谷 通關',
+  w3_clear: 'W3 極光森林 通關',
+  w4_clear: 'W4 珊瑚冰宮 通關',
+  w5_clear: 'W5 雲端鐘塔 通關',
+}
+
+/** 看過的劇情記在存檔旗標 story:<id>。 */
+export const seenFlag = (id: string): string => `story:${id}`
+
+interface SlotLike {
+  levels: Record<string, unknown>
+  flags: Record<string, boolean>
+}
+
+export const hasSeen = (slot: SlotLike | null, id: string): boolean =>
+  !!slot && slot.flags[seenFlag(id)] === true
+
+/**
+ * 現在該播哪一段劇情（沒有就 null）：新遊戲先播序章；打倒 W1–W5 的 BOSS 後播該世界的通關劇情。
+ * 一次只回一段，播完寫入旗標後再問一次就會是下一段。
+ */
+export function pendingStory(slot: SlotLike | null): string | null {
+  if (!slot) return null
+  if (!hasSeen(slot, 'prologue')) return 'prologue'
+  for (let w = 1; w <= 5; w++) {
+    const id = `w${w}_clear`
+    if (`w${w}-boss` in slot.levels && !hasSeen(slot, id)) return id
+  }
+  return null
+}
+
+/** 這個存檔看過、可以重看的劇情（依劇本順序）。 */
+export const replayableStories = (slot: SlotLike | null): string[] =>
+  SCRIPTS.map((s) => s.id).filter((id) => hasSeen(slot, id))
