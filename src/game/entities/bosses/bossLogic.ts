@@ -73,6 +73,25 @@ export const OWL_PHASES: Record<
   2: { rest: 0.75, cards: 5, diveSpeed: 440, feathers: 8, orbs: 2 },
 }
 
+/** 鮟鱇燈籠王的三種招式，照順序輪流使用。 */
+export type AnglerAttack = 'lights' | 'lunge' | 'geysers'
+export const ANGLER_ORDER: readonly AnglerAttack[] = ['lights', 'lunge', 'geysers']
+
+/** 下一招（第一次從光球開始：同時會變出可以套的河豚球）。 */
+export function nextAnglerAttack(prev: AnglerAttack | null): AnglerAttack {
+  if (prev === null) return ANGLER_ORDER[0]
+  return ANGLER_ORDER[(ANGLER_ORDER.indexOf(prev) + 1) % ANGLER_ORDER.length]
+}
+
+/** 鮟鱇燈籠王每個階段的數值：光球數、衝撞速度、氣泡柱數、河豚球數。 */
+export const ANGLER_PHASES: Record<
+  BossPhase,
+  { rest: number; lights: number; lungeSpeed: number; geysers: number; orbs: number }
+> = {
+  1: { rest: 1.2, lights: 3, lungeSpeed: 220, geysers: 3, orbs: 1 },
+  2: { rest: 0.75, lights: 5, lungeSpeed: 300, geysers: 5, orbs: 2 },
+}
+
 /** 飛鏢扇形的發射角：以 aim 為中心、總寬 spread（弧度）平均分成 count 發。 */
 export function dartAngles(aim: number, count: number, spread: number): number[] {
   if (count <= 1) return [aim]

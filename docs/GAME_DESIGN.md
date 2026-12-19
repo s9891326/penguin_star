@@ -336,6 +336,15 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **關卡**：`scripts/gen_w3_levels.mjs`（共用 `levelLib.mjs`，新增 `wind / vine / lantern / dark`）產生 `w3_1`（藤蔓＋風）、`w3_2`（黑暗＋燈籠，78%）、`w3_3`（綜合，55%）、`w3_boss`；每關 3 個碎片（簡單 / 樹冠探索 / 火焰燒冰牆的小房間）。
 - **美術**：毛蟲、貓頭鷹、魔法球、藤蔓、燈籠、森林背景目前是補位圖形（forest 圖塊集是 `scripts/gen_forest_tileset.py` 調色出的 stand-in），Gemini 提示詞見 `ART_PROMPTS.md` §15–16。
 
+### 7.13 W4 珊瑚冰宮（P10）
+- **地圖屬性** `tileset` = `coral`、`background` = `reef`。游泳沿用 P2 的 `water` 圖層（水中 ← → 游、↑/跳 上浮、↓ 下潛，游出水面自動躍起）。
+- **水流** `current`（`entities/oceanObjects.ts` 的 `CurrentZone`）：矩形、`dir` = `left/right/up/down`。**只推水中的玩家**（中心點在水裡），每秒 70px（`systems/ocean.ts` 的 `CURRENT_SPEED`），用 `Player.nudge(dx, dy)` 套用；畫面上是往流向漂的小氣泡。順流省力、逆流要多游；向上的水流可當電梯。
+- **潮汐** `tide`（`TideZone` ＋ `systems/ocean.ts` 的 `tideLevel` / `tideSurface`）：矩形 = 高潮時的水體（頂 = 高潮水面、底 = 水底），`drop` = 低潮時水面降低幾格（可等於水深 = 完全退乾），`phase` = 錯開秒數。週期 10 秒：高潮停 3 → 退潮 2 → 低潮停 3 → 漲潮 2。水體矩形放進 `geo.water`（玩家與 `Water` 都讀同一份），每幀改它的 y/h；水退下去後在高潮線留一道淡水痕。**設計準則**：盆地挖空、水面和兩側地面齊平；豎井（潮汐電梯）井底低潮是乾的，漲潮時游上去，要在退潮前（約 5 秒內）爬到頂，頂端放和高潮水面齊平的高台。
+- **刺刺海膽** `spikyUrchin`（`enemies/w4.ts`）：貼著地面慢慢滾、3 滴血、**不能套**。電電鰻、傘傘水母是 P9 的能力來源敵人，W4 直接拿來放（鰻在海底、水母飄在水中）。
+- **鮟鱇燈籠王** `anglerKing`（`bosses/AnglerKing.ts`，10 血，懸浮在場地裡，三招輪流：頭上燈籠射光球扇形＋變出可套的河豚球 → 鎖定玩家高度、先畫一條預告線再橫衝過場地 → 地面先有預告圈再噴氣泡柱；過半血第二階段：休息 1.2→0.75 秒、光球 3→5、衝撞 220→300、氣泡柱 3→5、河豚球 1→2）。和前面的 BOSS 一樣靠套住河豚球、吐成星星打牠。
+- **關卡**：`scripts/gen_w4_levels.mjs`（共用 `levelLib.mjs`，新增 `tide / current`）產生 `w4_1`（游泳＋順流／逆流）、`w4_2`（潮汐盆地、深坑、潮汐電梯）、`w4_3`（上升水流豎井、三片潮位錯開的盆地、逆流峽谷）、`w4_boss`；每關 3 個碎片（簡單 / 探索 / 火焰燒冰牆的小房間）。
+- **美術**：海膽、鮟鱇王、河豚球、礁岩背景目前是補位圖形（coral 圖塊集是 `scripts/gen_coral_tileset.py` 調色出的 stand-in），Gemini 提示詞見 `ART_PROMPTS.md` §17–18。
+
 ---
 
 ## 8. 里程碑

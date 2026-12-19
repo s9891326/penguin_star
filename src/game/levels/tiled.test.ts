@@ -561,3 +561,157 @@ describe('W3 極光森林（P10）', () => {
     }
   })
 })
+
+describe('W4 珊瑚冰宮（P10）', () => {
+  const names = ['w4_1', 'w4_2', 'w4_3', 'w4_boss']
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  type Lvl = (typeof levels)[string]
+  const inSolid = (l: Lvl, r: { x: number; y: number; w: number; h: number }) =>
+    l.geometry.solids.some((s) => overlaps(r, s))
+  const onGround = (l: Lvl, x: number, y: number) => inSolid(l, { x: x - 1, y, w: 2, h: 3 })
+  const FLOATERS = new Set(['umbrellaJelly'])
+  const withObject = (name: string, obj: Partial<TiledObject>) => {
+    const map = load(name)
+    return {
+      ...map,
+      layers: map.layers.map((ly) =>
+        ly.type === 'objectgroup'
+          ? {
+              ...ly,
+              objects: [
+                {
+                  id: 999,
+                  name: 'x',
+                  class: 'x',
+                  x: 0,
+                  y: 0,
+                  width: 16,
+                  height: 16,
+                  ...obj,
+                } as TiledObject,
+                ...(ly.objects ?? []),
+              ],
+            }
+          : ly,
+      ),
+    }
+  }
+
+  it('珊瑚圖塊集與礁岩背景；每關有終點、BOSS 場地沒有終點', () => {
+    for (const l of Object.values(levels)) {
+      expect(l.tileset).toBe('coral')
+      expect(l.background).toBe('reef')
+    }
+    for (const n of ['w4_1', 'w4_2', 'w4_3']) expect(levels[n].goals, n).toHaveLength(1)
+    expect(levels.w4_boss.goals).toHaveLength(0)
+    expect(levels.w4_boss.boss?.kind).toBe('anglerKing')
+  })
+
+  it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
+    for (const n of ['w4_1', 'w4_2', 'w4_3']) {
+      const l = levels[n]
+      expect(
+        l.items
+          .filter((i) => i.kind === 'shard')
+          .map((i) => i.index)
+          .sort(),
+        n,
+      ).toEqual([1, 2, 3])
+      expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
+      for (const i of l.items)
+        expect(
+          inSolid(l, { x: i.x - 6, y: i.y - 6, w: 12, h: 12 }),
+          `${n} 的 ${i.kind}@${i.x},${i.y} 嵌在地形裡`,
+        ).toBe(false)
+    }
+  })
+
+  it('地面敵人腳下有地面、飄浮的水母不嵌在地形裡', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const e of l.enemies) {
+        if (FLOATERS.has(e.kind))
+          expect(
+            inSolid(l, { x: e.x - 10, y: e.feetY - 24, w: 20, h: 24 }),
+            `${n} 的 ${e.kind}@${e.x} 嵌在地形裡`,
+          ).toBe(false)
+        else expect(onGround(l, e.x, e.feetY), `${n} 的 ${e.kind}@${e.x} 懸空`).toBe(true)
+      }
+  })
+
+  it('新機制：W4-1 有順流與逆流；W4-2 有潮汐盆地與豎井；W4-3 水流、潮汐一起來（含上升水流）', () => {
+    const dirs = (l: Lvl) => l.currents.map((c) => `${c.dx},${c.dy}`)
+    expect(dirs(levels.w4_1)).toContain('1,0')
+    expect(dirs(levels.w4_1)).toContain('-1,0')
+    expect(levels.w4_1.tides).toHaveLength(0)
+    expect(levels.w4_2.tides.length).toBeGreaterThanOrEqual(3)
+    expect(dirs(levels.w4_3)).toContain('0,-1')
+    expect(levels.w4_3.tides.length).toBeGreaterThanOrEqual(3)
+    expect(levels.w4_3.tides.map((t) => t.phase).sort()).toEqual(
+      [...new Set(levels.w4_3.tides.map((t) => t.phase))].sort(),
+    )
+    for (const n of ['w4_1', 'w4_2', 'w4_3'])
+      expect(levels[n].geometry.water.length, n).toBeGreaterThan(0)
+  })
+
+  it('潮汐區的水體範圍裡沒有地形；水流範圍有一部分在水裡', () => {
+    for (const n of ['w4_2', 'w4_3']) {
+      const l = levels[n]
+      for (const t of l.tides)
+        expect(inSolid(l, t.rect), `${n} 的潮汐區 x=${t.rect.x} 嵌在地形裡`).toBe(false)
+    }
+    for (const n of ['w4_1', 'w4_3']) {
+      const l = levels[n]
+      for (const c of l.currents)
+        expect(
+          l.geometry.water.some((w) => overlaps(w, c.rect)),
+          `${n} 的水流 x=${c.rect.x} 不在水裡`,
+        ).toBe(true)
+    }
+  })
+
+  it('潮汐電梯：低潮時豎井是乾的、高潮時水面和井口高台齊平', () => {
+    const shaft = levels.w4_2.tides.find((t) => t.rect.h >= 16 * 16)!
+    expect(shaft).toBeDefined()
+    expect(shaft.drop).toBe(shaft.rect.h) // 低潮完全退乾
+    const top = shaft.rect.y
+    expect(
+      levels.w4_2.geometry.solids.some((s) => s.y === top && s.x >= shaft.rect.x + shaft.rect.w),
+      '井口右邊要有和高潮水面齊平的高台',
+    ).toBe(true)
+  })
+
+  it('tide 的 drop 超過水深、current 的 dir 不合法都會報錯', () => {
+    expect(() =>
+      parseTiledMap(
+        withObject('w4_2', {
+          class: 'tide',
+          type: 'tide',
+          x: 0,
+          y: 0,
+          width: 32,
+          height: 32,
+          properties: [{ name: 'drop', value: 5 }],
+        } as Partial<TiledObject>),
+        'bad',
+      ),
+    ).toThrow(/drop/)
+    expect(() =>
+      parseTiledMap(
+        withObject('w4_1', {
+          class: 'current',
+          type: 'current',
+          properties: [{ name: 'dir', value: 'sideways' }],
+        } as Partial<TiledObject>),
+        'bad',
+      ),
+    ).toThrow(/dir/)
+  })
+
+  it('世界地圖的 W4 節點都指到存在的地圖檔', async () => {
+    const { LEVEL_NODES } = await import('./worlds')
+    for (const node of LEVEL_NODES.filter((n) => n.world === 4)) {
+      expect(node.file).not.toBeNull()
+      expect(files[`../../../public/levels/${node.file}.tmj`]).toBeDefined()
+    }
+  })
+})

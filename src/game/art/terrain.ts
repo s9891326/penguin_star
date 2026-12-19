@@ -45,6 +45,18 @@ const THEMES: Record<string, Theme> = {
     ice: '#c46a4c',
     iceDeep: '#8f4436',
   },
+  coral: {
+    top: '#ff9fb5',
+    topShade: '#e0708f',
+    body: '#5d6fa8',
+    deep: '20,28,60',
+    patch: '#4c5c92',
+    patchLight: '#7d8ec6',
+    line: '#2c2a52',
+    iceTop: '#e4f6ff',
+    ice: '#9fd4ee',
+    iceDeep: '#5c9cc0',
+  },
   forest: {
     top: '#b8f09a',
     topShade: '#6fbf6a',

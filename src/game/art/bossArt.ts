@@ -9,6 +9,8 @@ export const BOSS_TEX = {
   tumbleweed: 'boss-tumbleweed',
   owlMagician: 'boss-owlmagician',
   magicOrb: 'boss-magicorb',
+  anglerKing: 'boss-anglerking',
+  pufferOrb: 'boss-pufferorb',
   aurora: 'item-aurora-shard',
 } as const
 
@@ -23,6 +25,8 @@ export const BOSS_ART: [key: string, path: string][] = [
   [BOSS_TEX.tumbleweed, 'art/enemies/tumbleweed.png'],
   [BOSS_TEX.owlMagician, 'art/enemies/owl_magician.png'],
   [BOSS_TEX.magicOrb, 'art/enemies/magic_orb.png'],
+  [BOSS_TEX.anglerKing, 'art/enemies/angler_king.png'],
+  [BOSS_TEX.pufferOrb, 'art/enemies/puffer_orb.png'],
   [BOSS_TEX.aurora, 'art/items/aurora_shard.png'],
 ]
 
@@ -164,6 +168,53 @@ const SPECS: { key: string; w: number; h: number; draw: (ctx: Ctx) => void }[] =
       ctx.fillStyle = OUTLINE
       ctx.fillRect(5, 8, 2, 2)
       ctx.fillRect(10, 8, 2, 2)
+    },
+  },
+  {
+    // 鮟鱇燈籠王（佔位）：深藍大圓魚身 + 大嘴巴與尖牙 + 頭上垂下的發光燈籠，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §17）
+    key: BOSS_TEX.anglerKing,
+    w: 72,
+    h: 64,
+    draw: (ctx) => {
+      blob(ctx, 34, 42, 30, 20, '#3f5a9a') // 身體
+      blob(ctx, 14, 44, 10, 14, '#2f4580') // 尾巴
+      blob(ctx, 40, 52, 18, 8, '#8fb4e8') // 肚子
+      ctx.strokeStyle = OUTLINE
+      ctx.lineWidth = 3
+      ctx.beginPath() // 釣竿
+      ctx.moveTo(44, 24)
+      ctx.quadraticCurveTo(52, 2, 64, 8)
+      ctx.stroke()
+      blob(ctx, 64, 10, 6, 6, '#ffe58a') // 燈籠
+      blob(ctx, 50, 36, 6, 6, '#fff3b0') // 眼睛
+      ctx.fillStyle = OUTLINE
+      ctx.fillRect(52, 33, 3, 6)
+      ctx.fillStyle = '#1b2448'
+      ctx.fillRect(48, 46, 22, 8) // 嘴
+      ctx.fillStyle = '#ffffff'
+      for (const x of [50, 56, 62]) {
+        ctx.beginPath()
+        ctx.moveTo(x, 46)
+        ctx.lineTo(x + 3, 46)
+        ctx.lineTo(x + 1.5, 51)
+        ctx.closePath()
+        ctx.fill()
+      }
+    },
+  },
+  {
+    // 河豚球（佔位）：可以被套住的圓圓小河豚
+    key: BOSS_TEX.pufferOrb,
+    w: 16,
+    h: 16,
+    draw: (ctx) => {
+      blob(ctx, 8, 8, 6.5, 6.5, '#ffd27a')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(5, 4, 3, 3)
+      ctx.fillStyle = OUTLINE
+      ctx.fillRect(9, 7, 2, 2)
+      ctx.fillRect(7, 11, 4, 1)
     },
   },
   {

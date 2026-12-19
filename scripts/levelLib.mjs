@@ -174,6 +174,20 @@ export class Level {
     this.add('lantern', col * 16 + 8, row * 16 + 8)
   }
 
+  /** W4 潮汐區：[col1,col2] × [row1,row2] 是高潮時的水體（頂 = 高潮水面、底 = 水底）；drop = 低潮時水面降低幾格；phase = 錯開秒數 */
+  tide(col1, col2, row1, row2, drop, phase = 0) {
+    this.add('tide', col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16, {
+      drop,
+      phase,
+    })
+  }
+  /** W4 水流：[col1,col2] × [row1,row2]，dir = 'left' | 'right' | 'up' | 'down'（只推水中的玩家） */
+  current(col1, col2, row1, row2, dir) {
+    this.add('current', col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16, {
+      dir,
+    })
+  }
+
   // ───── 輸出 ─────
   layer(id, name, grid, pick) {
     const data = []
@@ -311,6 +325,8 @@ export class Level {
       lantern: 'L',
       vine: null,
       wind: null,
+      tide: null,
+      current: null,
     }
     for (const o of this.objects) {
       if (o.type === 'enemy') put(o.x, o.y - 1, o.properties[0].value[0].toUpperCase())
@@ -325,6 +341,13 @@ export class Level {
         for (let c = o.x; c < o.x + o.width; c += 16)
           for (let r = o.y; r < o.y + o.height; r += 16)
             put(c, r, o.properties[0].value > 0 ? '>' : '<')
+      } else if (o.type === 'tide' || o.type === 'current') {
+        const ch =
+          o.type === 'tide'
+            ? 't'
+            : { left: '<', right: '>', up: '^', down: 'v' }[o.properties[0].value]
+        for (let c = o.x; c < o.x + o.width; c += 16)
+          for (let r = o.y; r < o.y + o.height; r += 16) put(c, r, ch)
       } else if (o.type === 'hint') {
         for (let c = o.x; c < o.x + o.width; c += 16) put(c, o.y, 'h')
       } else if (mark[o.type])

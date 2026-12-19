@@ -1,4 +1,5 @@
 import type { BossKind } from '../../levels/tiled'
+import { AnglerKing } from './AnglerKing'
 import type { BossBase, BossContext } from './BossBase'
 import { OwlMagician } from './OwlMagician'
 import { Rattlesnake } from './Rattlesnake'
@@ -19,5 +20,7 @@ export function createBoss(
       return new Rattlesnake(ctx, x, feetY, quick)
     case 'owlMagician':
       return new OwlMagician(ctx, x, feetY, quick)
+    case 'anglerKing':
+      return new AnglerKing(ctx, x, feetY, quick)
   }
 }

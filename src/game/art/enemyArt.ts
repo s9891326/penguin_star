@@ -18,6 +18,8 @@ export const ENEMY_TEX = {
   vulture: 'enemy-vulture',
   // P10：W3 新敵人（提示詞見 docs/ART_PROMPTS.md §15）
   spikyCaterpillar: 'enemy-spikycaterpillar',
+  // P10：W4 新敵人（提示詞見 docs/ART_PROMPTS.md §17）
+  spikyUrchin: 'enemy-spikyurchin',
 } as const
 export const ITEM_TEX = { star: 'item-star', fish: 'item-fish' } as const
 
@@ -38,6 +40,7 @@ export const ENEMY_ART: [key: string, path: string][] = [
   [ENEMY_TEX.umbrellaJelly, 'art/enemies/umbrellajelly.png'],
   [ENEMY_TEX.vulture, 'art/enemies/vulture.png'],
   [ENEMY_TEX.spikyCaterpillar, 'art/enemies/spikycaterpillar.png'],
+  [ENEMY_TEX.spikyUrchin, 'art/enemies/spikyurchin.png'],
   [ITEM_TEX.star, 'art/items/star.png'],
   [ITEM_TEX.fish, 'art/items/fish.png'],
 ]
@@ -277,6 +280,31 @@ const SPECS: Spec[] = [
           '#e2574c',
         )
       dot(ctx, 27, 9, 1.4)
+    },
+  },
+  {
+    // 刺刺海膽（佔位）：紫色圓身體 + 一圈尖刺，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §17）
+    key: ENEMY_TEX.spikyUrchin,
+    w: 22,
+    h: 20,
+    draw: (ctx) => {
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI + (i / 8) * Math.PI
+        const cx = 11 + Math.cos(a) * 6
+        const cy = 12 + Math.sin(a) * 6
+        poly(
+          ctx,
+          [
+            [cx + Math.cos(a - 0.3) * 1.5, cy + Math.sin(a - 0.3) * 1.5],
+            [11 + Math.cos(a) * 11, 12 + Math.sin(a) * 11],
+            [cx + Math.cos(a + 0.3) * 1.5, cy + Math.sin(a + 0.3) * 1.5],
+          ],
+          '#e2574c',
+        )
+      }
+      blob(ctx, 11, 14, 8, 6, '#8b6fc0')
+      dot(ctx, 14, 12, 1.4)
     },
   },
   {

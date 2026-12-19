@@ -1,6 +1,8 @@
 import { TILE, TILE_SIZE } from '../art/tiles'
 import type { EnemyKind } from '../entities/enemies'
 import type { Geometry, Rect, SolidRect } from '../entities/playerLogic'
+import { currentVector } from '../systems/ocean'
+import type { CurrentDir } from '../systems/ocean'
 
 /** Tiled（.tmj）地圖解析：把圖層與物件轉成遊戲用的碰撞幾何與實體清單。純邏輯，不依賴 Phaser。規範見 docs/LEVEL_GUIDE.md。 */
 
@@ -52,8 +54,13 @@ export interface LevelItem {
 }
 
 /** 關卡裡的 BOSS 種類（entities/bosses/ 各有一個類別）。 */
-export type BossKind = 'snowBear' | 'rattlesnake' | 'owlMagician'
-const BOSS_KINDS: Record<BossKind, true> = { snowBear: true, rattlesnake: true, owlMagician: true }
+export type BossKind = 'snowBear' | 'rattlesnake' | 'owlMagician' | 'anglerKing'
+const BOSS_KINDS: Record<BossKind, true> = {
+  snowBear: true,
+  rattlesnake: true,
+  owlMagician: true,
+  anglerKing: true,
+}
 
 /** P9 機關（entities/mechanisms.ts） */
 export type BarrierSpawnKind = 'stake' | 'cracked_wall'
@@ -95,6 +102,10 @@ export interface LevelData {
   vines: Rect[]
   /** W3 燈籠（中心座標）：玩家碰到就點亮，之後一直亮著 */
   lanterns: { key: string; x: number; y: number }[]
+  /** W4 潮汐區：rect = 高潮時的水體範圍（頂 = 高潮水面、底 = 水底）；drop = 低潮時水面比高潮低幾 px；phase = 錯開秒數 */
+  tides: { rect: Rect; drop: number; phase: number }[]
+  /** W4 水流：rect 內「水中」的玩家被往 (dx, dy)（單位向量）推 */
+  currents: { rect: Rect; dx: number; dy: number }[]
   /** W3 黑暗程度 0–1（地圖屬性 dark 是百分比）：0 = 不黑；黑暗中只有玩家與亮著的燈籠周圍看得到 */
   dark: number
   /** BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal，打倒後掉極光碎片 */
@@ -129,7 +140,10 @@ const ENEMY_KINDS: Record<EnemyKind, true> = {
   umbrellaJelly: true,
   vulture: true,
   spikyCaterpillar: true,
+  spikyUrchin: true,
 }
+
+const CURRENT_DIRS: Record<CurrentDir, true> = { left: true, right: true, up: true, down: true }
 
 const prop = (o: TiledObject, name: string) => o.properties?.find((p) => p.name === name)?.value
 const where = (map: string, o: TiledObject) =>
@@ -253,6 +267,8 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     winds: [],
     vines: [],
     lanterns: [],
+    tides: [],
+    currents: [],
     dark: mapDark(map),
     boss: null,
     background: mapBackground(map),
@@ -348,6 +364,20 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
       case 'lantern':
         level.lanterns.push({ key, x: o.x, y: o.y })
         break
+      case 'tide': {
+        const drop = Number(prop(o, 'drop'))
+        if (!Number.isFinite(drop) || drop <= 0 || drop * TILE_SIZE > rect.h)
+          throw new Error(`${where(name, o)} 的 drop 必須是正整數（格數），且不超過水深`)
+        level.tides.push({ rect, drop: drop * TILE_SIZE, phase: Number(prop(o, 'phase') ?? 0) })
+        break
+      }
+      case 'current': {
+        const dir = requireString(name, o, 'dir')
+        if (!(dir in CURRENT_DIRS))
+          throw new Error(`${where(name, o)} 的 dir「${dir}」必須是 left / right / up / down`)
+        level.currents.push({ rect, ...currentVector(dir as CurrentDir) })
+        break
+      }
       case 'boss': {
         const boss = requireString(name, o, 'kind')
         if (!(boss in BOSS_KINDS)) throw new Error(`${where(name, o)} 的 kind「${boss}」不存在`)

@@ -19,7 +19,7 @@
 | 圖塊大小 | **16×16**（地圖與圖塊集都是） |
 | 方向 / 格式 | 正交（Orthogonal）、右下順序；圖層資料編碼用 **CSV**（Tiled 預設；Base64 也可，但不要壓縮） |
 | 圖塊集 | **嵌入地圖**（`Embed Tileset`，不要用外部 `.tsx/.tsj`，Phaser 讀不到）。圖片是 `public/art/tilesets/snow.png`，圖塊集名稱隨意（程式取地圖裡第一個圖塊集）。圖塊集圖片只供 Tiled 編輯時看，遊戲裡的地形由 `src/game/art/terrain.ts` 依圖塊種類重畫 |
-| 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert`、W3 用 `forest` |
+| 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert`、W3 用 `forest`、W4 用 `coral` |
 | 地圖屬性 `dark` | 整數 0–100，預設 0 | 黑暗程度（百分比）：遮罩只在玩家與亮著的 `lantern` 周圍挖洞。W3 的 `w3_2` 用 78、`w3_3` 用 55；BOSS 場地不要設 |
 | 地圖屬性 `background` | 字串，視差背景圖組名稱，預設 `snow`（讀 `public/art/bg/<名稱>_far/mid/near.png`，沒圖就用漸層） |
 
@@ -57,7 +57,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | 類別 | 形狀 | 位置 | 自訂屬性 | 說明 |
 |---|---|---|---|---|
 | `player_start` | 點 | 玩家**腳底中央** | — | **名稱**＝出生點名稱；沒填名稱就叫 `start`。至少要有一個，從標題進入用 `start`，門用 `spawn` 屬性指到名稱 |
-| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；W3 的 `spikyCaterpillar`（刺刺毛蟲：慢爬、不能套）；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） | 死亡 / 重生時會重新擺放 |
+| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；W3 的 `spikyCaterpillar`（刺刺毛蟲：慢爬、不能套）；W4 的 `spikyUrchin`（刺刺海膽：貼地慢滾、不能套）；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） | 死亡 / 重生時會重新擺放 |
 | `star` | 點 | 中心 | — | 星星，收走後同一輪不再出現 |
 | `fish` | 點 | 中心 | — | 魚乾（回 2 格血） |
 | `badge_shard` | 點 | 中心 | `index`（整數 1–3，必填） | 警徽碎片，每關 3 個（一個簡單、一個要探索、一個要特定能力）；跨地圖加起來要有 1、2、3 各一個 |
@@ -66,7 +66,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | `goal` | 矩形 | 終點旗（底邊貼地） | — | 碰到 → 玩家播 victory → 結算畫面 |
 | `hint` | 矩形 | 觸發範圍 | `id`（字串，必填，全遊戲唯一）、`text`（字串，必填） | 教學提示：玩家站進矩形就在畫面下方顯示 `text`，**每個存檔只在第一次**顯示（離開範圍時記成看過；設定的「教學提示」可全部關掉）。`text` 裡的 `{jump}` `{action}` `{down}` `{up}` `{drop}` `{left}` `{right}` 會換成玩家目前設定的按鍵 |
 | `ice_wall` | 矩形 | 牆的範圍（對齊 16px 格） | — | 冰牆：實心，**只有火焰帽的火焰能融化**（約 0.6 秒），星星子彈與冰息打不壞。燒掉後這一輪不再出現。請放在可選的支線（例如擋住碎片的小屋），並讓同一關拿得到火焰帽 |
-| `boss` | 點 | BOSS 腳底中央 | `kind`（字串，必填）：`snowBear`、`rattlesnake`（W2 響尾蛇鏢客）、`owlMagician`（W3 貓頭鷹魔術師） | BOSS 場地（一個畫面大，鏡頭固定在底部）。**有 `boss` 的地圖不要放 `goal`**：BOSS 倒下後掉出極光碎片，撿起來就過關。BOSS 戰沒有檢查點，死亡會從頭重打 |
+| `boss` | 點 | BOSS 腳底中央 | `kind`（字串，必填）：`snowBear`、`rattlesnake`（W2 響尾蛇鏢客）、`owlMagician`（W3 貓頭鷹魔術師）、`anglerKing`（W4 鮟鱇燈籠王） | BOSS 場地（一個畫面大，鏡頭固定在底部）。**有 `boss` 的地圖不要放 `goal`**：BOSS 倒下後掉出極光碎片，撿起來就過關。BOSS 戰沒有檢查點，死亡會從頭重打 |
 | `switch` | 矩形 | 開關位置（電力開關 16×32、標靶 16×32，打得到的高度） | `id`（字串，必填）、`needs`（`zap` 雷電放電 / `cork` 軟木塞命中） | 啟動後打開同 `id` 的 `gate`；啟動狀態記進這一輪，過門回來仍開著 |
 | `gate` | 矩形 | 閘門範圍 | `id`（字串，必填） | 實心擋路，只能靠同 `id` 的開關打開。請把上半用岩壁封到天花板，免得繞過去 |
 | `stake` | 矩形 | 木樁範圍 | — | 實心，**只有工地帽重擊**打得壞 |
@@ -78,6 +78,8 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | `wind` | 矩形 | 風區範圍 | `dir`（整數，必填）：1 往右吹、-1 往左吹 | 強風（W3）：陣風吹 2.4 秒 / 停 1.6 秒，停風最後 0.5 秒飄落葉預告；吹的時候區內玩家每秒被推 62px。放在深谷上方：順風好過、逆風要抓空檔或拍翅；谷中可放一塊單向平台當保險 |
 | `vine` | 矩形 | 藤蔓：x = 藤蔓欄、寬 16px、y = 頂端、高 = 長度 | — | 藤蔓（W3）：靠近按住 ↑ 抓住，↑ ↓ 爬，爬到頂自動翻上去，跳 / ← → 放手。**底端接地面、頂端（和藤蔓同一欄）放一格 `oneway` 單向平台**，平台右邊接實心台（`scripts/levelLib.mjs`：`L.vine(col,row1,row2)`；腳本的 `vineWall` 一次畫好）；藤蔓不要嵌進地形 |
 | `lantern` | 點 | 燈籠中心 | — | 燈籠（W3）：碰到就點亮、這一輪一直亮著；黑暗的地圖裡亮著的燈籠照出 104px 的光。放在檢查點、深谷邊、牆頂這些玩家需要看清楚的地方 |
+| `tide` | 矩形 | 高潮時的水體：頂 = 高潮水面、底 = 水底（盆地要先挖空，不要和地形重疊） | `drop`（整數，必填）：低潮時水面降低幾格，**可等於水深（完全退乾）但不能超過**；`phase`（整數秒，選填）：錯開潮位 | 潮汐（W4）：週期 10 秒（高潮 3 / 退潮 2 / 低潮 3 / 漲潮 2）。高潮水面請和兩側地面齊平。豎井做電梯時，`drop` 等於整個水深，井口放一格高台和高潮水面齊平；用 `L.tide(c1,c2,row1,row2,drop,phase)` |
+| `current` | 矩形 | 水流範圍（要和 `water` 圖層或 `tide` 水體重疊才有用） | `dir`（字串，必填）：`left` / `right` / `up` / `down` | 水流（W4）：只推「中心在水裡」的玩家，每秒 70px。順流省力、逆流費力；`up` 可當電梯；用 `L.current(c1,c2,row1,row2,dir)` |
 
 範例對照：`test.tmj` 的 `door_to_room` ↔ `test_room.tmj` 的 `door_back`，兩邊各有一個 `player_start`（`from_room`、`from_test`）當落點。
 

@@ -529,3 +529,31 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 - **檢查重點**：藤蔓上下邊緣的藤要在正中央、對得齊，重複鋪才不會斷；葉子不要超出 16px 寬太多（碰撞是 16px 寬）。燈籠要亮得起來——遊戲內沒亮時會被染成灰色、亮了才還原並疊光暈。
 - **對應 ROADMAP**：P10 W3 的「圖塊配色／背景」「機關美術」在 §16 放好並載入驗證前不打勾。
+
+## 17. W4 珊瑚冰宮：新敵人與 BOSS（P10）
+
+- **做法**：同 §15（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的紫色海膽、深藍鮟鱇魚、黃色河豚球就是補位）。
+- **配色**：海底冰宮，冷暖對比（珊瑚粉 `#FF9FB5`、礁岩藍紫 `#5D6FA8`、冰晶淡青 `#C8ECFA`、燈籠暖黃 `#FFE58A`），要和 W1 雪白、W2 沙黃、W3 夜晚紫綠區分。W4 的電電鰻、傘傘水母已有圖（§11）。都是「被黑霧附身的可愛海洋動物」，眼神壞壞但不嚇人。風格前綴的配色改成 `cheerful coral-reef palette (coral pink #FF9FB5, reef blue-violet #5D6FA8, ice cyan #C8ECFA, deep navy #1B2448, lantern yellow #FFE58A)`（**W1 的前綴不用重生**）。
+
+| 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
+|---|---|---|---|
+| `spikyurchin.png` | 22×20 | 刺刺海膽（貼著海底慢滾、不能套） | `a chubby round sea urchin with a deep-violet body (#8B6FC0, shadow #6F55A8) covered in a ring of sharp red spikes (#E2574C) pointing outward on the top half, a small black round eye and a tiny grumpy mouth on the right side of the face; roughly 11:10, facing right, clearly spiky so players know not to touch it` |
+| `angler_king.png` | 72×64 | BOSS 鮟鱇燈籠王 | `a big round cute anglerfish king boss, deep navy-blue body (#3F5A9A, shadow #2F4580), a pale-blue belly (#8FB4E8), a wide grinning mouth full of white pointy teeth, big round pale-yellow eyes with tilted mischievous eyebrows, a thin curved fishing-rod antenna growing from the forehead with a glowing lantern bulb (#FFE58A) at its tip, a small tail fin on the left, wearing a tiny golden crown; the body faces right, about 9:8` |
+| `puffer_orb.png` | 16×16 | 河豚球（BOSS 變出來、可套） | `a small round puffer fish ball, warm yellow (#FFD27A) with a white highlight, tiny spikes around it, two tiny black dot eyes and a small mouth; 1:1. Small and easy to recognize, because the player lassos it` |
+
+- **提示詞骨架**：同 §8.1 / §15（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 洋紅底、無陰影、無漸層、無文字）。
+- **檢查重點**：海膽縮到 22 px 仍看得出紅刺；鮟鱇魚朝右、燈籠在頭頂前方（遊戲會在燈籠位置疊一圈光暈，所以圖裡的燈籠要明顯）、貼底置中（碰撞盒約 56×44）；河豚球和 W1 小雪球、W2 滾草球、W3 魔法球一樣是「小而可套」。
+- **對應 ROADMAP**：P10 W4 的「新敵人」「BOSS」在這三張放好並載入驗證前不打勾。
+
+## 18. W4 珊瑚礁圖塊與背景（P10）
+
+### 18.1 珊瑚圖塊集
+- **路徑**：`public/art/tilesets/coral.png`（目前是 `scripts/gen_coral_tileset.py` 由 `snow.png` 調色得到的 stand-in；實際地形外觀由 `art/terrain.ts` 的 `coral` 主題程式繪製，這張主要是 Tiled 編輯用）
+- **規格**：同 §1，**144×16**、9 格橫排、順序不可變：0 珊瑚地上緣、1 礁岩內部、2 冰晶上緣、3 冰晶內部、4 木平台（上半 16×8）、5 水、6 水面、7 上坡、8 下坡。W4 關卡只用到珊瑚地（0、1）、木平台（4）、水（5、6）。
+- **提示詞**：同 §1，把雪地描述換成 `coral reef ground: top edge with a bumpy coral-pink cap (#FF9FB5) over a blue-violet rock body (#7D8EC6) with a few tiny pebble and shell speckles`；冰晶格 `pale cyan ice crystal (#C8ECFA, shadow #78B4D6)`。風格前綴用 §17 的珊瑚礁配色。
+
+### 18.2 礁岩視差背景
+- **路徑／尺寸／透明**：同 §2，檔名 `public/art/bg/reef_far.png`、`reef_mid.png`、`reef_near.png`，1280×360、左右無縫；原圖放 `art_src/bg/reef_<far|mid|near>.png`，`python scripts/process_art.py reef` 轉檔。
+- **描述**：遠景 `deep-blue underwater scene with soft light rays from the surface, faint distant ice-palace silhouettes and drifting bubbles`（不透明）；中景 `tall coral towers and swaying kelp in pink, teal and violet with small fish silhouettes, empty water area at the top on solid magenta`；近景 `sparse small details only — sea anemones, shells and little coral tufts — along the bottom third, everything else solid magenta`。
+- 缺圖時背景用漸層後備（console 會有 `bg-reef-*` 的 Failed to process file，屬預期）。
+- **對應 ROADMAP**：P10 W4 的「圖塊配色／背景」在這幾張放好並載入驗證前不打勾。

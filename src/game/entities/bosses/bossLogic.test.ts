@@ -4,7 +4,10 @@ import {
   BEAR_PHASES,
   bossPhase,
   dartAngles,
+  ANGLER_ORDER,
+  ANGLER_PHASES,
   icicleXs,
+  nextAnglerAttack,
   nextAttack,
   nextOwlAttack,
   nextSnakeAttack,
@@ -89,6 +92,23 @@ describe('響尾蛇鏢客', () => {
     expect(OWL_PHASES[2].diveSpeed).toBeGreaterThan(OWL_PHASES[1].diveSpeed)
     expect(OWL_PHASES[2].feathers).toBeGreaterThan(OWL_PHASES[1].feathers)
     expect(OWL_PHASES[2].orbs).toBeGreaterThan(OWL_PHASES[1].orbs)
+  })
+
+  it('鮟鱇燈籠王：招式從光球開始輪流，第二階段全面加強', () => {
+    expect(nextAnglerAttack(null)).toBe('lights')
+    const seq: string[] = []
+    let a = nextAnglerAttack(null)
+    for (let i = 0; i < 6; i++) {
+      seq.push(a)
+      a = nextAnglerAttack(a)
+    }
+    expect(seq).toEqual(['lights', 'lunge', 'geysers', 'lights', 'lunge', 'geysers'])
+    expect(new Set(ANGLER_ORDER).size).toBe(3)
+    expect(ANGLER_PHASES[2].rest).toBeLessThan(ANGLER_PHASES[1].rest)
+    expect(ANGLER_PHASES[2].lights).toBeGreaterThan(ANGLER_PHASES[1].lights)
+    expect(ANGLER_PHASES[2].lungeSpeed).toBeGreaterThan(ANGLER_PHASES[1].lungeSpeed)
+    expect(ANGLER_PHASES[2].geysers).toBeGreaterThan(ANGLER_PHASES[1].geysers)
+    expect(ANGLER_PHASES[2].orbs).toBeGreaterThan(ANGLER_PHASES[1].orbs)
   })
 
   it('飛鏢扇形以瞄準角為中心、平均散開', () => {

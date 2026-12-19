@@ -31,6 +31,7 @@ import type { BossBase, BossContext } from '../entities/bosses/BossBase'
 import { createBoss } from '../entities/bosses'
 import { Collectible } from '../entities/Collectible'
 import { Darkness, Lantern, WindZone } from '../entities/forestObjects'
+import { CurrentZone, TideZone } from '../entities/oceanObjects'
 import type { Enemy } from '../entities/enemies/Enemy'
 import { createEnemy } from '../entities/enemies'
 import { HatPickup } from '../entities/HatPickup'
@@ -124,6 +125,8 @@ export class LevelScene extends Phaser.Scene {
   private rockFalls: RockFall[] = []
   private carts: MineCart[] = []
   private winds: WindZone[] = []
+  private tides: TideZone[] = []
+  private currents: CurrentZone[] = []
   private lanterns: Lantern[] = []
   private darkness?: Darkness
   private boss?: BossBase
@@ -176,6 +179,8 @@ export class LevelScene extends Phaser.Scene {
     this.rockFalls = []
     this.carts = []
     this.winds = []
+    this.tides = []
+    this.currents = []
     this.lanterns = []
     this.darkness = undefined
     this.boss = undefined
@@ -599,6 +604,14 @@ export class LevelScene extends Phaser.Scene {
       c.update(dt, riding)
     }
     if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
+    for (const t of this.tides) t.update(dt)
+    for (const c of this.currents) {
+      c.update(dt)
+      if (pb && c.pushes(pb, this.level.geometry.water)) {
+        const { dx, dy } = c.step(dt)
+        this.player?.nudge(dx, dy) // 水流把水中的玩家往一個方向推
+      }
+    }
     for (const w of this.winds) {
       w.update(dt)
       if (pb && w.pushes(pb)) this.player?.nudge(w.dir * WIND_SPEED * dt) // 陣風把玩家往一邊推
@@ -621,6 +634,7 @@ export class LevelScene extends Phaser.Scene {
   private buildBackground() {
     const desert = this.level.background === 'desert'
     const forest = this.level.background === 'forest'
+    const reef = this.level.background === 'reef'
     const gradient = `${GRADIENT_KEY}-${this.level.background}`
     const height = GAME_HEIGHT
     if (!this.textures.exists(gradient)) {
@@ -628,10 +642,11 @@ export class LevelScene extends Phaser.Scene {
       const canvas = this.textures.createCanvas(gradient, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)
-      fill.addColorStop(0, desert ? '#6cc0e8' : forest ? '#2e5f7a' : '#8fc7ee')
+      fill.addColorStop(0, desert ? '#6cc0e8' : forest ? '#2e5f7a' : reef ? '#1f6fa8' : '#8fc7ee')
       if (desert) fill.addColorStop(0.55, '#ffe3b0')
       if (forest) fill.addColorStop(0.55, '#6fc9a4')
-      fill.addColorStop(1, desert ? '#f7b27a' : forest ? '#d3f2cf' : '#eaf5fc')
+      if (reef) fill.addColorStop(0.55, '#4fb3c9')
+      fill.addColorStop(1, desert ? '#f7b27a' : forest ? '#d3f2cf' : reef ? '#bfeef0' : '#eaf5fc')
       ctx.fillStyle = fill
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
@@ -662,12 +677,12 @@ export class LevelScene extends Phaser.Scene {
         .setAlpha(alpha)
         .setScrollFactor(0)
         .setDepth(-6)
-    glow(GAME_WIDTH * 0.86, 10, 620, forest ? 0xc8ffe6 : 0xfffaea, 0.6)
+    glow(GAME_WIDTH * 0.86, 10, 620, forest ? 0xc8ffe6 : reef ? 0xd8f4ff : 0xfffaea, 0.6)
     glow(
       GAME_WIDTH / 2,
       GAME_HEIGHT,
       1300,
-      desert ? 0xffe2b8 : forest ? 0xcdf5df : 0xe8f5ff,
+      desert ? 0xffe2b8 : forest ? 0xcdf5df : reef ? 0xbfeef0 : 0xe8f5ff,
       0.7,
       0.32,
     )
@@ -723,6 +738,10 @@ export class LevelScene extends Phaser.Scene {
       TERRAIN_DEPTH,
     )
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, free)
+    // 潮汐區的水體先放進 geo.water，Water 才畫得到、玩家才游得進去
+    this.tides = this.level.tides.map(
+      (t) => new TideZone(this, this.level.geometry.water, t.rect, t.drop, t.phase),
+    )
     this.water = new Water(this, this.level.geometry.water, WATER_DEPTH)
     this.water.update(0)
 
@@ -830,6 +849,7 @@ export class LevelScene extends Phaser.Scene {
       (s) => new PowerSwitch(this, s, opened.has(s.id), (sw) => this.onSwitch(sw)),
     )
     this.fans = this.level.fans.map((f) => new Fan(this, f.rect))
+    this.currents = this.level.currents.map((c) => new CurrentZone(this, c.rect, c.dx, c.dy))
     this.winds = this.level.winds.map((w, i) => new WindZone(this, w.rect, w.dir, i))
     this.lanterns = this.level.lanterns.map(
       (l) => new Lantern(this, l.key, l.x, l.y, run.collected.has(l.key)),
