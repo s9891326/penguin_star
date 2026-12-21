@@ -343,7 +343,7 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **刺刺海膽** `spikyUrchin`（`enemies/w4.ts`）：貼著地面慢慢滾、3 滴血、**不能套**。電電鰻、傘傘水母是 P9 的能力來源敵人，W4 直接拿來放（鰻在海底、水母飄在水中）。
 - **鮟鱇燈籠王** `anglerKing`（`bosses/AnglerKing.ts`，10 血，懸浮在場地裡，三招輪流：頭上燈籠射光球扇形＋變出可套的河豚球 → 鎖定玩家高度、先畫一條預告線再橫衝過場地 → 地面先有預告圈再噴氣泡柱；過半血第二階段：休息 1.2→0.75 秒、光球 3→5、衝撞 220→300、氣泡柱 3→5、河豚球 1→2）。和前面的 BOSS 一樣靠套住河豚球、吐成星星打牠。
 - **關卡**：`scripts/gen_w4_levels.mjs`（共用 `levelLib.mjs`，新增 `tide / current`）產生 `w4_1`（游泳＋順流／逆流）、`w4_2`（潮汐盆地、深坑、潮汐電梯）、`w4_3`（上升水流豎井、三片潮位錯開的盆地、逆流峽谷）、`w4_boss`；每關 3 個碎片（簡單 / 探索 / 火焰燒冰牆的小房間）。
-- **美術**：海膽、鮟鱇王、河豚球、礁岩背景目前是補位圖形（coral 圖塊集是 `scripts/gen_coral_tileset.py` 調色出的 stand-in），Gemini 提示詞見 `ART_PROMPTS.md` §17–18。
+- **美術**：海膽、鮟鱇王、河豚球、礁岩背景為 Gemini 圖（`ART_PROMPTS.md` §17–18）；coral 圖塊集仍是 `scripts/gen_coral_tileset.py` 調色出的 stand-in，實際地形由 `art/terrain.ts` 繪製。
 
 ---
 

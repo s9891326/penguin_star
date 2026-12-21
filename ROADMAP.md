@@ -343,7 +343,7 @@
 
 - [x] W2 仙人掌峽谷：礦車、套索盪勾環｜BOSS 響尾蛇鏢客 — 4 張關卡、礦車、勾環、禿鷹、BOSS 三招 + 半血強化、`w2_clear` 劇情、世界地圖解鎖都完成；Gemini 禿鷹／響尾蛇／滾草球／沙漠背景 3 層／礦車／軌道／勾環已由 `scripts/process_art.py` 去背縮圖並在 `?dev=tuning&level=w2_1` 載入驗證（沙漠地形由 `terrain.ts` 程式繪製，`desert.png` 仍是 144×16 的 stand-in，Gemini 原圖留在 `art_src/tilesets/desert_gemini_raw.png` 未使用）
 - [x] W3 極光森林：強風、藤蔓、明暗燈光｜BOSS 貓頭鷹魔術師 — 程式、4 張關卡與 Gemini 美術（刺刺毛蟲、貓頭鷹、魔法球、藤蔓、燈籠、森林背景）皆已載入驗證；`public/art/tilesets/forest.png` 是 Gemini 原圖尺寸（2816×352，未縮成 144×16），W3 關卡無 decor 圖層、執行時未使用，僅供參考
-- [ ] W4 珊瑚冰宮：游泳、水流、潮汐升降｜BOSS 鮟鱇燈籠王 — 程式、4 張關卡（水流／潮汐／潮汐電梯）、刺刺海膽、鮟鱇王三招＋半血強化都完成，型別／lint／測試通過；海膽、鮟鱇王、河豚球、礁岩背景／圖塊目前是補位圖形，Gemini 提示詞見 `docs/ART_PROMPTS.md` §17–18，圖放好並載入驗證後才打勾
+- [x] W4 珊瑚冰宮：游泳、水流、潮汐升降｜BOSS 鮟鱇燈籠王 — 程式、4 張關卡（水流／潮汐／潮汐電梯）、刺刺海膽、鮟鱇王三招＋半血強化都完成，Gemini 海膽／鮟鱇王／河豚球／礁岩背景 3 層已由 `scripts/process_art.py` 去背縮圖，瀏覽器載入驗證（BOSS 三招、半血、擊敗掉極光碎片、過關）；地形由 `terrain.ts` 程式繪製，`coral.png` 仍是 144×16 的 stand-in，Gemini 原圖留在 `art_src/tilesets/coral.png` 未使用
 - [ ] W5 雲端鐘塔：垂直、齒輪平台、時間開關｜BOSS 機械布穀鳥
 - [ ] 每個世界的新敵人、背景、圖塊配色、通關劇情
 

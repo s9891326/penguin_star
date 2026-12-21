@@ -148,6 +148,8 @@ export class AnglerKing extends BossBase {
     this.body.setAllowGravity(false)
     this.body.reset(x, ctx.arena.y - 60 - ANGLER.h / 2)
     this.body.velocity.y = DESCEND_SPEED // 從畫面上方游下來登場
+    // 起點在世界上緣之外：入場期間要關掉邊界碰撞，否則會被卡在頂端、速度歸零
+    this.body.setCollideWorldBounds(false)
     this.lure = ctx.scene.add
       .image(x, this.body.center.y, FX.glow)
       .setScale(46 / FX_SIZE)
@@ -169,6 +171,7 @@ export class AnglerKing extends BossBase {
         if (!this.landed && b.center.y >= hoverY) {
           this.landed = true
           b.velocity.y = 0
+          b.setCollideWorldBounds(true)
           this.bossCtx.shake(400, 0.012)
           burst(this.bossCtx.scene, b.center.x, b.center.y, {
             count: 10,
