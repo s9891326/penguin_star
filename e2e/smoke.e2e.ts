@@ -80,6 +80,56 @@ test('雙人合作：開關、兩組按鍵各自操作、兩條血條', async ({
   expect(errors).toEqual([])
 })
 
+test('計時挑戰：只能挑通關過的關卡、碼錶、名次寫進排行榜', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.addInitScript(() => {
+    if (localStorage.getItem('penguin-star-progress')) return
+    const slot = {
+      levels: { 'w1-1': { shards: [], bestStars: 0, bestTime: { blue: 99 } } },
+      flags: { 'story:prologue': true },
+    }
+    localStorage.setItem(
+      'penguin-star-progress',
+      JSON.stringify({ state: { slots: [slot, null, null] }, version: 2 }),
+    )
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '繼續' }).click()
+  await page.getByRole('button', { name: '計時挑戰：關' }).click()
+  // 企鵝站在還沒通關的 1-2
+  await expect(page.getByText('先通關才能計時挑戰')).toBeVisible()
+  await expect(page.getByRole('button', { name: '進入關卡' })).toBeDisabled()
+  await page.getByRole('button', { name: /^1-1/ }).click()
+  await expect(page.getByText('還沒有紀錄')).toBeVisible()
+  await page.getByRole('button', { name: '進入關卡' }).click()
+
+  const clock = page.locator('.hud-trial span')
+  await expect(clock).toHaveText(/^0:0[1-9]/)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: '暫停' })).toBeVisible()
+  const stopped = await clock.textContent()
+  await page.waitForTimeout(500)
+  expect(await clock.textContent()).toBe(stopped)
+  await page.getByRole('button', { name: '繼續' }).click()
+
+  // 不真的跑完整關：直接送出場景過關時會送的事件
+  await page.evaluate(async () => {
+    const path = '/src/bridge/EventBus.ts'
+    const { EventBus, Events } = await import(/* @vite-ignore */ path)
+    EventBus.emit(Events.LevelComplete, { stars: 1, shards: [1], time: 61.5, timeTrial: true })
+  })
+  await expect(page.getByText('第 1 名')).toBeVisible()
+  await expect(page.locator('.trial-board li.new')).toContainText('1:01.50')
+  await page.getByRole('button', { name: '回地圖' }).click()
+  await expect(page.locator('.map-trial')).toContainText('1:01.50')
+  await page.reload()
+  await page.getByRole('button', { name: '繼續' }).click()
+  await page.getByRole('button', { name: '計時挑戰：關' }).click()
+  await page.getByRole('button', { name: /^1-1/ }).click()
+  await expect(page.locator('.map-trial')).toContainText('1:01.50')
+  expect(errors).toEqual([])
+})
+
 test.describe('手機', () => {
   test.use({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true })
 

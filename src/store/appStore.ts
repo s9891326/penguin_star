@@ -17,6 +17,9 @@ interface AppState {
   /** 世界地圖上的「雙人」開關（不存檔） */
   coop: boolean
   setCoop(on: boolean): void
+  /** 世界地圖上的「計時挑戰」開關（不存檔）；和雙人互斥 */
+  timeTrial: boolean
+  setTimeTrial(on: boolean): void
   go(screen: Exclude<Screen, 'level'>): void
   /** 進入世界地圖，企鵝站在 at；to 預設等於 at */
   enterMap(at: number, to?: number): void
@@ -32,10 +35,19 @@ export const useAppStore = create<AppState>((set, get) => ({
   mapAt: 0,
   mapTo: 0,
   coop: false,
-  setCoop: (coop) => set({ coop }),
+  setCoop: (coop) => set({ coop, timeTrial: false }),
+  timeTrial: false,
+  setTimeTrial: (timeTrial) => set({ timeTrial, coop: false }),
   go: (screen) => set({ screen, levelId: null, levelFile: null }),
   enterMap: (at, to = at) =>
-    set({ screen: 'map', levelId: null, levelFile: null, mapAt: at, mapTo: to }),
+    set({
+      screen: 'map',
+      levelId: null,
+      levelFile: null,
+      mapAt: at,
+      mapTo: to,
+      timeTrial: false, // 換存檔後從一般模式開始
+    }),
   startLevel: (levelId) => {
     const at = LEVEL_NODES.findIndex((n) => n.id === levelId)
     set({

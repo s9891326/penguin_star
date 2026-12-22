@@ -36,6 +36,7 @@ import { CutscenePlayer } from './CutscenePlayer'
 import { Ending } from './Ending'
 import { PenguinCanvas } from './PenguinCanvas'
 import { StoryReplay } from './StoryReplay'
+import { TrialBoard } from './TrialBoard'
 
 /** 企鵝在地圖上的走速（地圖寬度 = 100） */
 const WALK_SPEED = 32
@@ -68,6 +69,7 @@ export function WorldMap() {
   const character = characterOf(slot)
   const blackUnlocked = canCoop(slot)
   const coop = useAppStore((s) => s.coop) && blackUnlocked
+  const timeTrial = useAppStore((s) => s.timeTrial)
   const busy = story !== null || replaying || ending || picking
 
   const cleared = (id: string) => isCleared(slot, id)
@@ -78,10 +80,14 @@ export function WorldMap() {
   const arrived = walker.p === selected
   const node = LEVEL_NODES[selected]
 
+  /** 計時挑戰只開放已經通關的關卡 */
+  const canEnter = (index: number) =>
+    isPlayable(index, cleared, darkOpen) && (!timeTrial || cleared(LEVEL_NODES[index].id))
+
   const enter = (index: number) => {
-    if (!isPlayable(index, cleared, darkOpen)) return
+    if (!canEnter(index)) return
     const { id } = LEVEL_NODES[index]
-    const lines = character === 'black' ? blackStory(slot, id) : null
+    const lines = character === 'black' && !timeTrial ? blackStory(slot, id) : null
     if (!lines) return useAppStore.getState().startLevel(id)
     setPendingLevel(id)
     setStory(lines)
@@ -127,10 +133,7 @@ export function WorldMap() {
       else if (e.key === 'Escape') useAppStore.getState().go('title')
       else if (e.key === 'Enter' || e.key.toLowerCase() === 'z' || e.key === ' ') {
         e.preventDefault()
-        if (
-          walker.p === selected &&
-          isPlayable(selected, (id) => isCleared(slot, id), darkSideOpen(slot))
-        ) {
+        if (walker.p === selected && canEnter(selected)) {
           sfx('menuConfirm')
           enter(selected)
         }
@@ -138,9 +141,9 @@ export function WorldMap() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-    // enter 只讀 slot 推得出的值
+    // enter、canEnter 只讀 slot 和 timeTrial 推得出的值
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slot, selected, walker.p, busy])
+  }, [slot, selected, walker.p, busy, timeTrial])
 
   const penguin = pointAt(NODE_POINTS, walker.p)
   const record = slot?.levels[node.id]
@@ -151,7 +154,9 @@ export function WorldMap() {
       ? '這一關還在製作中'
       : cleared(node.id)
         ? '已通關'
-        : '還沒通關'
+        : timeTrial
+          ? '先通關才能計時挑戰'
+          : '還沒通關'
 
   return (
     <div className={darkSide ? 'screen-root map-bg dark' : 'screen-root map-bg'}>
@@ -254,10 +259,7 @@ export function WorldMap() {
               {bestTime !== undefined && ` · 最佳 ${formatTime(bestTime)}`}
               {blackUnlocked && clearedBy(slot, node.id, 'black') && ' · 黑企鵝也通關了'}
             </span>
-            <button
-              disabled={!arrived || !isPlayable(selected, cleared, darkOpen)}
-              onClick={() => enter(selected)}
-            >
+            <button disabled={!arrived || !canEnter(selected)} onClick={() => enter(selected)}>
               進入關卡
             </button>
           </div>
@@ -268,6 +270,14 @@ export function WorldMap() {
             {blackUnlocked && !isTouchDevice() && (
               <button aria-pressed={coop} onClick={() => useAppStore.getState().setCoop(!coop)}>
                 雙人：{coop ? '開' : '關'}
+              </button>
+            )}
+            {slot && Object.keys(slot.levels).length > 0 && (
+              <button
+                aria-pressed={timeTrial}
+                onClick={() => useAppStore.getState().setTimeTrial(!timeTrial)}
+              >
+                計時挑戰：{timeTrial ? '開' : '關'}
               </button>
             )}
             {darkOpen && (
@@ -283,6 +293,9 @@ export function WorldMap() {
             <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
           {coop && <CoopKeys className="map-coop" />}
+          {timeTrial && (
+            <TrialBoard levelId={node.id} character={character} className="map-trial" />
+          )}
         </div>
         {story && (
           <CutscenePlayer

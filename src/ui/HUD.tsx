@@ -1,4 +1,8 @@
+import { useEffect, useRef } from 'react'
 import type { SeatIndex } from '../game/systems/coop'
+import { formatTime, run } from '../game/systems/levelRun'
+import { useAppStore } from '../store/appStore'
+import { boardKey, useLeaderboardStore } from '../store/leaderboardStore'
 import { seatStatus, useSessionStore } from '../store/sessionStore'
 import type { BossInfo } from '../store/sessionStore'
 
@@ -49,6 +53,30 @@ function PlayerPanel({ who, coop }: { who: SeatIndex; coop: boolean }) {
   )
 }
 
+/** 計時挑戰的碼錶：每一幀直接寫文字，不觸發 React 重繪。 */
+function TrialClock({ levelId }: { levelId: string }) {
+  const character = useSessionStore((s) => s.character)
+  const best = useLeaderboardStore((s) => s.boards[boardKey(levelId, character)]?.[0])
+  const text = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      if (text.current) text.current.textContent = formatTime(run.elapsed)
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  return (
+    <div className="hud-trial">
+      <span ref={text} />
+      {best && <small>第一名 {formatTime(best.time)}</small>}
+    </div>
+  )
+}
+
 /** 遊戲中的 HUD：左下頭像 + 血條 + 能力帽、左上殘機與星星。放在 .game-frame 裡。 */
 export function HUD() {
   const character = useSessionStore((s) => s.character)
@@ -59,6 +87,7 @@ export function HUD() {
   const boss = useSessionStore((s) => s.boss)
   const hint = useSessionStore((s) => s.hint)
   const timeLeft = useSessionStore((s) => s.timeLeft)
+  const trialLevel = useAppStore((s) => (s.timeTrial ? s.levelId : null))
 
   return (
     <div className="hud">
@@ -71,6 +100,7 @@ export function HUD() {
           <img src={`${ART}/items/star.png`} alt="" />
           <span>{stars}</span>
         </div>
+        {trialLevel && <TrialClock levelId={trialLevel} />}
       </div>
       <PlayerPanel who={0} coop={coop} />
       {coop && <PlayerPanel who={1} coop />}

@@ -185,6 +185,24 @@ body,
   line-height: 1;
 }
 
+.hud-trial {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-trial small {
+  font-size: 1.8cqw;
+}
+
+/* 觸控時血條在左上，碼錶移到它下面 */
+.app.touch .hud-trial {
+  position: absolute;
+  top: 16.5cqw;
+  white-space: nowrap;
+}
+
 .hud-count {
   display: flex;
   align-items: center;
@@ -255,6 +273,62 @@ body,
   border-radius: 1.2cqw;
   background: #fff;
   color: #3a2a20;
+}
+
+/* 計時挑戰排行榜：結算畫面與世界地圖共用 */
+.trial-board {
+  font-size: 1.7cqw;
+}
+
+.trial-board ol {
+  margin: 0.3cqw 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trial-board li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  padding: 0.1cqw 0.6cqw;
+  border-radius: 0.6cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.trial-board li.new {
+  background: #f5a524;
+}
+
+/* 地圖上排成一列，放在關卡資訊正上方，不擋節點 */
+.trial-board.map-trial {
+  position: absolute;
+  bottom: 8.9cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 0.3cqw 1.2cqw;
+  border: 0.35cqw solid #3a2a20;
+  border-radius: 1.2cqw;
+  background: #fff;
+  color: #3a2a20;
+  font-size: 1.5cqw;
+  white-space: nowrap;
+}
+
+.map-trial ol {
+  display: flex;
+  margin: 0;
+}
+
+.map-trial li {
+  gap: 0.5cqw;
+}
+
+/* 日期只在結算畫面顯示 */
+.map-trial li span:last-child {
+  display: none;
 }
 
 .hud-portrait {
@@ -872,9 +946,14 @@ body,
   left: 1.5cqw;
   display: flex;
   align-items: center;
-  gap: 2cqw;
-  font-size: 1.6cqw;
+  gap: 1cqw;
+  font-size: 1.5cqw;
+  white-space: nowrap;
   color: #3a2a20;
+}
+
+.map-top button {
+  padding: 0.6cqw 1.1cqw;
 }
 
 /* ───────── 劇情（P7）：過場播放器與對話框 ───────── */

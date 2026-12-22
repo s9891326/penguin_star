@@ -345,7 +345,8 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.fadeIn(FADE_MS, 0, 0, 0)
     } else {
       const slot = selectActiveSlot(useProgressStore.getState())
-      resetRun(this.levelName, useAppStore.getState().coop && canCoop(slot))
+      const { coop, timeTrial } = useAppStore.getState()
+      resetRun(this.levelName, coop && canCoop(slot), timeTrial)
       session.reset(characterOf(slot), run.coop)
     }
     // 打倒過的小頭目，這一輪再進房間不會重來
@@ -438,6 +439,7 @@ export class LevelScene extends Phaser.Scene {
       return
     }
     if (this.dyingTimer > 0) {
+      if (run.timeTrial) run.elapsed += dt
       this.dyingTimer -= dt
       if (this.dyingTimer <= 0) this.finishDeath()
       return
@@ -830,6 +832,7 @@ export class LevelScene extends Phaser.Scene {
       aurora: this.level.boss?.mid === false && !this.hiddenBoss,
       darkBadge: this.hiddenBoss,
       coop: run.coop,
+      timeTrial: run.timeTrial,
     }
     EventBus.emit(Events.LevelComplete, result)
   }
@@ -1359,8 +1362,8 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss?.mid) return this.unlockDoors(this.level.boss.key)
     const interlude = this.level.boss && INTERLUDES[this.level.boss.kind]
     if (interlude) {
-      // 中途劇情是藍企鵝的故事；用黑企鵝重玩時直接接下一段
-      if (!run.coop && this.seats[0].player.palette === 'black')
+      // 中途劇情是藍企鵝的故事；用黑企鵝重玩、或計時挑戰時直接接下一段
+      if (run.timeTrial || (!run.coop && this.seats[0].player.palette === 'black'))
         return this.onInterludeDone(interlude)
       this.clearHint()
       this.scene.pause()

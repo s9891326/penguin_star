@@ -41,6 +41,8 @@ const SHOT_SPEED = 430
 const CORE_RADIUS = 40
 const SHIP_RADIUS = 9
 const ROCK_HP = 2
+/** 被擊落到重新開始這一段的毫秒數 */
+const DEATH_MS = 700
 
 interface Body {
   view: Phaser.GameObjects.Image
@@ -335,8 +337,9 @@ export class FinalShooterScene extends Phaser.Scene {
     // 殘機用完：數值重來；不管哪一種都從這一段重打
     if (useSessionStore.getState().gameOver) session.reset()
     this.done = true
+    if (run.timeTrial) run.elapsed += DEATH_MS / 1000 // 計時挑戰：死亡演出也算時間
     this.cameras.main.fadeOut(600, 0, 0, 0)
-    this.time.delayedCall(700, () => this.scene.restart())
+    this.time.delayedCall(DEATH_MS, () => this.scene.restart())
   }
 
   private win() {
@@ -362,6 +365,7 @@ export class FinalShooterScene extends Phaser.Scene {
         time: run.elapsed,
         final: true,
         coop: run.coop,
+        timeTrial: run.timeTrial,
       }
       EventBus.emit(Events.LevelComplete, result)
     })

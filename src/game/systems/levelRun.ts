@@ -22,6 +22,8 @@ export interface LevelResultData {
   final?: boolean
   /** 雙人合作過關：不列入最佳時間 */
   coop?: boolean
+  /** 計時挑戰：成績寫進排行榜 */
+  timeTrial?: boolean
 }
 
 /** 關卡中途的劇情：播完接 next 地圖；null = 接流星射擊戰 */
@@ -35,6 +37,8 @@ export interface LevelRun {
   entryLevel: string
   /** 同機雙人合作 */
   coop: boolean
+  /** 計時挑戰：死亡演出也計時、略過中途劇情 */
+  timeTrial: boolean
   /** 已收走的收集品鍵（LevelItem.key） */
   collected: Set<string>
   checkpoint: Checkpoint | null
@@ -45,15 +49,17 @@ export interface LevelRun {
 export const run: LevelRun = {
   entryLevel: 'test',
   coop: false,
+  timeTrial: false,
   collected: new Set(),
   checkpoint: null,
   stars: 0,
   elapsed: 0,
 }
 
-export function resetRun(entryLevel: string, coop = false) {
+export function resetRun(entryLevel: string, coop = false, timeTrial = false) {
   run.entryLevel = entryLevel
   run.coop = coop
+  run.timeTrial = timeTrial
   run.collected.clear()
   run.checkpoint = null
   run.stars = 0

@@ -4,8 +4,10 @@ import { formatTime } from '../game/systems/levelRun'
 import type { LevelResultData } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
 import { LEVEL_NODES } from '../game/levels/worlds'
+import { useLeaderboardStore } from '../store/leaderboardStore'
 import { useProgressStore } from '../store/progressStore'
 import { useSessionStore } from '../store/sessionStore'
+import { TrialBoard } from './TrialBoard'
 
 const SHARD_SLOTS = [1, 2, 3]
 
@@ -13,7 +15,11 @@ const SHARD_SLOTS = [1, 2, 3]
 export function LevelResult() {
   const [result, setResult] = useState<LevelResultData | null>(null)
 
-  const inCampaign = useAppStore((s) => s.levelId !== null)
+  /** 計時挑戰的名次；null = 沒進榜 */
+  const [rank, setRank] = useState<number | null>(null)
+  const character = useSessionStore((s) => s.character)
+  const playing = useAppStore((s) => s.levelId)
+  const inCampaign = playing !== null
 
   useEffect(() => {
     const onComplete = (r: LevelResultData) => {
@@ -21,6 +27,12 @@ export function LevelResult() {
       // 從世界地圖進來的關卡才寫進存檔
       const { levelId } = useAppStore.getState()
       if (levelId) {
+        if (r.timeTrial)
+          setRank(
+            useLeaderboardStore
+              .getState()
+              .add(levelId, useSessionStore.getState().character, r.time),
+          )
         useProgressStore
           .getState()
           .recordClear(
@@ -44,6 +56,7 @@ export function LevelResult() {
   }, [])
 
   if (!result) return null
+  const toEnding = result.final && inCampaign && !result.timeTrial
 
   return (
     <div className="pause-menu">
@@ -79,8 +92,17 @@ export function LevelResult() {
           <span>{result.coop ? '時間（雙人不列入最佳）' : '時間'}</span>
           <b>{formatTime(result.time)}</b>
         </div>
+        {result.timeTrial && playing && (
+          <>
+            <div className="result-row">
+              <span>名次</span>
+              <b>{rank === null ? '沒進前 5 名' : `第 ${rank} 名`}</b>
+            </div>
+            <TrialBoard levelId={playing} character={character} highlight={rank} />
+          </>
+        )}
         {/* 破關：直接回地圖看結局（地圖會自動播） */}
-        {!(result.final && inCampaign) && (
+        {!toEnding && (
           <button
             onClick={() => {
               setResult(null)
@@ -93,9 +115,9 @@ export function LevelResult() {
         <button
           disabled={!inCampaign}
           title={inCampaign ? undefined : '只有從世界地圖進入的關卡才能回地圖'}
-          onClick={() => useAppStore.getState().leaveLevel(true)}
+          onClick={() => useAppStore.getState().leaveLevel(!result.timeTrial)}
         >
-          {result.final && inCampaign ? '看結局' : '回地圖'}
+          {toEnding ? '看結局' : '回地圖'}
         </button>
       </div>
     </div>
