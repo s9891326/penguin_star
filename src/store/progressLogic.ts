@@ -1,4 +1,5 @@
 /** 存檔資料結構與純邏輯（不碰 localStorage，方便測試）。 */
+import { HIDDEN_WORLD, LEVEL_NODES } from '../game/levels/worlds'
 
 export type CharacterId = 'blue' | 'black'
 
@@ -85,8 +86,21 @@ export const hasShard = (slot: SaveSlot | null, levelId: string, shard: number):
 export const shardCount = (slot: SaveSlot | null, levelId: string): number =>
   slot?.levels[levelId]?.shards.length ?? 0
 
+const MAIN_LEVELS = LEVEL_NODES.filter((n) => n.kind === 'level' && n.world !== HIDDEN_WORLD)
+
+/** W1–W6 一共有幾個警徽碎片（每關 3 個） */
+export const MAX_SHARDS = MAIN_LEVELS.length * 3
+
+/** W1–W6 收集到的警徽碎片（隱藏世界的不算）。 */
 export const totalShards = (slot: SaveSlot): number =>
-  Object.values(slot.levels).reduce((n, l) => n + l.shards.length, 0)
+  MAIN_LEVELS.reduce((n, l) => n + shardCount(slot, l.id), 0)
+
+/** 隱藏世界還沒做完，先只在開發模式開放 */
+const DARK_SIDE_READY = import.meta.env.DEV
+
+/** 隱藏世界 W7 開放了嗎：救出黑企鵝，而且收齊 W1–W6 的警徽碎片。 */
+export const darkSideOpen = (slot: SaveSlot | null): boolean =>
+  DARK_SIDE_READY && !!slot && isCleared(slot, 'w6-boss') && totalShards(slot) >= MAX_SHARDS
 
 /** 最近玩過的存檔欄位（沒有存檔回傳 null）。 */
 export function latestSlotIndex(slots: (SaveSlot | null)[]): number | null {

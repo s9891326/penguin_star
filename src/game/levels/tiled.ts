@@ -66,11 +66,7 @@ export type BossKind =
   | MidBossKind
 /** 小頭目：關卡中途的房間，打倒後打開房裡的門（不掉極光碎片、不過關）。每個世界一種外型。 */
 export type MidBossKind =
-  | 'spriteCaptain'
-  | 'cactusCaptain'
-  | 'beaverCaptain'
-  | 'urchinCaptain'
-  | 'clockCaptain'
+  'spriteCaptain' | 'cactusCaptain' | 'beaverCaptain' | 'urchinCaptain' | 'clockCaptain'
 const BOSS_KINDS: Record<BossKind, true> = {
   snowBear: true,
   rattlesnake: true,
@@ -104,7 +100,7 @@ export interface LevelData {
   geometry: Geometry
   /** 玩家出生點（腳底中央），依 player_start 的名稱索引，預設叫 start */
   spawns: Record<string, { x: number; y: number }>
-  enemies: { kind: EnemyKind; x: number; feetY: number; elite?: true }[]
+  enemies: { kind: EnemyKind; x: number; feetY: number; elite?: true; shadow?: true }[]
   items: LevelItem[]
   /** label = 門上方的標示（可空） */
   doors: { rect: Rect; target: string; spawn: string; label: string }[]
@@ -144,6 +140,10 @@ export interface LevelData {
   timeSwitches: { key: string; id: string; secs: number; rect: Rect }[]
   /** W5 時間閘門：平常關著擋路，同 id 的時間開關開著時打開 */
   timeGates: { key: string; id: string; rect: Rect }[]
+  /** W7 反轉區：在裡面重新按下的 ←→ 會對調（systems/mirror.ts） */
+  mirrorZones: Rect[]
+  /** W7 限時房間：幾秒內要離開（地圖屬性 time）；0 = 不限時 */
+  timeLimit: number
   /** W3 黑暗程度 0–1（地圖屬性 dark 是百分比）：0 = 不黑；黑暗中只有玩家與亮著的燈籠周圍看得到 */
   dark: number
   /** 洞穴 / 室內（地圖屬性 indoor）：背景換成洞壁、不下雪 */
@@ -317,6 +317,8 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     gears: [],
     timeSwitches: [],
     timeGates: [],
+    mirrorZones: [],
+    timeLimit: Number(map.properties?.find((p) => p.name === 'time')?.value ?? 0),
     dark: mapDark(map),
     indoor: map.properties?.find((p) => p.name === 'indoor')?.value === true,
     boss: null,
@@ -342,6 +344,7 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
           x: o.x,
           feetY: o.y,
           ...(prop(o, 'elite') === 1 ? { elite: true as const } : {}),
+          ...(prop(o, 'shadow') === 1 ? { shadow: true as const } : {}),
         })
         break
       }
@@ -455,6 +458,9 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
       }
       case 'time_gate':
         level.timeGates.push({ key, id: requireString(name, o, 'id'), rect })
+        break
+      case 'mirror_zone':
+        level.mirrorZones.push(rect)
         break
       case 'boss': {
         const boss = requireString(name, o, 'kind')

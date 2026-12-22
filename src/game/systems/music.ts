@@ -15,8 +15,16 @@ export const TRACKS = {
 
 export type TrackName = keyof typeof TRACKS
 
-/** W1–W6 的關卡曲（W4、W5 沿用 W1、W2 的） */
-const WORLD_TRACKS: TrackName[] = ['snow', 'desert', 'forest', 'snow', 'desert', 'fortress']
+/** W1–W7 的關卡曲（W4、W5 沿用 W1、W2 的，W7 沿用最終射擊戰的） */
+const WORLD_TRACKS: TrackName[] = [
+  'snow',
+  'desert',
+  'forest',
+  'snow',
+  'desert',
+  'fortress',
+  'final',
+]
 
 /** 這張地圖該放哪首：大 BOSS 房放 BOSS 曲（小頭目沿用關卡曲），其他看檔名的世界編號。 */
 export function levelTrack(level: string, bigBoss: boolean): TrackName {

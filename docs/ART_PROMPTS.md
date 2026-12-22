@@ -634,3 +634,15 @@ SVG 原稿在 `art_src/svg/enemies/`。
 | black_happy | `public/art/portraits/` | 256×256 | `art_src/svg/portraits/black_happy.svg`（在 black_normal 上改眼睛成「^ ^」、加腮紅）→ `render_svg.py` → 套回原圖透明度 | 輪廓、配色與其他黑企鵝頭像一致 |
 
 `black_happy.svg` 內嵌了 `black_normal.png`；套回透明度：不透明像素取渲染結果，其餘取原圖。
+
+## W7 暗面星（隱藏世界，Claude Sonnet 5.6：SVG → PNG）
+
+企鵝之星背面：永夜、深紫靛藍、破碎的水晶與倒懸的山、遠方一圈日蝕般的亮邊。背景要比角色和地形暗、低對比。原稿在 `art_src/svg/`，用 `scripts/render_svg.py` 轉檔、`scripts/process_art.py` 去背縮圖。風格照「共用風格前綴」。洋紅去背的圖，顏色的 min(R,B)−G 要 ≤ 40，否則紫色會被吃掉。
+
+| 名稱 | 存放路徑 | 遊戲內尺寸 | 造型 | 檢查重點 |
+|---|---|---|---|---|
+| shadow_far／mid／near | `public/art/bg/` | 高 360、左右無縫（圖 1440×720） | 日蝕亮邊、星點、遠山剪影／倒懸浮山、碎水晶、水晶山丘／最暗的碎水晶前景 | 兩張接起來看不出接縫；比角色和地形暗 |
+| dark_badge（暗星徽章） | `public/art/items/` | 24×24（圖 96×96） | 深紫五角星警徽、銀紫亮邊與角上圓珠、中央一點金光 | 在深色背景上縮小後仍看得出星形與金點 |
+| shadow_normal（暗影藍企鵝） | `public/art/portraits/` | 256×256 | 藍企鵝的影子版：深靛紫身體、淡紫灰肚子、發光淡青眼、深紫牛仔帽、暗色星徽，表情冷靜 | 構圖和大小比照 blue_normal；不裁邊（`process_art.py` 的 `"canvas"`） |
+| w7_clear | `public/art/story/` | 640×360 不透明（`render_svg.py --opaque` 直接輸出） | 藍企鵝和自己的影子背對鏡頭並肩坐在水晶山丘上，看地平線升起的極光 | 兩隻分得出是本體和影子 |
+| shadow.png（圖塊集） | `public/art/tilesets/` | 144×16 | `python scripts/gen_shadow_tileset.py`：snow.png 改色，頂面 #b9a6f0／#7f6cc4、岩石 #433a6b／#2a2348、水晶 #c8f4ff／#5aa6c8 | 圖塊順序與 snow.png 相同 |

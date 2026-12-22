@@ -33,6 +33,7 @@ export class Level {
     this.nextId = 1
     this.indoor = false // 洞穴 / 室內：背景換成洞壁、不下雪
     this.dark = 0 // 黑暗程度（百分比）；0 = 不黑
+    this.time = 0 // W7 限時房間：幾秒內要離開；0 = 不限時
   }
 
   /** 變成洞穴房間：整張填滿岩石，之後用 clear() 挖走道；dark = 黑暗程度（百分比）。 */
@@ -113,6 +114,14 @@ export class Level {
   /** 精英版敵人（W6）：血量兩倍、走比較快、泛紫色 */
   elite(kind, col, row) {
     this.add('enemy', ...this.feet(col, row), 0, 0, { kind, elite: 1 }, kind)
+  }
+  /** 暗影版敵人（W7）：精英的數值、深紫色，倒下時放出一顆慢速霧球 */
+  shadow(kind, col, row) {
+    this.add('enemy', ...this.feet(col, row), 0, 0, { kind, shadow: 1 }, kind)
+  }
+  /** W7 反轉區：[col1,col2] × [row1,row2]，在裡面 ←→ 對調 */
+  mirror(col1, col2, row1, row2) {
+    this.add('mirror_zone', col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16)
   }
   boss(kind, col, row) {
     this.add('boss', ...this.feet(col, row), 0, 0, { kind }, kind)
@@ -278,6 +287,7 @@ export class Level {
         { name: 'background', type: 'string', value: this.background },
         ...(this.indoor ? [{ name: 'indoor', type: 'bool', value: true }] : []),
         ...(this.dark > 0 ? [{ name: 'dark', type: 'int', value: this.dark }] : []),
+        ...(this.time > 0 ? [{ name: 'time', type: 'int', value: this.time }] : []),
         ...(this.tileset === 'snow'
           ? []
           : [{ name: 'tileset', type: 'string', value: this.tileset }]),
@@ -397,6 +407,8 @@ export class Level {
         for (let c = o.x; c < o.x + o.width; c += 16)
           for (let r = o.y; r < o.y + o.height; r += 16)
             put(c, r, o.properties[0].value > 0 ? '>' : '<')
+      } else if (o.type === 'mirror_zone') {
+        for (let c = o.x; c < o.x + o.width; c += 16) put(c, o.y, 'm')
       } else if (o.type === 'tide' || o.type === 'current') {
         const ch =
           o.type === 'tide'

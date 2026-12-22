@@ -282,6 +282,18 @@ export const SOUNDS = {
     sound_vol: 0.3,
   }),
   // ── 關卡與 BOSS ──
+  /** 進出 W7 反轉區 */
+  mirror: s({
+    wave_type: SINE,
+    p_base_freq: 0.5,
+    p_freq_ramp: -0.25,
+    p_env_sustain: 0.12,
+    p_env_decay: 0.25,
+    p_vib_strength: 0.5,
+    p_vib_speed: 0.6,
+  }),
+  /** 限時房間最後五秒的滴答 */
+  tick: s({ p_base_freq: 0.6, p_env_sustain: 0.02, p_env_decay: 0.08, p_duty: 0.3 }, 0.5),
   door: s({
     p_base_freq: 0.18,
     p_freq_ramp: 0.1,

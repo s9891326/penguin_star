@@ -13,6 +13,7 @@ describe('BGM', () => {
   it('依世界與 BOSS 房選曲', () => {
     expect(levelTrack('w2_1', false)).toBe('desert')
     expect(levelTrack('w6_3', false)).toBe('fortress')
+    expect(levelTrack('w7_1', false)).toBe('final')
     expect(levelTrack('w1_boss', true)).toBe('boss')
     expect(levelTrack('test', false)).toBe('snow')
   })

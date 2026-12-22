@@ -81,6 +81,18 @@ const THEMES: Record<string, Theme> = {
     ice: '#9aaade',
     iceDeep: '#5c6aa8',
   },
+  shadow: {
+    top: '#b9a6f0',
+    topShade: '#7f6cc4',
+    body: '#433a6b',
+    deep: '14,10,34',
+    patch: '#372f5a',
+    patchLight: '#5d5290',
+    line: '#1a1430',
+    iceTop: '#e2fbff',
+    ice: '#9adcf0',
+    iceDeep: '#5aa6c8',
+  },
   forest: {
     top: '#b8f09a',
     topShade: '#6fbf6a',

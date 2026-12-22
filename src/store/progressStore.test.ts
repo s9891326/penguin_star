@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyClear,
+  darkSideOpen,
   hasShard,
   isCleared,
   latestSlotIndex,
@@ -41,6 +42,25 @@ describe('progressLogic：通關紀錄', () => {
     expect(hasShard(slot, 'w1-1', 2)).toBe(true)
     expect(hasShard(slot, 'w1-1', 3)).toBe(false)
     expect(totalShards(slot)).toBe(2)
+  })
+
+  it('隱藏世界：打倒最終 BOSS 且 54 個碎片全收才開放；W7 的碎片不算', () => {
+    const none = { stars: 0, shards: [], time: 1 }
+    const all = { stars: 0, shards: [1, 2, 3], time: 1 }
+    let slot = applyClear(newSlot(t0), 'w6-boss', none, 'blue', t0)
+    expect(darkSideOpen(slot)).toBe(false)
+    for (let w = 1; w <= 6; w++)
+      for (let l = 1; l <= 3; l++)
+        if (w < 6 || l < 3) slot = applyClear(slot, `w${w}-${l}`, all, 'blue', t0)
+    slot = applyClear(slot, 'w6-3', { ...all, shards: [1, 2] }, 'blue', t0)
+    slot = applyClear(slot, 'w7-1', all, 'blue', t0)
+    expect(totalShards(slot)).toBe(53)
+    expect(darkSideOpen(slot)).toBe(false)
+    slot = applyClear(slot, 'w6-3', { ...all, shards: [3] }, 'black', t0) // 兩隻企鵝合併計算
+    expect(darkSideOpen(slot)).toBe(true)
+    const levels = { ...slot.levels }
+    delete levels['w6-boss']
+    expect(darkSideOpen({ ...slot, levels })).toBe(false)
   })
 
   it('最近玩過的欄位', () => {

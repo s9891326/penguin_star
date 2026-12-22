@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
+  HIDDEN_WORLD,
   isPlayable,
   isUnlocked,
   LEVEL_NODES,
+  MAIN_NODE_COUNT,
   NODE_POINTS,
   pointAt,
   stepPath,
@@ -14,7 +16,16 @@ import { formatTime } from '../game/systems/levelRun'
 import { playTrack } from '../game/systems/music'
 import { useAppStore } from '../store/appStore'
 import { CHARACTERS } from '../game/entities/characters'
-import { characterOf, clearedBy, hasShard, isCleared, shardCount } from '../store/progressLogic'
+import {
+  characterOf,
+  clearedBy,
+  darkSideOpen,
+  hasShard,
+  isCleared,
+  MAX_SHARDS,
+  shardCount,
+  totalShards,
+} from '../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
 import { blackStory, pendingStory } from '../story'
 import { CharacterPicker } from './CharacterPicker'
@@ -56,11 +67,15 @@ export function WorldMap() {
   const busy = story !== null || replaying || ending || picking
 
   const cleared = (id: string) => isCleared(slot, id)
+  const darkOpen = darkSideOpen(slot)
+  /** 企鵝走過 W6 BOSS 就翻到地圖背面（暗面星） */
+  const darkSide = walker.p > MAIN_NODE_COUNT - 0.5
+  const onPage = (index: number) => index >= MAIN_NODE_COUNT === darkSide
   const arrived = walker.p === selected
   const node = LEVEL_NODES[selected]
 
   const enter = (index: number) => {
-    if (!isPlayable(index, cleared)) return
+    if (!isPlayable(index, cleared, darkOpen)) return
     const { id } = LEVEL_NODES[index]
     const lines = character === 'black' ? blackStory(slot, id) : null
     if (!lines) return useAppStore.getState().startLevel(id)
@@ -94,7 +109,7 @@ export function WorldMap() {
   // 鍵盤：←→ 選節點、Enter / Z / 空白 進入、Esc 返回
   useEffect(() => {
     if (busy) return
-    const unlocked = (i: number) => isUnlocked(i, (id) => isCleared(slot, id))
+    const unlocked = (i: number) => isUnlocked(i, (id) => isCleared(slot, id), darkSideOpen(slot))
     const move = (dir: 1 | -1) => {
       const next = selected + dir
       if (next < 0 || next >= LEVEL_NODES.length || !unlocked(next)) return
@@ -108,7 +123,10 @@ export function WorldMap() {
       else if (e.key === 'Escape') useAppStore.getState().go('title')
       else if (e.key === 'Enter' || e.key.toLowerCase() === 'z' || e.key === ' ') {
         e.preventDefault()
-        if (walker.p === selected && isPlayable(selected, (id) => isCleared(slot, id))) {
+        if (
+          walker.p === selected &&
+          isPlayable(selected, (id) => isCleared(slot, id), darkSideOpen(slot))
+        ) {
           sfx('menuConfirm')
           enter(selected)
         }
@@ -123,7 +141,7 @@ export function WorldMap() {
   const penguin = pointAt(NODE_POINTS, walker.p)
   const record = slot?.levels[node.id]
   const bestTime = record?.bestTime[character]
-  const status = !isUnlocked(selected, cleared)
+  const status = !isUnlocked(selected, cleared, darkOpen)
     ? '尚未解鎖'
     : node.file === null
       ? '這一關還在製作中'
@@ -132,11 +150,11 @@ export function WorldMap() {
         : '還沒通關'
 
   return (
-    <div className="screen-root map-bg">
+    <div className={darkSide ? 'screen-root map-bg dark' : 'screen-root map-bg'}>
       <div className="game-frame">
         <div className="screen map-screen">
           <svg className="map-svg" viewBox="0 0 160 90" aria-hidden="true">
-            {WORLDS.map((w) => {
+            {WORLDS.filter((w) => (w.id === HIDDEN_WORLD) === darkSide).map((w) => {
               const r = worldRegion(w.id)
               return (
                 <g key={w.id}>
@@ -158,6 +176,7 @@ export function WorldMap() {
             })}
             {NODE_POINTS.slice(1).map((p, i) => {
               const a = NODE_POINTS[i]
+              if (!onPage(i) || !onPage(i + 1)) return null
               return (
                 <line
                   key={i}
@@ -172,7 +191,8 @@ export function WorldMap() {
           </svg>
 
           {LEVEL_NODES.map((n, i) => {
-            const unlocked = isUnlocked(i, cleared)
+            if (!onPage(i)) return null
+            const unlocked = isUnlocked(i, cleared, darkOpen)
             const cls = [
               'map-node',
               n.kind === 'boss' ? 'boss' : '',
@@ -231,7 +251,7 @@ export function WorldMap() {
               {blackUnlocked && clearedBy(slot, node.id, 'black') && ' · 黑企鵝也通關了'}
             </span>
             <button
-              disabled={!arrived || !isPlayable(selected, cleared)}
+              disabled={!arrived || !isPlayable(selected, cleared, darkOpen)}
               onClick={() => enter(selected)}
             >
               進入關卡
@@ -241,6 +261,16 @@ export function WorldMap() {
             <button onClick={() => useAppStore.getState().go('title')}>返回標題</button>
             <button onClick={() => setReplaying(true)}>劇情回顧</button>
             <button onClick={() => setPicking(true)}>警長：{CHARACTERS[character].name}</button>
+            {darkOpen && (
+              <button onClick={() => setSelected(darkSide ? MAIN_NODE_COUNT - 1 : MAIN_NODE_COUNT)}>
+                {darkSide ? '回到星球正面' : '前往暗面星'}
+              </button>
+            )}
+            {slot && cleared('w6-boss') && !darkOpen && (
+              <span>
+                警徽碎片 {totalShards(slot)} / {MAX_SHARDS}
+              </span>
+            )}
             <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
         </div>

@@ -1,24 +1,33 @@
 import { useState } from 'react'
-import { LEVEL_NODES } from '../game/levels/worlds'
+import { MAIN_NODE_COUNT, LEVEL_NODES } from '../game/levels/worlds'
 import { useAppStore } from '../store/appStore'
 import { openSlot } from '../store/flow'
-import { SLOT_COUNT, totalShards } from '../store/progressLogic'
+import {
+  darkSideOpen,
+  isCleared,
+  MAX_SHARDS,
+  SLOT_COUNT,
+  totalShards,
+} from '../store/progressLogic'
 import type { SaveSlot } from '../store/progressLogic'
 import { useProgressStore } from '../store/progressStore'
 
-const LEVEL_COUNT = LEVEL_NODES.filter((n) => n.kind === 'level').length
-const MAX_SHARDS = LEVEL_COUNT * 3
-
 function SlotSummary({ slot }: { slot: SaveSlot }) {
-  const cleared = Object.keys(slot.levels).length
+  const count = (nodes: typeof LEVEL_NODES) => nodes.filter((n) => isCleared(slot, n.id)).length
+  const dark = LEVEL_NODES.slice(MAIN_NODE_COUNT)
   return (
     <>
       <span>
-        已通關 {cleared} / {LEVEL_NODES.length}
+        已通關 {count(LEVEL_NODES.slice(0, MAIN_NODE_COUNT))} / {MAIN_NODE_COUNT}
       </span>
       <span>
         警徽碎片 {totalShards(slot)} / {MAX_SHARDS}
       </span>
+      {darkSideOpen(slot) && (
+        <span>
+          暗面星 {count(dark)} / {dark.length}
+        </span>
+      )}
       <small>{new Date(slot.updatedAt).toLocaleString('zh-TW')}</small>
     </>
   )

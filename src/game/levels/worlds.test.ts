@@ -3,6 +3,7 @@ import {
   frontierIndex,
   isPlayable,
   isUnlocked,
+  MAIN_NODE_COUNT,
   LEVEL_NODES,
   NODE_POINTS,
   pointAt,
@@ -16,9 +17,10 @@ const pts = [
 ]
 
 describe('worlds：節點與解鎖', () => {
-  it('6 個世界 × (3 關 + BOSS) = 24 個節點，編號不重複', () => {
-    expect(LEVEL_NODES).toHaveLength(24)
-    expect(new Set(LEVEL_NODES.map((n) => n.id)).size).toBe(24)
+  it('7 個世界 × (3 關 + BOSS) = 28 個節點（主線 24 個），編號不重複', () => {
+    expect(LEVEL_NODES).toHaveLength(28)
+    expect(MAIN_NODE_COUNT).toBe(24)
+    expect(new Set(LEVEL_NODES.map((n) => n.id)).size).toBe(28)
     expect(LEVEL_NODES[0].id).toBe('w1-1')
     expect(LEVEL_NODES[3].kind).toBe('boss')
   })
@@ -51,12 +53,21 @@ describe('worlds：節點與解鎖', () => {
   it('「繼續」站在第一個還沒通關的節點；全通關停在最後一個', () => {
     expect(frontierIndex(() => false)).toBe(0)
     expect(frontierIndex((id) => id === 'w1-1' || id === 'w1-2')).toBe(2)
-    expect(frontierIndex(() => true)).toBe(LEVEL_NODES.length - 1)
+    expect(frontierIndex(() => true)).toBe(MAIN_NODE_COUNT - 1)
+    expect(frontierIndex(() => true, true)).toBe(LEVEL_NODES.length - 1)
+  })
+
+  it('隱藏世界：沒開放就算 W6 BOSS 通關也進不去，開放後從 W7-1 開始', () => {
+    const main = (id: string) => !id.startsWith('w7')
+    expect(isUnlocked(MAIN_NODE_COUNT, main)).toBe(false)
+    expect(isPlayable(MAIN_NODE_COUNT, main, true)).toBe(true)
+    expect(isUnlocked(MAIN_NODE_COUNT + 1, main, true)).toBe(false)
+    expect(frontierIndex(main, true)).toBe(MAIN_NODE_COUNT)
   })
 })
 
 describe('worlds：地圖座標', () => {
-  it('每個節點都在地圖內且彼此不重疊', () => {
+  it('每個節點都在地圖內，同一面的彼此不重疊', () => {
     for (const p of NODE_POINTS) {
       expect(p.x).toBeGreaterThan(0)
       expect(p.x).toBeLessThan(100)
@@ -64,10 +75,12 @@ describe('worlds：地圖座標', () => {
       expect(p.y).toBeLessThan(100)
     }
     for (let i = 0; i < NODE_POINTS.length; i++)
-      for (let j = i + 1; j < NODE_POINTS.length; j++)
+      for (let j = i + 1; j < NODE_POINTS.length; j++) {
+        if (i < MAIN_NODE_COUNT !== j < MAIN_NODE_COUNT) continue
         expect(
           Math.hypot(NODE_POINTS[i].x - NODE_POINTS[j].x, NODE_POINTS[i].y - NODE_POINTS[j].y),
         ).toBeGreaterThan(5)
+      }
   })
 
   it('相鄰節點的路段不會太長（路線是連續的；y 要乘 9/16 換成寬度單位）', () => {

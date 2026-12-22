@@ -5,6 +5,7 @@ import { FX } from '../../art/fxTextures'
 import { burst, spriteFx } from '../../systems/fx'
 import type { Geometry, Rect } from '../playerLogic'
 import type { Grabbable } from '../targets'
+import { EnemyProjectile } from './EnemyProjectile'
 import { isGround, patrolDir } from './enemyLogic'
 
 export type DropKind = 'star' | 'fish'
@@ -49,6 +50,9 @@ const KNOCK_SPEED = 90
 const ELITE_HP = 2
 const ELITE_SPEED = 1.4
 const ELITE_TINT = 0xd9b0ff
+const SHADOW_TINT = 0x9a80f0
+/** 暗影敵人倒下時放出的霧球：慢慢飄向玩家 */
+const FOG_SPEED = 48
 
 /**
  * 敵人基底類別：巡邏（碰牆 / 懸崖 / 範圍邊界轉向）、受擊、死亡掉落、被套索抓住。
@@ -68,7 +72,9 @@ export abstract class Enemy implements Grabbable {
   /** 貼圖像素 / 世界單位 */
   private readonly texel: number
   private hp: number
-  private elite = false
+  /** 精英 / 暗影版的底色；null = 原色 */
+  private tint: number | null = null
+  private shadow = false
   private knock = 0
   /** 擺動動畫的相位（走越快擺越快）；每隻錯開 */
   protected sway = Math.random() * Math.PI * 2
@@ -103,9 +109,16 @@ export abstract class Enemy implements Grabbable {
 
   /** 精英版（W6）：血量兩倍、走比較快、泛紫色。 */
   makeElite() {
-    this.elite = true
+    this.tint = ELITE_TINT
     this.hp *= ELITE_HP
     this.def = { ...this.def, speed: this.def.speed * ELITE_SPEED }
+  }
+
+  /** 暗影版（W7）：精英的數值、深紫色，被打倒時放出一顆慢速霧球（用套索收走就不會）。 */
+  makeShadow() {
+    this.makeElite()
+    this.tint = SHADOW_TINT
+    this.shadow = true
   }
 
   get grabbable() {
@@ -137,8 +150,8 @@ export abstract class Enemy implements Grabbable {
   beginPose() {
     if (!this.alive) return
     const s = this.sprite
-    // 受擊閃白、蓄力變色之後會清掉色調，這裡每幀補回精英的紫色
-    if (this.elite && !s.isTinted) s.setTint(ELITE_TINT)
+    // 受擊閃白、蓄力變色之後會清掉色調，這裡每幀補回精英 / 暗影的底色
+    if (this.tint !== null && !s.isTinted) s.setTint(this.tint)
     const moving = Math.min(1, Math.abs(this.body.velocity.x) / 20)
     const hit = this.knock / KNOCK_TIME
     const squash = Math.sin(this.sway * 2) * 0.035 - hit * 0.22
@@ -215,8 +228,26 @@ export abstract class Enemy implements Grabbable {
     const { scene } = this.ctx
     this.destroy()
     this.ctx.onDrop(x, y, this.def.drop)
+    if (this.shadow) this.releaseFog(x, y)
     burst(scene, x, y, { count: 7, colors: [0xffffff, 0xd8f4ff, 0xffd96b], spread: 26, star: true })
     spriteFx(scene, FX.puff, { x, y, size: 26, grow: 1.7, life: 0.32 })
+  }
+
+  private releaseFog(x: number, y: number) {
+    const p = this.ctx.playerBounds()
+    if (!p) return
+    const angle = Math.atan2(p.y + p.h / 2 - y, p.x + p.w / 2 - x)
+    new EnemyProjectile(this.ctx, {
+      x,
+      y,
+      vx: Math.cos(angle) * FOG_SPEED,
+      vy: Math.sin(angle) * FOG_SPEED,
+      gravity: 0,
+      radius: 5,
+      color: 0x9a6ad8,
+      stroke: 0x2b1c3f,
+      life: 3,
+    })
   }
 
   destroy() {

@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { useSettingsStore } from '../../store/settingsStore'
 import { COMMANDS, CommandState, emptyRaw } from './commandState'
 import type { Command } from './commandState'
+import { MirrorKeys } from './mirror'
 import { touch } from './touch'
 
 const STICK_DEADZONE = 0.4
@@ -13,6 +14,10 @@ export class GameInput {
   private keys = {} as Record<Command, Phaser.Input.Keyboard.Key[]>
   /** 上次取樣後按下的鍵：掉幀或命中停頓時快速點一下也不會漏掉 */
   private taps = new Set<Command>()
+
+  /** 站在反轉區裡（W7）：新按下的 ←→ 會對調 */
+  mirrored = false
+  private mirror = new MirrorKeys()
 
   private scene: Phaser.Scene
 
@@ -46,6 +51,7 @@ export class GameInput {
     }
     for (const c of touch.taps) this.taps.add(c)
     touch.taps.clear()
+    this.mirror.apply(raw, this.taps, this.mirrored)
     this.state.update(raw, this.taps)
     this.taps = new Set()
   }

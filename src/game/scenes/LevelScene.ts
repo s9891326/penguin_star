@@ -31,6 +31,7 @@ import { TILE_SIZE, TILESET_KEY } from '../art/tiles'
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, SCREEN_X, SCREEN_Y, setupCamera } from '../view'
 import type { BossBase, BossContext } from '../entities/bosses/BossBase'
 import { createBoss } from '../entities/bosses'
+import { MirrorZone } from '../entities/MirrorZone'
 import { Collectible } from '../entities/Collectible'
 import { Darkness, Lantern, WindZone } from '../entities/forestObjects'
 import { CurrentZone, TideZone } from '../entities/oceanObjects'
@@ -108,6 +109,7 @@ const SKY: Record<
   forest: { top: '#2e5f7a', mid: '#6fc9a4', bottom: '#d3f2cf', sun: 0xc8ffe6, haze: 0xcdf5df },
   reef: { top: '#1f6fa8', mid: '#4fb3c9', bottom: '#bfeef0', sun: 0xd8f4ff, haze: 0xbfeef0 },
   tower: { top: '#5a4f9a', mid: '#a98fd6', bottom: '#f6dff0', sun: 0xfff0c8, haze: 0xf6dff0 },
+  shadow: { top: '#120d2a', mid: '#2e2458', bottom: '#5b4a94', sun: 0x9a86e0, haze: 0x5b4a94 },
   fortress: { top: '#1f2440', mid: '#4a4f78', bottom: '#8d86a8', sun: 0xbfd0ff, haze: 0x9a96bc },
 }
 const mapKey = (level: string) => `level-${level}`
@@ -172,6 +174,11 @@ export class LevelScene extends Phaser.Scene {
   private tides: TideZone[] = []
   private currents: CurrentZone[] = []
   private lanterns: Lantern[] = []
+  private mirrorZones: MirrorZone[] = []
+  /** 企鵝頭上的「左右對調中」記號 */
+  private mirrorMark?: Phaser.GameObjects.Text
+  /** 限時房間剩幾秒 */
+  private timeLeft = 0
   private darkness?: Darkness
   private boss?: BossBase
   /** 重生後重打 BOSS 時縮短入場演出 */
@@ -232,6 +239,8 @@ export class LevelScene extends Phaser.Scene {
     this.tides = []
     this.currents = []
     this.lanterns = []
+    this.mirrorZones = []
+    this.mirrorMark = undefined
     this.darkness = undefined
     this.boss = undefined
     this.bossAttempts = 0
@@ -332,6 +341,7 @@ export class LevelScene extends Phaser.Scene {
       this.gone = true
       useSessionStore.getState().setBoss(null)
       useSessionStore.getState().setHint(null)
+      useSessionStore.getState().setTimeLeft(null)
       EventBus.off(Events.ResumeRequest, this.resume, this)
       EventBus.off(Events.RestartRequest, this.onRestartRequest, this)
       EventBus.off(Events.GiveAbility, this.onGiveAbility, this)
@@ -366,6 +376,7 @@ export class LevelScene extends Phaser.Scene {
     void loadPenguinTextures(this.textures).then(() => {
       if (this.gone) return
       this.buildPlayer()
+      this.resetTimer()
       EventBus.emit(Events.LevelLoading, null)
     })
   }
@@ -411,11 +422,14 @@ export class LevelScene extends Phaser.Scene {
     run.elapsed += dt
     player.update(delta)
     // 給冒煙測試（e2e/）讀位置用，正式版不會有
-    if (import.meta.env.DEV) document.body.dataset.penguin = `${Math.round(player.x)},${Math.round(player.feetY)}`
+    if (import.meta.env.DEV)
+      document.body.dataset.penguin = `${Math.round(player.x)},${Math.round(player.feetY)}`
     this.damage?.update(dt)
     if (player.feetY > this.level.height + 48) this.startDeath(true) // 掉進深淵
 
     this.updateWorld(dt)
+    this.updateMirror(dt)
+    this.updateTimer(dt)
     this.updateCombat()
     this.updateTriggers()
     this.updateHints()
@@ -428,6 +442,36 @@ export class LevelScene extends Phaser.Scene {
     this.applyCamera()
     this.updateParallax()
     this.updateDarkness()
+  }
+
+  /** 反轉區：站在裡面時左右鍵對調，頭上掛著記號。 */
+  private updateMirror(dt: number) {
+    if (this.mirrorZones.length === 0) return
+    for (const z of this.mirrorZones) z.update(dt)
+    const pb = this.playerBounds()
+    const inside = pb !== null && this.mirrorZones.some((z) => overlaps(pb, z.rect))
+    if (inside !== this.gameInput.mirrored) sfx('mirror')
+    this.gameInput.mirrored = inside
+    if (pb) this.mirrorMark?.setPosition(pb.x + pb.w / 2, pb.y - 26)
+    this.mirrorMark?.setVisible(inside)
+  }
+
+  /** 限時房間：回到入口、重新倒數。 */
+  private resetTimer() {
+    this.timeLeft = this.level.timeLimit
+    useSessionStore.getState().setTimeLeft(this.timeLeft > 0 ? this.timeLeft : null)
+  }
+
+  /** 限時房間的倒數（暫停、死亡演出、過門時不會跑）；時間到扣一條命。 */
+  private updateTimer(dt: number) {
+    if (this.timeLeft <= 0 || this.dyingTimer > 0) return
+    const before = Math.ceil(this.timeLeft)
+    this.timeLeft = Math.max(0, this.timeLeft - dt)
+    const now = Math.ceil(this.timeLeft)
+    if (now === before) return
+    useSessionStore.getState().setTimeLeft(now)
+    if (now <= 5) sfx('tick')
+    if (now === 0) this.startDeath(false)
   }
 
   private applyCamera() {
@@ -647,6 +691,7 @@ export class LevelScene extends Phaser.Scene {
     const at = respawnPoint(run.checkpoint, this.levelName, this.entry)
     this.player?.respawn(at.x, at.y)
     this.damage?.reset()
+    this.resetTimer()
     this.follow.snap(at.x, at.y) // 直接切到重生點，不要整個畫面捲過去
     this.applyCamera()
     this.updateParallax()
@@ -729,7 +774,13 @@ export class LevelScene extends Phaser.Scene {
       // 洞壁：比地形暗很多的同色系，看得出是挖空的
       const wall = Phaser.Display.Color.IntegerToColor(terrainBodyColor(this.level.tileset))
       this.add
-        .rectangle(SCREEN_X, SCREEN_Y, GAME_WIDTH, GAME_HEIGHT, wall.darken(45).color)
+        .rectangle(
+          SCREEN_X,
+          SCREEN_Y,
+          GAME_WIDTH,
+          GAME_HEIGHT,
+          wall.darken(this.level.tileset === 'shadow' ? 22 : 45).color,
+        )
         .setOrigin(0)
         .setScrollFactor(0)
         .setDepth(-20)
@@ -919,6 +970,8 @@ export class LevelScene extends Phaser.Scene {
       if (label) text(rect.x + rect.w / 2, rect.y - 24, label)
     }
     this.doorPrompt = text(0, 0, '▲').setVisible(false)
+    this.mirrorZones = this.level.mirrorZones.map((r) => new MirrorZone(this, r))
+    this.mirrorMark = text(0, 0, '⇄').setVisible(false).setDepth(9)
     for (const g of this.level.goals) marker(FLAG_ART.goal, g, 0xffd96b, 1)
     for (const { id, rect } of this.level.checkpoints) {
       const x = rect.x + rect.w / 2
@@ -1100,9 +1153,10 @@ export class LevelScene extends Phaser.Scene {
 
   private spawnEnemies() {
     for (const e of this.enemies) e.destroy()
-    this.enemies = this.level.enemies.map(({ kind, x, feetY, elite }) => {
+    this.enemies = this.level.enemies.map(({ kind, x, feetY, elite, shadow }) => {
       const enemy = createEnemy(kind, this.enemyCtx, x, feetY)
       if (elite) enemy.makeElite()
+      if (shadow) enemy.makeShadow()
       return enemy
     })
     const spec = this.level.boss

@@ -31,6 +31,8 @@ interface SessionData {
   boss: BossInfo | null
   /** 目前顯示的教學提示（已換成實際按鍵），null = 不顯示 */
   hint: string | null
+  /** 限時房間剩幾秒（整數，無條件進位）；null = 這個房間不限時 */
+  timeLeft: number | null
 }
 
 interface SessionActions {
@@ -44,6 +46,7 @@ interface SessionActions {
   collectShard(index: number): void
   setBoss(boss: BossInfo | null): void
   setHint(hint: string | null): void
+  setTimeLeft(seconds: number | null): void
   /** 重置一輪；不給角色 = 沿用目前的 */
   reset(character?: CharacterId): void
 }
@@ -61,6 +64,7 @@ const initial = (character: CharacterId = 'blue'): SessionData => ({
   shards: [],
   boss: null,
   hint: null,
+  timeLeft: null,
 })
 
 /** 一場遊戲的即時狀態：Phaser 寫入、React HUD 讀取。 */
@@ -83,5 +87,6 @@ export const useSessionStore = create<SessionData & SessionActions>((set) => ({
     set((s) => (s.shards.includes(index) ? s : { shards: [...s.shards, index] })),
   setBoss: (boss) => set({ boss }),
   setHint: (hint) => set({ hint }),
+  setTimeLeft: (timeLeft) => set({ timeLeft }),
   reset: (character) => set((s) => initial(character ?? s.character)),
 }))

@@ -8,7 +8,7 @@ export interface WorldDef {
   color: string
 }
 
-/** GAME_DESIGN §5：W1–W6（W7 隱藏世界在 P15）。每個世界 3 個一般關卡 + 1 個 BOSS 關。 */
+/** GAME_DESIGN §5：W1–W6 + 隱藏世界 W7。每個世界 3 個一般關卡 + 1 個 BOSS 關。 */
 export const WORLDS: WorldDef[] = [
   { id: 1, name: '雪松小鎮', boss: '滾雪球大熊', color: '#dff1fb' },
   { id: 2, name: '仙人掌峽谷', boss: '響尾蛇鏢客', color: '#f7e3c0' },
@@ -16,7 +16,11 @@ export const WORLDS: WorldDef[] = [
   { id: 4, name: '珊瑚冰宮', boss: '鮟鱇燈籠王', color: '#cfe8f0' },
   { id: 5, name: '雲端鐘塔', boss: '機械布穀鳥', color: '#e5def5' },
   { id: 6, name: '暴風要塞', boss: '海象男爵', color: '#d5d9e3' },
+  { id: 7, name: '暗面星', boss: '暗影藍企鵝', color: '#4a3f78' },
 ]
+
+/** 隱藏世界：收齊 W1–W6 的警徽碎片才會出現在地圖上（條件見 progressLogic.darkSideOpen） */
+export const HIDDEN_WORLD = 7
 
 export interface LevelNode {
   /** 存檔用的穩定編號，例如 'w1-1'、'w1-boss' */
@@ -31,8 +35,8 @@ export interface LevelNode {
 
 export const LEVELS_PER_WORLD = 3
 
-/** 已經有關卡檔的世界（W7 在 P15）。 */
-const BUILT_WORLDS = new Set([1, 2, 3, 4, 5, 6])
+/** 已經有關卡檔的世界。 */
+const BUILT_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7])
 
 /** 全部節點，依遊玩順序排列（W1-1 … W1-BOSS、W2-1 …）。 */
 export const LEVEL_NODES: LevelNode[] = WORLDS.flatMap((w) => [
@@ -52,20 +56,33 @@ export const LEVEL_NODES: LevelNode[] = WORLDS.flatMap((w) => [
   },
 ])
 
-/** 這個節點是否已解鎖：第一個永遠開放，其餘要前一個節點通關。 */
-export function isUnlocked(index: number, isCleared: (id: string) => boolean): boolean {
+/** W1–W6 的節點數；之後的都是隱藏世界 */
+export const MAIN_NODE_COUNT = LEVEL_NODES.filter((n) => n.world !== HIDDEN_WORLD).length
+
+/** 這個節點是否已解鎖：第一個永遠開放，其餘要前一個節點通關；隱藏世界還要 darkOpen。 */
+export function isUnlocked(
+  index: number,
+  isCleared: (id: string) => boolean,
+  darkOpen = false,
+): boolean {
+  if (index >= MAIN_NODE_COUNT && !darkOpen) return false
   return index <= 0 || (index < LEVEL_NODES.length && isCleared(LEVEL_NODES[index - 1].id))
 }
 
 /** 解鎖且關卡檔已存在才進得去。 */
-export function isPlayable(index: number, isCleared: (id: string) => boolean): boolean {
-  return LEVEL_NODES[index]?.file != null && isUnlocked(index, isCleared)
+export function isPlayable(
+  index: number,
+  isCleared: (id: string) => boolean,
+  darkOpen = false,
+): boolean {
+  return LEVEL_NODES[index]?.file != null && isUnlocked(index, isCleared, darkOpen)
 }
 
 /** 「繼續」時企鵝站的位置：第一個還沒通關的節點（全通關則停在最後一個）。 */
-export function frontierIndex(isCleared: (id: string) => boolean): number {
-  const i = LEVEL_NODES.findIndex((n) => !isCleared(n.id))
-  return i < 0 ? LEVEL_NODES.length - 1 : i
+export function frontierIndex(isCleared: (id: string) => boolean, darkOpen = false): number {
+  const nodes = darkOpen ? LEVEL_NODES : LEVEL_NODES.slice(0, MAIN_NODE_COUNT)
+  const i = nodes.findIndex((n) => !isCleared(n.id))
+  return i < 0 ? nodes.length - 1 : i
 }
 
 // ───────────── 地圖座標（百分比，0–100） ─────────────
@@ -80,8 +97,9 @@ const NODES_PER_WORLD = LEVELS_PER_WORLD + 1
 const ROW_TOP = [8, 46]
 const ROW_HEIGHT = 36
 
-/** 世界區塊在地圖上的位置：3 欄 × 2 列的蛇形（第二列由右往左走）。 */
+/** 世界區塊在地圖上的位置：3 欄 × 2 列的蛇形（第二列由右往左走）；隱藏世界在地圖背面，自己一整塊。 */
 export function worldRegion(world: number): { x: number; y: number; w: number; h: number } {
+  if (world === HIDDEN_WORLD) return { x: 12, y: 18, w: 76, h: 56 }
   const i = world - 1
   const row = Math.floor(i / COLS)
   const col = row % 2 === 0 ? i % COLS : COLS - 1 - (i % COLS)
@@ -93,7 +111,7 @@ export function worldRegion(world: number): { x: number; y: number; w: number; h
 export function nodePosition(index: number): Pt {
   const node = LEVEL_NODES[index]
   const local = index % NODES_PER_WORLD
-  const reversed = Math.floor((node.world - 1) / COLS) % 2 === 1
+  const reversed = node.world !== HIDDEN_WORLD && Math.floor((node.world - 1) / COLS) % 2 === 1
   const region = worldRegion(node.world)
   const fx = 0.16 + (0.68 * local) / (NODES_PER_WORLD - 1)
   const fy = local % 2 === 0 ? 0.68 : 0.32

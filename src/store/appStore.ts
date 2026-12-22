@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import { LEVEL_NODES } from '../game/levels/worlds'
+import { LEVEL_NODES, MAIN_NODE_COUNT } from '../game/levels/worlds'
+import { darkSideOpen } from './progressLogic'
+import { selectActiveSlot, useProgressStore } from './progressStore'
 
 export type Screen = 'title' | 'slots' | 'map' | 'level'
 
@@ -41,7 +43,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   leaveLevel: (advance = false) => {
     const { mapAt } = get()
-    const next = Math.min(mapAt + 1, LEVEL_NODES.length - 1)
+    // 隱藏世界沒開放時，W6 BOSS 就是最後一站
+    const open = darkSideOpen(selectActiveSlot(useProgressStore.getState()))
+    const next = Math.min(mapAt + 1, (open ? LEVEL_NODES.length : MAIN_NODE_COUNT) - 1)
     set({ screen: 'map', levelId: null, levelFile: null, mapTo: advance ? next : mapAt })
   },
 }))

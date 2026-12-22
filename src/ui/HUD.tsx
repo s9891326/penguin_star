@@ -31,6 +31,7 @@ export function HUD() {
   const gameOver = useSessionStore((s) => s.gameOver)
   const boss = useSessionStore((s) => s.boss)
   const hint = useSessionStore((s) => s.hint)
+  const timeLeft = useSessionStore((s) => s.timeLeft)
 
   const hatName = abilityName ?? (hatFull ? '鼓鼓的帽子' : '牛仔帽')
   const hatImage = abilityId
@@ -63,6 +64,14 @@ export function HUD() {
         </div>
       </div>
       {boss && <BossBar boss={boss} />}
+      {timeLeft !== null && (
+        <div
+          className={timeLeft <= 10 ? 'hud-timer low' : 'hud-timer'}
+          aria-label={`剩餘 ${timeLeft} 秒`}
+        >
+          ⏱ {timeLeft}
+        </div>
+      )}
       {hint && !boss && <div className="hint-bubble">{hint}</div>}
       {gameOver && <div className="hud-gameover">GAME OVER</div>}
     </div>

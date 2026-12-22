@@ -79,7 +79,7 @@ EYES_HALF_GAP = 76  # 左右眼中心到畫布中線的距離
 
 # ── 怪物與道具：(輸出資料夾, 檔名) → 遊戲內尺寸 (w, h)、對齊；實際輸出是 ART_SCALE 倍 ─────────
 BG_LAYERS = ("far", "mid", "near")
-BG_SETS = ("desert", "forest", "reef", "tower", "fortress")
+BG_SETS = ("desert", "forest", "reef", "tower", "fortress", "shadow")
 BG_HEIGHT = 720  # 和 public/art/bg/snow_*.png 一致
 ART_SCALE = 4  # 和 src/game/art/artScale.ts 一致
 ENEMIES = {
@@ -134,6 +134,9 @@ ENEMIES = {
     "crystal_closed": ("enemies", (72, 110), "center"),
     "crystal_open": ("enemies", (72, 110), "center"),
     "fog_rock": ("enemies", (32, 32), "center"),
+    # W7 暗面星（docs/ART_PROMPTS.md「W7 暗面星」）；"canvas"＝不裁邊，保留原稿的構圖留白
+    "dark_badge": ("items", (24, 24), "center"),
+    "shadow_normal": ("portraits", (64, 64), "canvas"),
 }
 
 
@@ -388,7 +391,9 @@ def process_enemies(only: str | None) -> list[str]:
         if not src.exists():
             missing.append(str(src.relative_to(ROOT)))
             continue
-        im = trim(load_keyed(src))
+        im = load_keyed(src)
+        if anchor != "canvas":
+            im = trim(im)
         w, h = w * ART_SCALE, h * ART_SCALE
         s = min(w / im.width, h / im.height)
         nw, nh = max(1, round(im.width * s)), max(1, round(im.height * s))

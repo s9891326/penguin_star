@@ -386,6 +386,29 @@ body,
 }
 
 /* 教學提示：畫面下方的氣泡 */
+.hud-timer {
+  position: absolute;
+  top: 1.4cqw;
+  right: 2cqw;
+  padding: 0.4cqw 1.6cqw;
+  border: 0.35cqw solid #3a2a20;
+  border-radius: 1.4cqw;
+  background: #fff;
+  color: #3a2a20;
+  font-size: 2.8cqw;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-timer.low {
+  background: #e2574c;
+  color: #fff;
+}
+
+.app.touch .hud-timer {
+  right: calc(60px + env(safe-area-inset-right));
+}
+
 .hint-bubble {
   position: absolute;
   left: 50%;
@@ -476,6 +499,27 @@ body,
 
 .map-bg {
   background: #b9dcf2;
+}
+
+/* 暗面星：地圖翻到背面 */
+.map-bg.dark {
+  background: radial-gradient(circle at 50% 120%, #6a4fb0, #1d1638 60%);
+}
+
+.map-bg.dark .map-world-name {
+  fill: #e6dcff;
+}
+
+.map-bg.dark .map-road {
+  stroke: #c9b8ff;
+}
+
+.map-bg.dark .map-road.done {
+  stroke: #ffd96b;
+}
+
+.map-bg.dark .map-top span {
+  color: #e6dcff;
 }
 
 .screen {

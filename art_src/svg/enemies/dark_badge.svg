@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 48 48">
+<g stroke="#3a2a20" stroke-linejoin="round" stroke-linecap="round">
+ <!-- 深紫五角星＋角上圓珠：警徽 -->
+ <path d="M24 4 L30 17 L44 18.500 L33.500 28 L36.500 42 L24 34.500 L11.500 42 L14.500 28 L4 18.500 L18 17Z" fill="#d6ccfa" stroke-width="2.400"/>
+ <path d="M24 9.500 L28.300 19.400 L39 20.500 L31 27.600 L33.300 37.800 L24 32.400 L14.700 37.800 L17 27.600 L9 20.500 L19.700 19.400Z" fill="#59408c" stroke="none"/>
+ <path d="M24 25 L39 20.500 L31 27.600 L33.300 37.800 L24 32.400 L14.700 37.800Z" fill="#3d2a68" stroke="none"/>
+ <g fill="#d6ccfa" stroke-width="1.600"><circle cx="24" cy="4.500" r="3"/><circle cx="44" cy="18.500" r="3"/><circle cx="36.500" cy="42" r="3"/><circle cx="11.500" cy="42" r="3"/><circle cx="4" cy="18.500" r="3"/></g>
+ <circle cx="24" cy="25" r="6.500" fill="#ffd45a" stroke-width="1.800"/>
+ <circle cx="22.200" cy="23.200" r="2" fill="#fff6c8" stroke="none"/>
+</g>
+</svg>

@@ -1052,3 +1052,78 @@ describe('W6 暴風要塞（P11）', () => {
         expect(levels[d.target]?.spawns[d.spawn], `${d.target}:${d.spawn}`).toBeDefined()
   })
 })
+
+describe('W7 暗面星（P15）', () => {
+  const names = mapsOf('w7')
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  type Box = { x: number; y: number; w: number; h: number }
+  const hits = (l: (typeof levels)[string], r: Box) => l.geometry.solids.some((s) => overlaps(r, s))
+  const grounded = (l: (typeof levels)[string], x: number, y: number) =>
+    [...l.geometry.solids, ...l.geometry.oneWays].some((s) =>
+      overlaps({ x: x - 1, y, w: 2, h: 3 }, s),
+    )
+  const FLOATERS = new Set(['clockGull', 'whirlBat', 'umbrellaJelly', 'electricEel'])
+
+  it('暗面圖塊集與背景；門通往存在的地圖與出生點', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      expect(l.tileset).toBe('shadow')
+      expect(l.background).toBe('shadow')
+      for (const d of l.doors) {
+        expect(levels[d.target]?.spawns[d.spawn], `${n} → ${d.target}#${d.spawn}`).toBeDefined()
+        expect(grounded(l, d.rect.x + d.rect.w / 2, d.rect.y + d.rect.h), `${n} 的門懸空`).toBe(
+          true,
+        )
+      }
+      for (const [k, p] of Object.entries(l.spawns))
+        expect(grounded(l, p.x, p.y), `${n} 的出生點 ${k} 懸空`).toBe(true)
+    }
+  })
+
+  it('收集品、敵人不嵌在地形裡；地面敵人腳下有地面', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      for (const i of l.items)
+        expect(
+          hits(l, { x: i.x - 6, y: i.y - 6, w: 12, h: 12 }),
+          `${n} ${i.kind}@${i.x / 16},${i.y / 16}`,
+        ).toBe(false)
+      for (const e of l.enemies) {
+        expect(hits(l, { x: e.x - 8, y: e.feetY - 18, w: 16, h: 16 }), `${n} ${e.kind}`).toBe(false)
+        if (!FLOATERS.has(e.kind))
+          expect(grounded(l, e.x, e.feetY), `${n} 的 ${e.kind}@${e.x / 16} 懸空`).toBe(true)
+      }
+    }
+  })
+
+  it('擋路機關把通道塞滿；齒輪平台走過的路徑沒有地形', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      for (const { rect } of [...l.barriers, ...l.gates, ...l.iceWalls, ...l.timeGates])
+        for (let x = rect.x; x < rect.x + rect.w; x += 16)
+          for (const y of [rect.y - 4, rect.y + rect.h + 2])
+            expect(hits(l, { x: x + 2, y, w: 12, h: 2 }), `${n} 的機關有縫`).toBe(true)
+      for (const g of l.gears)
+        for (let i = 0; i <= 10; i++)
+          expect(
+            hits(l, {
+              x: g.rect.x + (g.dx * i) / 10 + 1,
+              y: g.rect.y + (g.dy * i) / 10 - 31,
+              w: g.rect.w - 2,
+              h: 38,
+            }),
+            `${n} 的齒輪平台 ${i}/10`,
+          ).toBe(false)
+    }
+  })
+
+  it('有反轉區與暗影敵人；限時房間沒有檢查點', () => {
+    const all = Object.values(levels)
+    expect(all.some((l) => l.mirrorZones.length > 0)).toBe(true)
+    expect(all.some((l) => l.enemies.some((e) => e.shadow))).toBe(true)
+    for (const [n, l] of Object.entries(levels))
+      if (l.timeLimit > 0) expect(l.checkpoints, n).toHaveLength(0)
+  })
+
+  it('教學提示的 id 不重複', () => {
+    const ids = Object.values(levels).flatMap((l) => l.hints.map((h) => h.id))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})
