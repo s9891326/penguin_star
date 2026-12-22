@@ -147,7 +147,7 @@ export class OwlMagician extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
   }
 
@@ -199,7 +199,7 @@ export class OwlMagician extends BossBase {
   /** 消失：貓頭鷹隱形，地上先出現預告圈（鎖定當下玩家站的位置）。 */
   private startVanish() {
     const { arena } = this.bossCtx
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const px = p ? p.x + p.w / 2 : this.body.center.x
     this.diveX = Math.max(arena.x + WALL + 24, Math.min(arena.x + arena.w - WALL - 24, px))
     this.sprite.setAlpha(0)
@@ -244,7 +244,7 @@ export class OwlMagician extends BossBase {
   private throwCards(count: number) {
     const b = this.body
     const muzzle = { x: b.center.x + this.dir * 24, y: b.center.y - 8 }
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const aim = p
       ? Math.atan2(p.y + p.h / 2 - muzzle.y, p.x + p.w / 2 - muzzle.x)
       : this.dir > 0

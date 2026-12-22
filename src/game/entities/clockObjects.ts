@@ -242,9 +242,9 @@ export class TimeGate {
     this.draw(1)
   }
 
-  /** timeLeft = 同 id 的開關剩幾秒；player = 玩家的範圍（門裡有人就先不關）。 */
-  update(timeLeft: number, player: Rect | null) {
-    const blocked = player !== null && overlaps(this.rect, player)
+  /** timeLeft = 同 id 的開關剩幾秒；players = 玩家們的範圍（門裡有人就先不關）。 */
+  update(timeLeft: number, players: Rect[]) {
+    const blocked = players.some((p) => overlaps(this.rect, p))
     const next = gateOpen(timeLeft, this.open, blocked)
     if (next !== this.open) this.setOpen(next)
     this.blink += 1

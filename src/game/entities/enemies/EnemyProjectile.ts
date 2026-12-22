@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { FX } from '../../art/fxTextures'
 import { spriteFx } from '../../systems/fx'
 import { BallView } from '../ballView'
-import { overlaps, pointInRects } from '../playerLogic'
+import { pointInRects } from '../playerLogic'
 import type { EnemyContext } from './Enemy'
 
 export interface ProjectileSpec {
@@ -45,11 +45,11 @@ export class EnemyProjectile {
 
     const r = spec.radius
     const box = { x: shape.x - r, y: shape.y - r, w: r * 2, h: r * 2 }
-    const player = ctx.playerBounds()
-    if (player && overlaps(box, player)) {
+    const hit = ctx.playersIn(box)[0]
+    if (hit) {
       // 舉著雨傘時，從頭頂落下的彈會被擋掉
-      const blocked = ctx.playerShielded() && this.vy > 0 && shape.y <= player.y + 8
-      if (!blocked) ctx.hurtPlayer(spec.vx >= 0 ? 1 : -1)
+      const blocked = hit.shielded && this.vy > 0 && shape.y <= hit.bounds.y + 8
+      if (!blocked) hit.hurt(spec.vx >= 0 ? 1 : -1)
       this.pop()
     } else if (this.life <= 0 || pointInRects(shape.x, shape.y, ctx.geo.solids)) {
       this.pop()

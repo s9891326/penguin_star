@@ -4,7 +4,6 @@ import { burst } from '../../systems/fx'
 import type { EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import type { Enemy } from '../enemies/Enemy'
-import { overlaps } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
 import { dartAngles, icicleXs, nextSnakeAttack, SNAKE_PHASES } from './bossLogic'
@@ -103,11 +102,8 @@ class SandSpike implements Hazard {
       return
     }
     this.up -= dt
-    const player = this.ctx.playerBounds()
     const box = { x: this.x - SPIKE_W / 2, y: this.floorY - SPIKE_H, w: SPIKE_W, h: SPIKE_H }
-    if (player && overlaps(box, player)) {
-      this.ctx.hurtPlayer(player.x + player.w / 2 >= this.x ? 1 : -1)
-    }
+    for (const p of this.ctx.playersIn(box)) p.hurt(p.bounds.x + p.bounds.w / 2 >= this.x ? 1 : -1)
     if (this.up <= 0) this.destroy()
   }
 
@@ -209,7 +205,7 @@ export class Rattlesnake extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
   }
 
@@ -262,7 +258,7 @@ export class Rattlesnake extends BossBase {
   private throwDarts(count: number) {
     const b = this.body
     const muzzle = { x: b.center.x + this.dir * 34, y: b.center.y - 6 }
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const aim = p
       ? Math.atan2(p.y + p.h / 2 - muzzle.y, p.x + p.w / 2 - muzzle.x)
       : this.dir > 0

@@ -14,6 +14,9 @@ interface AppState {
   /** 世界地圖：企鵝一開始站的節點 / 一開始要走去的節點（索引） */
   mapAt: number
   mapTo: number
+  /** 世界地圖上的「雙人」開關（不存檔） */
+  coop: boolean
+  setCoop(on: boolean): void
   go(screen: Exclude<Screen, 'level'>): void
   /** 進入世界地圖，企鵝站在 at；to 預設等於 at */
   enterMap(at: number, to?: number): void
@@ -28,6 +31,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   levelFile: null,
   mapAt: 0,
   mapTo: 0,
+  coop: false,
+  setCoop: (coop) => set({ coop }),
   go: (screen) => set({ screen, levelId: null, levelFile: null }),
   enterMap: (at, to = at) =>
     set({ screen: 'map', levelId: null, levelFile: null, mapAt: at, mapTo: to }),

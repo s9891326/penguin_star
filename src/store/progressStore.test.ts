@@ -13,6 +13,15 @@ import {
 } from './progressLogic'
 
 describe('progressLogic：通關紀錄', () => {
+  it('雙人合作（time = null）：進度照存，不動最佳時間', () => {
+    const none = { stars: 3, shards: [2], time: null }
+    let slot = applyClear(newSlot(t0), 'w1-1', none, 'blue', t0)
+    expect(slot.levels['w1-1']).toEqual({ shards: [2], bestStars: 3, bestTime: {} })
+    slot = applyClear(slot, 'w1-1', { ...none, time: 80 }, 'blue', t0)
+    slot = applyClear(slot, 'w1-1', none, 'blue', t0)
+    expect(slot.levels['w1-1'].bestTime).toEqual({ blue: 80 })
+  })
+
   const t0 = 1000
 
   it('新存檔：沒有通關、只解鎖藍企鵝', () => {

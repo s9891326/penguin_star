@@ -38,6 +38,48 @@ test('鍵盤：新遊戲 → 進入 W1-1 → 往右走', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('雙人合作：開關、兩組按鍵各自操作、兩條血條', async ({ page }) => {
+  const errors = watchErrors(page)
+  // 雙人要救出黑企鵝才開放：直接放一份解鎖過的存檔
+  await page.addInitScript(() => {
+    const slot = {
+      levels: { 'w1-1': { shards: [], bestStars: 0, bestTime: { blue: 99 } } },
+      unlockedCharacters: ['blue', 'black'],
+      flags: { 'story:prologue': true },
+    }
+    localStorage.setItem(
+      'penguin-star-progress',
+      JSON.stringify({ state: { slots: [slot, null, null] }, version: 2 }),
+    )
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '繼續' }).click()
+  const skip = page.getByRole('button', { name: /跳過/ })
+  if (await skip.isVisible()) await skip.click()
+  await page.getByRole('button', { name: '雙人：關' }).click()
+  await page.getByRole('button', { name: /^1-1/ }).click()
+  await page.getByRole('button', { name: '進入關卡' }).click()
+
+  const x = async (who: 'penguin' | 'penguin2') =>
+    Number(((await page.locator('body').getAttribute(`data-${who}`)) ?? '0').split(',')[0])
+  await expect.poll(() => x('penguin2')).toBeGreaterThan(0)
+  await expect(page.getByLabel('1P 血量 6')).toBeVisible()
+  await expect(page.getByLabel('2P 血量 5')).toBeVisible()
+  await page.waitForTimeout(500)
+
+  const [a, b] = [await x('penguin'), await x('penguin2')]
+  await page.keyboard.down('d')
+  await page.waitForTimeout(800)
+  await page.keyboard.up('d')
+  expect(await x('penguin')).toBe(a)
+  expect(await x('penguin2')).toBeGreaterThan(b + 50)
+  await page.keyboard.down('ArrowRight')
+  await page.waitForTimeout(800)
+  await page.keyboard.up('ArrowRight')
+  expect(await x('penguin')).toBeGreaterThan(a + 50)
+  expect(errors).toEqual([])
+})
+
 test.describe('手機', () => {
   test.use({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true })
 

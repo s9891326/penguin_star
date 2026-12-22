@@ -98,7 +98,7 @@ const CRAB: EnemyDef = {
 /** 海狸工頭：平常慢慢巡邏，玩家在前方不遠處就低頭衝過來；很耐打（3 滴血）；吸收得到工地帽。 */
 class BeaverForeman extends Enemy {
   protected behave() {
-    const p = this.ctx.playerBounds()
+    const p = this.ctx.nearestPlayer(this.body.center)
     const b = this.body
     const dx = p ? p.x + p.w / 2 - b.center.x : Infinity
     const sameRow = p ? Math.abs(p.y + p.h / 2 - b.center.y) < 24 : false

@@ -43,6 +43,11 @@ export class DamageSystem {
     return true
   }
 
+  /** 給一段無敵時間（雙人模式復活、飛回隊友身邊時）。 */
+  protect() {
+    this.left = INVULN_TIME
+  }
+
   update(dt: number) {
     if (this.left <= 0) return
     this.left = Math.max(0, this.left - dt)

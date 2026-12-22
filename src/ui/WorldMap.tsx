@@ -14,9 +14,11 @@ import {
 import { sfx } from '../game/systems/audio'
 import { formatTime } from '../game/systems/levelRun'
 import { playTrack } from '../game/systems/music'
+import { isTouchDevice } from '../game/systems/touch'
 import { useAppStore } from '../store/appStore'
 import { CHARACTERS } from '../game/entities/characters'
 import {
+  canCoop,
   characterOf,
   clearedBy,
   darkSideOpen,
@@ -29,6 +31,7 @@ import {
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
 import { blackStory, pendingStory } from '../story'
 import { CharacterPicker } from './CharacterPicker'
+import { CoopKeys } from './CoopKeys'
 import { CutscenePlayer } from './CutscenePlayer'
 import { Ending } from './Ending'
 import { PenguinCanvas } from './PenguinCanvas'
@@ -63,7 +66,8 @@ export function WorldMap() {
   const [pendingLevel, setPendingLevel] = useState<string | null>(null)
   const activeSlot = useProgressStore((s) => s.activeSlot)
   const character = characterOf(slot)
-  const blackUnlocked = !!slot?.unlockedCharacters.includes('black')
+  const blackUnlocked = canCoop(slot)
+  const coop = useAppStore((s) => s.coop) && blackUnlocked
   const busy = story !== null || replaying || ending || picking
 
   const cleared = (id: string) => isCleared(slot, id)
@@ -261,6 +265,11 @@ export function WorldMap() {
             <button onClick={() => useAppStore.getState().go('title')}>返回標題</button>
             <button onClick={() => setReplaying(true)}>劇情回顧</button>
             <button onClick={() => setPicking(true)}>警長：{CHARACTERS[character].name}</button>
+            {blackUnlocked && !isTouchDevice() && (
+              <button aria-pressed={coop} onClick={() => useAppStore.getState().setCoop(!coop)}>
+                雙人：{coop ? '開' : '關'}
+              </button>
+            )}
             {darkOpen && (
               <button onClick={() => setSelected(darkSide ? MAIN_NODE_COUNT - 1 : MAIN_NODE_COUNT)}>
                 {darkSide ? '回到星球正面' : '前往暗面星'}
@@ -273,6 +282,7 @@ export function WorldMap() {
             )}
             <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
+          {coop && <CoopKeys className="map-coop" />}
         </div>
         {story && (
           <CutscenePlayer

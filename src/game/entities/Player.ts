@@ -171,6 +171,23 @@ export class Player implements AbilityHost {
     this.syncRig()
   }
 
+  /** 雙人模式：被畫面邊緣擋住，中心退回 x 並停下。 */
+  stopAt(x: number) {
+    this.nudge(x - this.x)
+    this.body.velocity.x = 0
+  }
+
+  /** 碰撞盒的範圍。 */
+  bounds(): Rect {
+    const b = this.body
+    return { x: b.position.x, y: b.position.y, w: b.width, h: b.height }
+  }
+
+  /** 蹲著或滑行中（頭上可能沒有站立的空間）。 */
+  get isCrouched() {
+    return this.crouched
+  }
+
   /** 正掛在勾環上盪嗎？ */
   get swinging() {
     return this.swing !== null
@@ -260,10 +277,25 @@ export class Player implements AbilityHost {
   }
 
   respawn(x: number, feetY: number) {
+    this.setHat(hatState.HAT_NONE)
+    this.warp(x, feetY)
+  }
+
+  /** 雙人模式：變成泡泡時先停住、關掉碰撞（帽子留著）；warp() 才會恢復。 */
+  park() {
+    this.cancelActions()
+    this.shieldOn = false
+    this.drawShield()
+    this.dead = true
+    this.body.setVelocity(0, 0)
+    this.body.enable = false
+  }
+
+  /** 移到 (x, 腳底 feetY) 並恢復行動，帽子留著。 */
+  warp(x: number, feetY: number) {
     this.dead = false
     this.body.enable = true
     this.cancelActions()
-    this.setHat(hatState.HAT_NONE)
     this.setCrouched(false)
     this.body.reset(x, feetY - BODY_H / 2)
     this.state = 'idle'
@@ -278,6 +310,7 @@ export class Player implements AbilityHost {
     this.stretchV = 0
     this.shadowCooldown = 0
     this.runTime = 0
+    this.flapsLeft = this.flapCap
     this.facing = 1
     this.rig.play('idle')
     this.syncRig()

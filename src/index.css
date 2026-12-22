@@ -214,6 +214,49 @@ body,
   align-items: flex-end;
 }
 
+/* 2P：右下角，左右相反 */
+.hud-player.p2 {
+  right: 1.6cqw;
+  left: auto;
+  flex-direction: row-reverse;
+}
+
+.hud-player.p2 .hud-status {
+  align-items: flex-end;
+  margin-right: -1cqw;
+  margin-left: 0;
+}
+
+.hud-player.p2 .hud-name {
+  padding-right: 1.8cqw;
+}
+
+.hud-player.p2 .hud-hp {
+  flex-direction: row-reverse;
+  padding: 0.4cqw 1.6cqw 0.4cqw 0.6cqw;
+  border-radius: 1.4cqw 0 0 1.4cqw;
+}
+
+.coop-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3cqw;
+  font-size: 1.6cqw;
+}
+
+.coop-keys.map-coop {
+  position: absolute;
+  bottom: 1cqw;
+  left: 1cqw;
+  width: 23.5cqw;
+  font-size: 1.35cqw;
+  padding: 0.6cqw 1.2cqw;
+  border: 0.35cqw solid #3a2a20;
+  border-radius: 1.2cqw;
+  background: #fff;
+  color: #3a2a20;
+}
+
 .hud-portrait {
   z-index: 1;
   display: flex;

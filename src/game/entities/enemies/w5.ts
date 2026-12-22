@@ -70,7 +70,7 @@ class GearSoldier extends Enemy {
     switch (this.state) {
       case 'patrol': {
         this.patrolWalk()
-        const p = this.ctx.playerBounds()
+        const p = this.ctx.nearestPlayer(this.body.center)
         if (!p || this.cooldown > 0) break
         const dx = p.x + p.w / 2 - b.center.x
         const sameFloor = Math.abs(p.y + p.h - b.bottom) < 24

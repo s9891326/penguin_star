@@ -1,4 +1,5 @@
-import { useSessionStore } from '../store/sessionStore'
+import type { SeatIndex } from '../game/systems/coop'
+import { seatStatus, useSessionStore } from '../store/sessionStore'
 import type { BossInfo } from '../store/sessionStore'
 
 const ART = `${import.meta.env.BASE_URL}art`
@@ -18,25 +19,46 @@ function BossBar({ boss }: { boss: BossInfo }) {
   )
 }
 
-/** 遊戲中的 HUD：左下頭像 + 血條 + 能力帽、左上殘機與星星。放在 .game-frame 裡。 */
-export function HUD() {
-  const hp = useSessionStore((s) => s.hp)
-  const maxHp = useSessionStore((s) => s.maxHp)
-  const character = useSessionStore((s) => s.character)
-  const lives = useSessionStore((s) => s.lives)
-  const stars = useSessionStore((s) => s.stars)
-  const abilityId = useSessionStore((s) => s.abilityId)
-  const abilityName = useSessionStore((s) => s.abilityName)
-  const hatFull = useSessionStore((s) => s.hatFull)
-  const gameOver = useSessionStore((s) => s.gameOver)
-  const boss = useSessionStore((s) => s.boss)
-  const hint = useSessionStore((s) => s.hint)
-  const timeLeft = useSessionStore((s) => s.timeLeft)
-
+/** 一位玩家的能力帽與血條：1P 在左下、2P 在右下。 */
+function PlayerPanel({ who, coop }: { who: SeatIndex; coop: boolean }) {
+  const { hp, maxHp, character, abilityId, abilityName, hatFull } = useSessionStore((s) =>
+    seatStatus(s, who),
+  )
   const hatName = abilityName ?? (hatFull ? '鼓鼓的帽子' : '牛仔帽')
   const hatImage = abilityId
     ? `${character === 'blue' ? 'shared' : character}_hat_${abilityId}`
     : `${character}_hat_cowboy`
+
+  return (
+    <div className={who === 1 ? 'hud-player p2' : 'hud-player'}>
+      <div className="hud-portrait">
+        <img src={`${ART}/penguin/${hatImage}.png`} alt="" />
+      </div>
+      <div className="hud-status">
+        <span className="hud-name">
+          {coop && `${who + 1}P `}
+          {hatName}
+        </span>
+        <div className="hud-hp" aria-label={`${coop ? `${who + 1}P ` : ''}血量 ${hp}`}>
+          {Array.from({ length: maxHp }, (_, i) => (
+            <span key={i} className={i < hp ? (hp <= 2 ? 'low' : 'on') : ''} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** 遊戲中的 HUD：左下頭像 + 血條 + 能力帽、左上殘機與星星。放在 .game-frame 裡。 */
+export function HUD() {
+  const character = useSessionStore((s) => s.character)
+  const lives = useSessionStore((s) => s.lives)
+  const stars = useSessionStore((s) => s.stars)
+  const coop = useSessionStore((s) => s.p2 !== null)
+  const gameOver = useSessionStore((s) => s.gameOver)
+  const boss = useSessionStore((s) => s.boss)
+  const hint = useSessionStore((s) => s.hint)
+  const timeLeft = useSessionStore((s) => s.timeLeft)
 
   return (
     <div className="hud">
@@ -50,19 +72,8 @@ export function HUD() {
           <span>{stars}</span>
         </div>
       </div>
-      <div className="hud-player">
-        <div className="hud-portrait">
-          <img src={`${ART}/penguin/${hatImage}.png`} alt="" />
-        </div>
-        <div className="hud-status">
-          <span className="hud-name">{hatName}</span>
-          <div className="hud-hp" aria-label={`血量 ${hp}`}>
-            {Array.from({ length: maxHp }, (_, i) => (
-              <span key={i} className={i < hp ? (hp <= 2 ? 'low' : 'on') : ''} />
-            ))}
-          </div>
-        </div>
-      </div>
+      <PlayerPanel who={0} coop={coop} />
+      {coop && <PlayerPanel who={1} coop />}
       {boss && <BossBar boss={boss} />}
       {timeLeft !== null && (
         <div

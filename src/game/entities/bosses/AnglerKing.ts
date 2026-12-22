@@ -4,7 +4,6 @@ import { FX, FX_SIZE } from '../../art/fxTextures'
 import { burst } from '../../systems/fx'
 import type { Enemy, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
-import { overlaps } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
 import { ANGLER_PHASES, dartAngles, icicleXs, nextAnglerAttack } from './bossLogic'
@@ -100,16 +99,13 @@ class BubbleGeyser implements Hazard {
       return
     }
     this.up -= dt
-    const player = this.ctx.playerBounds()
     const box = {
       x: this.x - GEYSER_W / 2,
       y: this.top,
       w: GEYSER_W,
       h: this.floorY - this.top,
     }
-    if (player && overlaps(box, player)) {
-      this.ctx.hurtPlayer(player.x + player.w / 2 >= this.x ? 1 : -1)
-    }
+    for (const p of this.ctx.playersIn(box)) p.hurt(p.bounds.x + p.bounds.w / 2 >= this.x ? 1 : -1)
     if (this.up <= 0) this.destroy()
   }
 
@@ -243,7 +239,7 @@ export class AnglerKing extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
   }
 
@@ -268,7 +264,7 @@ export class AnglerKing extends BossBase {
   /** 衝撞預告：鎖定玩家當下的高度，畫一條橫貫場地的線。 */
   private markLunge() {
     const { arena } = this.bossCtx
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const py = p ? p.y + p.h / 2 : this.floorY - HOVER
     this.lungeY = Math.max(arena.y + 50, Math.min(this.floorY - 26, py))
     this.line = this.bossCtx.scene.add
@@ -320,7 +316,7 @@ export class AnglerKing extends BossBase {
   /** 光球扇形：從頭上的燈籠射出，瞄著玩家、左右各散開一點。 */
   private shootLights(count: number) {
     const muzzle = { x: this.body.center.x + this.dir * 26, y: this.body.center.y - 22 }
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const aim = p
       ? Math.atan2(p.y + p.h / 2 - muzzle.y, p.x + p.w / 2 - muzzle.x)
       : this.dir > 0

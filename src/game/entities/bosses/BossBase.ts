@@ -13,8 +13,8 @@ export interface BossContext extends EnemyContext {
   arena: Rect
   /** 被打倒、演出結束後呼叫（關卡在這裡掉出極光碎片） */
   onDefeated(x: number, y: number): void
-  /** 搶走玩家的能力帽（回傳能力 id，沒有能力回 null） */
-  stealAbility(): string | null
+  /** 第一個站著的玩家（暗影藍企鵝模仿的對象，不會隨距離換人） */
+  leadPlayer(): Rect | null
   /** 掉出一頂可撿回的能力帽 */
   dropHat(abilityId: string, x: number, y: number, vx: number): void
 }

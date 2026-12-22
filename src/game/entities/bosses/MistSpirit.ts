@@ -5,7 +5,6 @@ import { burst } from '../../systems/fx'
 import { Enemy } from '../enemies/Enemy'
 import type { EnemyContext, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
-import { overlaps } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
 import { icicleXs, nextSpiritAttack, SPIRIT_PHASES } from './bossLogic'
@@ -81,7 +80,7 @@ class Clone extends Enemy {
     this.life -= dt
     this.shot -= dt
     if (this.life <= 0) return this.destroy()
-    const p = this.ctx.playerBounds()
+    const p = this.ctx.nearestPlayer(this.body.center)
     if (!p) return
     this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
     if (this.shot > 0) return
@@ -140,7 +139,7 @@ export class MistSpirit extends BossBase {
 
     if (this.state === 'intro') this.sprite.setAlpha(Math.min(1, this.bob))
     else {
-      const p = this.bossCtx.playerBounds()
+      const p = this.bossCtx.nearestPlayer(this.body.center)
       if (p) this.dir = p.x + p.w / 2 > b.center.x ? 1 : -1
     }
     if (this.timer > 0) return
@@ -257,7 +256,7 @@ export class MistSpirit extends BossBase {
 
   private raise(count: number) {
     const { arena } = this.bossCtx
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const first = p ? p.x + p.w / 2 : arena.x + arena.w / 2
     const rest = icicleXs(
       arena.x + WALL + 20,
@@ -297,16 +296,17 @@ export class MistSpirit extends BossBase {
   }
 
   private touch(t: Tentacle) {
-    const p = this.bossCtx.playerBounds()
     const area = {
       x: t.x - TENTACLE_W / 2,
       y: this.floorY - TENTACLE_H,
       w: TENTACLE_W,
       h: TENTACLE_H,
     }
-    if (!p || !overlaps(p, area)) return
+    const hit = this.bossCtx.playersIn(area)[0]
+    if (!hit) return
+    const p = hit.bounds
     t.hit = true
-    const taken = this.stolen ? null : this.bossCtx.stealAbility()
+    const taken = this.stolen ? null : hit.stealAbility()
     if (taken) {
       this.stolen = taken
       burst(this.bossCtx.scene, p.x + p.w / 2, p.y, {
@@ -315,6 +315,6 @@ export class MistSpirit extends BossBase {
         spread: 30,
         star: true,
       })
-    } else this.bossCtx.hurtPlayer(p.x + p.w / 2 >= t.x ? 1 : -1)
+    } else hit.hurt(p.x + p.w / 2 >= t.x ? 1 : -1)
   }
 }

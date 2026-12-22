@@ -3,7 +3,7 @@ import { BOSS_TEX } from '../../art/bossArt'
 import { burst } from '../../systems/fx'
 import { Enemy } from '../enemies/Enemy'
 import type { EnemyDef } from '../enemies/Enemy'
-import { overlaps, pointInRects } from '../playerLogic'
+import { pointInRects } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
 import { BEAR_PHASES, icicleXs, nextAttack } from './bossLogic'
@@ -74,9 +74,8 @@ class RollingSnowball implements Hazard {
 
     const { arena } = this.ctx
     const r = BALL_RADIUS
-    const player = this.ctx.playerBounds()
-    if (player && overlaps({ x: this.x - r, y: this.y - r, w: r * 2, h: r * 2 }, player))
-      this.ctx.hurtPlayer(this.dir)
+    for (const p of this.ctx.playersIn({ x: this.x - r, y: this.y - r, w: r * 2, h: r * 2 }))
+      p.hurt(this.dir)
     if (this.x - r <= arena.x + WALL || this.x + r >= arena.x + arena.w - WALL) {
       burst(this.ctx.scene, this.x, this.y, { count: 8, colors: [0xffffff, 0xd8f4ff], spread: 24 })
       this.destroy()
@@ -131,11 +130,9 @@ class Icicle implements Hazard {
     this.tipY += ICICLE_FALL_SPEED * dt
     spike.y = this.tipY - 13
 
-    const player = this.ctx.playerBounds()
-    if (player && overlaps({ x: this.x - 5, y: this.tipY - 26, w: 10, h: 26 }, player)) {
-      this.ctx.hurtPlayer(player.x + player.w / 2 >= this.x ? 1 : -1)
-      return this.shatter()
-    }
+    const hit = this.ctx.playersIn({ x: this.x - 5, y: this.tipY - 26, w: 10, h: 26 })
+    for (const p of hit) p.hurt(p.bounds.x + p.bounds.w / 2 >= this.x ? 1 : -1)
+    if (hit.length > 0) return this.shatter()
     const { geo } = this.ctx
     if (pointInRects(this.x, this.tipY, geo.solids) || pointInRects(this.x, this.tipY, geo.oneWays))
       this.shatter()
@@ -184,7 +181,7 @@ export class SmallSnowball extends Enemy {
     this.life -= dt
     if (this.life <= 0) return this.destroy()
     if (!this.body.blocked.down) return // 還在空中：保持丟出去的速度
-    const p = this.ctx.playerBounds()
+    const p = this.ctx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
     this.body.velocity.x = this.dir * this.def.speed
   }
@@ -290,7 +287,7 @@ export class SnowBear extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
   }
 
@@ -314,7 +311,7 @@ export class SnowBear extends BossBase {
         this.enter('rolling', 0)
         break
       case 'quake': {
-        const p = this.bossCtx.playerBounds()
+        const p = this.bossCtx.nearestPlayer(this.body.center)
         const airtime = (2 * JUMP_VELOCITY) / this.bossCtx.scene.physics.world.gravity.y
         const dx = p ? p.x + p.w / 2 - this.body.center.x : 0
         this.body.setVelocity(

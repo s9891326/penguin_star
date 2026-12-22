@@ -8,7 +8,7 @@ import { burst } from '../../systems/fx'
 import { Enemy } from '../enemies/Enemy'
 import type { EnemyContext, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
-import { approach, overlaps } from '../playerLogic'
+import { approach } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
 import { dartAngles, mirrored, nextShadowAttack, SHADOW_PHASES } from './bossLogic'
@@ -57,6 +57,8 @@ const CLONE_RESPAWN = 9
 const CLONE_FADE_IN = 0.8
 /** 玩家腳印留多久（要比最長的延遲久） */
 const HISTORY = 2.5
+/** 腳印一幀跳這麼遠 = 換了一個玩家 */
+const SWITCH_DIST = 60
 
 /** 依移動量挑動作：在空中 / 走動 / 站著。 */
 const moveAction = (dx: number, dy: number, grounded: boolean): ActionName =>
@@ -241,8 +243,17 @@ export class ShadowPenguin extends BossBase {
   // ───────────── 鏡像 ─────────────
 
   private record() {
-    const p = this.bossCtx.playerBounds()
-    if (p) this.history.push({ t: this.now, x: p.x + p.w / 2, feetY: p.y + p.h })
+    const p = this.bossCtx.leadPlayer()
+    if (p) {
+      const at = { t: this.now, x: p.x + p.w / 2, feetY: p.y + p.h }
+      const last = this.history[this.history.length - 1]
+      if (last && Math.hypot(at.x - last.x, at.feetY - last.feetY) > SWITCH_DIST) {
+        // 雙人模式換了模仿對象：重新記腳印，分身先散掉（不然會瞬移過去撞人）
+        this.history = []
+        this.clone?.destroy()
+      }
+      this.history.push(at)
+    }
     while (this.history.length > 1 && this.history[0].t < this.now - HISTORY) this.history.shift()
   }
 
@@ -268,7 +279,7 @@ export class ShadowPenguin extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.x ? 1 : -1
   }
 
@@ -314,7 +325,7 @@ export class ShadowPenguin extends BossBase {
       this.bossCtx.addEnemy(star)
       this.stars.push(star)
     }
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (this.phase === 1 || !p) return
     const aim = Math.atan2(p.y + p.h / 2 - y, p.x + p.w / 2 - x)
     for (const a of dartAngles(aim, 3, 0.7))
@@ -346,11 +357,12 @@ export class ShadowPenguin extends BossBase {
       .lineBetween(hx, y, tip, y)
       .strokeEllipse(tip, y, LOOP * 2, 24)
 
-    const p = this.bossCtx.playerBounds()
     const loop = { x: tip - LOOP, y: y - 11, w: LOOP * 2, h: 22 }
-    if (this.ropeHit || !p || !overlaps(p, loop)) return
+    const hit = this.bossCtx.playersIn(loop)[0]
+    if (this.ropeHit || !hit) return
+    const p = hit.bounds
     this.ropeHit = this.ropeBack = true
-    const taken = this.bossCtx.stealAbility()
+    const taken = hit.stealAbility()
     if (taken) {
       this.stolen = taken
       burst(this.bossCtx.scene, p.x + p.w / 2, p.y, {
@@ -360,6 +372,6 @@ export class ShadowPenguin extends BossBase {
         star: true,
       })
     }
-    this.bossCtx.hurtPlayer(this.dir)
+    hit.hurt(this.dir)
   }
 }

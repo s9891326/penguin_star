@@ -146,7 +146,7 @@ export class SpriteCaptain extends BossBase {
   }
 
   private playerDx() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     return p ? p.x + p.w / 2 - this.body.center.x : 0
   }
 

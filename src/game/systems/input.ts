@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import { useSettingsStore } from '../../store/settingsStore'
 import { COMMANDS, CommandState, emptyRaw } from './commandState'
 import type { Command } from './commandState'
+import { COOP_KEYS, coopPad } from './coop'
+import type { SeatIndex } from './coop'
 import { MirrorKeys } from './mirror'
 import { touch } from './touch'
 
@@ -20,12 +22,16 @@ export class GameInput {
   private mirror = new MirrorKeys()
 
   private scene: Phaser.Scene
+  /** 雙人模式的座位；null = 單人 */
+  private seat: SeatIndex | null
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, seat: SeatIndex | null = null) {
     this.scene = scene
+    this.seat = seat
     touch.reset()
     const kb = scene.input.keyboard
-    const bindings = useSettingsStore.getState().keys // 設定裡改的按鍵，下次進關卡生效
+    // 單人用設定裡改的按鍵（下次進關卡生效），雙人用固定的兩組
+    const bindings = seat === null ? useSettingsStore.getState().keys : COOP_KEYS[seat]
     for (const c of COMMANDS) {
       this.keys[c] = kb ? bindings[c].map((k) => kb.addKey(k)) : []
       for (const k of this.keys[c]) k.on('down', () => this.taps.add(c))
@@ -34,7 +40,7 @@ export class GameInput {
 
   update() {
     const raw = emptyRaw()
-    const pad = this.scene.input.gamepad?.getPad(0)
+    const pad = this.pad()
     for (const c of COMMANDS) raw[c] = touch.held[c] || this.keys[c].some((k) => k.isDown)
 
     if (pad?.connected) {
@@ -54,6 +60,14 @@ export class GameInput {
     this.mirror.apply(raw, this.taps, this.mirrored)
     this.state.update(raw, this.taps)
     this.taps = new Set()
+  }
+
+  private pad() {
+    const plugin = this.scene.input.gamepad
+    if (this.seat === null) return plugin?.getPad(0)
+    const pads = plugin?.getAll().filter((p) => p.connected) ?? []
+    const i = coopPad(this.seat, pads.length)
+    return i === null ? undefined : pads[i]
   }
 
   isDown(c: Command) {

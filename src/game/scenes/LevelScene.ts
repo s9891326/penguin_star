@@ -1,8 +1,8 @@
 import Phaser from 'phaser'
 import { EventBus, Events } from '../../bridge/EventBus'
 import { useAppStore } from '../../store/appStore'
-import { useSessionStore } from '../../store/sessionStore'
-import { characterOf } from '../../store/progressLogic'
+import { seatStatus, useSessionStore } from '../../store/sessionStore'
+import { canCoop, characterOf } from '../../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../../store/progressStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
@@ -43,7 +43,8 @@ import { IceWall } from '../entities/IceWall'
 import { GearPlatform, TimeGate, TimeSwitch } from '../entities/clockObjects'
 import { MineCart } from '../entities/MineCart'
 import { Barrier, Fan, FAN_LIFT, PowerSwitch, RockFall } from '../entities/mechanisms'
-import { Player } from '../entities/Player'
+import { BODY_H, BODY_W, Player } from '../entities/Player'
+import { isGround } from '../entities/enemies/enemyLogic'
 import { overlaps } from '../entities/playerLogic'
 import type { Rect } from '../entities/playerLogic'
 import { tuning } from '../entities/playerTuning'
@@ -54,6 +55,16 @@ import type { BossKind, LevelData, LevelItem, TiledMap } from '../levels/tiled'
 import { sfx } from '../systems/audio'
 import { FollowCamera } from '../systems/camera'
 import { markAbilitySeen } from '../systems/codex'
+import {
+  COOP_KEYS,
+  coopFocus,
+  DOWN_TIME,
+  edgeBlock,
+  FLY_TIME,
+  offView,
+  STRAY_TIME,
+} from '../systems/coop'
+import type { SeatIndex } from '../systems/coop'
 import { DamageSystem } from '../systems/damage'
 import { burst, shockRing, snowfall } from '../systems/fx'
 import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
@@ -123,6 +134,20 @@ export interface LevelInit {
   carry?: boolean
 }
 
+/** 一位玩家：單人只有一個，雙人模式有兩個 */
+interface Seat {
+  index: SeatIndex
+  player: Player
+  input: GameInput
+  damage: DamageSystem
+  /** 不在場上（倒下、變成泡泡飛回隊友身邊）：剩幾秒、從哪裡飛；null = 在場上 */
+  away: { left: number; x: number; y: number } | null
+  /** 上一幀的 x（畫面邊緣擋人用） */
+  prevX: number
+  /** 離開畫面或被邊緣擋住多久了 */
+  stray: number
+}
+
 /** 讀 Tiled 地圖（.tmj）玩的關卡：地形碰撞、敵人、收集品、門、檢查點、終點都由地圖決定。 */
 export class LevelScene extends Phaser.Scene {
   private levelName = 'test'
@@ -131,8 +156,11 @@ export class LevelScene extends Phaser.Scene {
   private level!: LevelData
   /** 進入這張地圖的出生點（腳底中央） */
   private entry = { x: 0, y: 0 }
-  private player?: Player
-  private gameInput!: GameInput
+  /** 玩家們；圖還沒載入完是空的 */
+  private seats: Seat[] = []
+  private inputs: GameInput[] = []
+  /** 雙人模式的泡泡 */
+  private bubbles?: Phaser.GameObjects.Graphics
   private keyR!: Phaser.Input.Keyboard.Key
   private keyH!: Phaser.Input.Keyboard.Key
   private gone = false
@@ -175,8 +203,8 @@ export class LevelScene extends Phaser.Scene {
   private currents: CurrentZone[] = []
   private lanterns: Lantern[] = []
   private mirrorZones: MirrorZone[] = []
-  /** 企鵝頭上的「左右對調中」記號 */
-  private mirrorMark?: Phaser.GameObjects.Text
+  /** 每隻企鵝頭上的「左右對調中」記號 */
+  private mirrorMarks: Phaser.GameObjects.Text[] = []
   /** 限時房間剩幾秒 */
   private timeLeft = 0
   private darkness?: Darkness
@@ -191,7 +219,6 @@ export class LevelScene extends Phaser.Scene {
   /** 正站在哪個教學提示區（id）、這個提示有沒有真的顯示出來 */
   private hintId: string | null = null
   private hintShown = false
-  private damage?: DamageSystem
   /** > 0 = 死亡演出中（世界凍結），歸零後重生 */
   private dyingTimer = 0
   /** 踩到終點：播 victory，時間到送出結算 */
@@ -213,8 +240,9 @@ export class LevelScene extends Phaser.Scene {
     this.spawnName = data.spawn ?? DEFAULT_SPAWN
     this.carry = data.carry ?? false
     // 場景重啟時 class 欄位不會重來，這裡全部歸零
-    this.player = undefined
-    this.damage = undefined
+    this.seats = []
+    this.inputs = []
+    this.bubbles = undefined
     this.gone = false
     this.enemies = []
     this.blocks = []
@@ -240,7 +268,7 @@ export class LevelScene extends Phaser.Scene {
     this.currents = []
     this.lanterns = []
     this.mirrorZones = []
-    this.mirrorMark = undefined
+    this.mirrorMarks = []
     this.darkness = undefined
     this.boss = undefined
     this.bossAttempts = 0
@@ -311,11 +339,14 @@ export class LevelScene extends Phaser.Scene {
 
     const session = useSessionStore.getState()
     if (this.carry) {
-      session.setHatFull(false) // 過門後帽子裡的東西不會跟過來
+      // 過門後帽子裡的東西不會跟過來
+      session.setHatFull(false, 0)
+      session.setHatFull(false, 1)
       this.cameras.main.fadeIn(FADE_MS, 0, 0, 0)
     } else {
-      resetRun(this.levelName)
-      session.reset(characterOf(selectActiveSlot(useProgressStore.getState())))
+      const slot = selectActiveSlot(useProgressStore.getState())
+      resetRun(this.levelName, useAppStore.getState().coop && canCoop(slot))
+      session.reset(characterOf(slot), run.coop)
     }
     // 打倒過的小頭目，這一輪再進房間不會重來
     this.bossDefeated = this.level.boss !== null && run.collected.has(this.level.boss.key)
@@ -329,7 +360,9 @@ export class LevelScene extends Phaser.Scene {
     this.follow.snap(this.entry.x, this.entry.y)
     setupCamera(this.cameras.main).setBackgroundColor('#cfe6f7')
     this.applyCamera()
-    this.gameInput = new GameInput(this)
+    this.inputs = run.coop
+      ? [new GameInput(this, 0), new GameInput(this, 1)]
+      : [new GameInput(this)]
     this.keyR = this.input.keyboard!.addKey('R')
     this.keyH = this.input.keyboard!.addKey('H')
 
@@ -375,15 +408,14 @@ export class LevelScene extends Phaser.Scene {
 
     void loadPenguinTextures(this.textures).then(() => {
       if (this.gone) return
-      this.buildPlayer()
+      this.buildPlayers()
       this.resetTimer()
       EventBus.emit(Events.LevelLoading, null)
     })
   }
 
   update(time: number, rawDelta: number) {
-    const player = this.player
-    if (!player) return
+    if (this.seats.length === 0) return
     const delta = Math.min(rawDelta, MAX_STEP_MS)
     const dt = delta / 1000
     this.water?.update(dt)
@@ -395,7 +427,7 @@ export class LevelScene extends Phaser.Scene {
     }
     this.hitStopGap = Math.max(0, this.hitStopGap - dt)
     this.physics.world.update(time, delta)
-    this.gameInput.update()
+    for (const i of this.inputs) i.update()
 
     if (this.transitioning) return
     if (this.finishing) {
@@ -410,22 +442,31 @@ export class LevelScene extends Phaser.Scene {
       if (this.dyingTimer <= 0) this.finishDeath()
       return
     }
-    if (this.gameInput.justPressed('pause')) {
+    if (this.inputs.some((i) => i.justPressed('pause'))) {
       this.scene.pause()
       EventBus.emit(Events.PauseChanged, true)
       return
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keyR)) return this.restartRun()
-    if (Phaser.Input.Keyboard.JustDown(this.keyH)) this.damage?.tryHit(player.facing === 1 ? -1 : 1)
+    // 雙人時不收 R / H：就在 2P 的按鍵旁邊，太容易誤按
+    if (!run.coop) {
+      const [{ player, damage }] = this.seats
+      if (Phaser.Input.Keyboard.JustDown(this.keyR)) return this.restartRun()
+      if (Phaser.Input.Keyboard.JustDown(this.keyH)) damage.tryHit(player.facing === 1 ? -1 : 1)
+    }
 
     run.elapsed += dt
-    player.update(delta)
-    // 給冒煙測試（e2e/）讀位置用，正式版不會有
-    if (import.meta.env.DEV)
-      document.body.dataset.penguin = `${Math.round(player.x)},${Math.round(player.feetY)}`
-    this.damage?.update(dt)
-    if (player.feetY > this.level.height + 48) this.startDeath(true) // 掉進深淵
+    if (run.coop) this.updateCoop(dt)
+    for (const seat of this.active()) {
+      const { player } = seat
+      player.update(delta)
+      // 給冒煙測試（e2e/）讀位置用，正式版不會有
+      if (import.meta.env.DEV)
+        document.body.dataset[seat.index === 0 ? 'penguin' : 'penguin2'] =
+          `${Math.round(player.x)},${Math.round(player.feetY)}`
+      seat.damage.update(dt)
+      if (player.feetY > this.level.height + 48) this.knockOut(seat, true) // 掉進深淵
+    }
 
     this.updateWorld(dt)
     this.updateMirror(dt)
@@ -434,8 +475,9 @@ export class LevelScene extends Phaser.Scene {
     this.updateTriggers()
     this.updateHints()
 
-    this.follow.update(dt, player.x, player.y, {
-      halfW: tuning.cameraHalfW,
+    const focus = this.focus()
+    this.follow.update(dt, focus.x, focus.y, {
+      halfW: run.coop ? 0 : tuning.cameraHalfW, // 雙人要讓中點留在正中央，兩人才都在畫面裡
       halfH: tuning.cameraHalfH,
       follow: tuning.cameraFollow,
     })
@@ -444,16 +486,93 @@ export class LevelScene extends Phaser.Scene {
     this.updateDarkness()
   }
 
+  // ───────────── 雙人合作 ─────────────
+
+  /** 在場上的玩家（沒有倒下、也沒有在泡泡裡）。 */
+  private active() {
+    return this.seats.filter((s) => !s.away)
+  }
+
+  private focus() {
+    const [a, b] = this.active().map((s) => s.player)
+    return a && b ? coopFocus(a, b, GAME_HEIGHT) : (a ?? this.seats[0].player)
+  }
+
+  /** 畫面邊緣擋人；離開畫面或一直頂著邊緣就飛回隊友身邊；倒下的時間到就復活。 */
+  private updateCoop(dt: number) {
+    for (const seat of this.active()) {
+      const { player } = seat
+      const x = edgeBlock(seat.prevX, player.x, this.follow.x, GAME_WIDTH, this.level.width)
+      const blocked = x !== player.x
+      if (blocked) player.stopAt(x)
+      seat.prevX = x
+      const stray = blocked || offView(player, this.follow, GAME_WIDTH, GAME_HEIGHT)
+      seat.stray = stray ? seat.stray + dt : 0
+      if (seat.stray < STRAY_TIME || this.active().length < 2) continue
+      seat.away = { left: FLY_TIME, x: player.x, y: player.y }
+      player.park()
+      sfx('flap')
+    }
+
+    const g = this.bubbles?.clear()
+    for (const seat of this.seats) {
+      const mate = this.active()[0]?.player
+      if (!seat.away || !mate) continue
+      const { away, player } = seat
+      away.left -= dt
+      if (away.left > FLY_TIME) continue // 還在播倒下的動畫
+      // 隊友蹲在矮洞裡、或人在半空中（最多多等 2 秒）就先跟著
+      if (away.left <= 0 && !mate.isCrouched && (mate.isOnFloor || away.left < -2)) {
+        this.comeBack(seat, mate)
+        continue
+      }
+      const t = Math.min(1, 1 - away.left / FLY_TIME)
+      const x = away.x + (mate.x - away.x) * t
+      const y = away.y + (mate.y - 34 * Math.min(1, t * 2) - away.y) * t
+      if (player.rig.currentAction !== 'flap') player.rig.play('flap')
+      player.rig.setPosition(x, y + BODY_H / 2)
+      g?.fillStyle(0xd8f4ff, 0.35).fillCircle(x, y, 26)
+      g?.lineStyle(2, 0xffffff, 0.9).strokeCircle(x, y, 26)
+    }
+  }
+
+  /** 泡泡破掉，在隊友旁邊站好，短暫無敵。 */
+  private comeBack(seat: Seat, mate: Player) {
+    const x = this.besideX(mate.x, mate.feetY)
+    seat.away = null
+    seat.stray = 0
+    seat.prevX = x
+    seat.player.warp(x, mate.feetY)
+    seat.damage.protect()
+    burst(this, x, mate.y, { count: 8, colors: [0xffffff, 0xd8f4ff], spread: 26 })
+  }
+
+  /** 旁邊站得下就站旁邊，不然就疊在同一個位置。 */
+  private besideX(x: number, feetY: number) {
+    const { geometry } = this.level
+    const ok = [x - 24, x + 24].find((nx) => {
+      const box = { x: nx - BODY_W / 2, y: feetY - BODY_H, w: BODY_W, h: BODY_H - 1 }
+      return (
+        nx > BODY_W &&
+        nx < this.level.width - BODY_W &&
+        isGround(geometry, nx, feetY + 2) &&
+        !geometry.solids.some((s) => overlaps(box, s))
+      )
+    })
+    return ok ?? x
+  }
+
   /** 反轉區：站在裡面時左右鍵對調，頭上掛著記號。 */
   private updateMirror(dt: number) {
     if (this.mirrorZones.length === 0) return
     for (const z of this.mirrorZones) z.update(dt)
-    const pb = this.playerBounds()
-    const inside = pb !== null && this.mirrorZones.some((z) => overlaps(pb, z.rect))
-    if (inside !== this.gameInput.mirrored) sfx('mirror')
-    this.gameInput.mirrored = inside
-    if (pb) this.mirrorMark?.setPosition(pb.x + pb.w / 2, pb.y - 26)
-    this.mirrorMark?.setVisible(inside)
+    for (const { index, player, input, away } of this.seats) {
+      const pb = player.bounds()
+      const inside = !away && this.mirrorZones.some((z) => overlaps(pb, z.rect))
+      if (inside !== input.mirrored) sfx('mirror')
+      input.mirrored = inside
+      this.mirrorMarks[index].setPosition(pb.x + pb.w / 2, pb.y - 26).setVisible(inside)
+    }
   }
 
   /** 限時房間：回到入口、重新倒數。 */
@@ -471,7 +590,10 @@ export class LevelScene extends Phaser.Scene {
     if (now === before) return
     useSessionStore.getState().setTimeLeft(now)
     if (now <= 5) sfx('tick')
-    if (now === 0) this.startDeath(false)
+    if (now === 0) {
+      useSessionStore.getState().loseLife()
+      this.startDeath(false)
+    }
   }
 
   private applyCamera() {
@@ -489,7 +611,7 @@ export class LevelScene extends Phaser.Scene {
 
   /** 開發頁（?dev=abilities）按鈕：直接換上能力。 */
   private onGiveAbility(id: string | null) {
-    this.player?.giveAbility(id)
+    this.seats[0]?.player.giveAbility(id)
   }
 
   /** 中途劇情播完：換到下一張地圖，或進流星射擊戰。 */
@@ -511,13 +633,8 @@ export class LevelScene extends Phaser.Scene {
 
   // ───────────── 戰鬥 ─────────────
 
-  private playerBounds(): Rect | null {
-    const b = this.player?.zone.body as Phaser.Physics.Arcade.Body | undefined
-    return b ? { x: b.position.x, y: b.position.y, w: b.width, h: b.height } : null
-  }
-
-  private hurtPlayer(knockDir: 1 | -1) {
-    if (this.dyingTimer <= 0) this.damage?.tryHit(knockDir)
+  private hurtSeat(seat: Seat, knockDir: 1 | -1) {
+    if (this.dyingTimer <= 0 && !seat.away) seat.damage.tryHit(knockDir)
   }
 
   /** 命中停頓：讓世界凍結 ms 毫秒（打擊感）。 */
@@ -536,22 +653,35 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.shake(ms, intensity / RENDER_SCALE ** 2)
   }
 
-  private onPlayerHit() {
-    useSessionStore.getState().takeDamage(1)
+  private onPlayerHit(seat: Seat) {
+    useSessionStore.getState().takeDamage(1, seat.index)
     this.shake(120, 0.004)
     this.hitStop(70)
-    const p = this.player?.zone
-    if (p) burst(this, p.x, p.y, { count: 6, colors: [0xffffff, 0xf2704a], spread: 24 })
-    if (useSessionStore.getState().hp <= 0) this.startDeath(false)
+    const p = seat.player.zone
+    burst(this, p.x, p.y, { count: 6, colors: [0xffffff, 0xf2704a], spread: 24 })
+    if (seatStatus(useSessionStore.getState(), seat.index).hp <= 0) this.knockOut(seat, false)
   }
 
-  /** 血量歸零或掉進深淵：扣一條命，播死亡演出（凍結世界），時間到才重生。 */
+  /** 血量歸零或掉進深淵：扣一條命。隊友還在場上就等著復活，否則整隊回檢查點。 */
+  private knockOut(seat: Seat, fell: boolean) {
+    if (this.dyingTimer > 0 || seat.away) return
+    useSessionStore.getState().loseLife(seat.index)
+    if (this.active().length < 2 || useSessionStore.getState().gameOver)
+      return this.startDeath(fell)
+    seat.damage.reset()
+    seat.player.die()
+    const { x, y } = seat.player
+    seat.away = { left: DOWN_TIME, x, y }
+  }
+
+  /** 所有人都倒下（命已經扣過）：播死亡演出（凍結世界），時間到才重生。 */
   private startDeath(fell: boolean) {
-    if (this.dyingTimer > 0 || !this.player) return
+    if (this.dyingTimer > 0) return
     this.clearHint()
-    useSessionStore.getState().loseLife()
-    this.damage?.reset()
-    this.player.die()
+    for (const { damage, player } of this.seats) {
+      damage.reset()
+      player.die()
+    }
     this.dyingTimer = fell ? FALL_DEATH_TIME : DEATH_TIME
   }
 
@@ -568,12 +698,15 @@ export class LevelScene extends Phaser.Scene {
 
   /** 敵人碰到玩家受傷、玩家碰到收集品。 */
   private updateCombat() {
-    const pb = this.playerBounds()
-    if (!pb || this.dyingTimer > 0) return
+    for (const seat of this.active()) if (this.dyingTimer <= 0) this.combatOf(seat)
+  }
+
+  private combatOf(seat: Seat) {
+    const pb = seat.player.bounds()
     for (const e of this.enemies) {
       const eb = e.bounds()
       if (e.harmful && overlaps(pb, eb))
-        this.hurtPlayer(pb.x + pb.w / 2 >= eb.x + eb.w / 2 ? 1 : -1)
+        this.hurtSeat(seat, pb.x + pb.w / 2 >= eb.x + eb.w / 2 ? 1 : -1)
     }
     const aurora = this.aurora
     if (
@@ -605,7 +738,7 @@ export class LevelScene extends Phaser.Scene {
       if (c.kind === 'star') {
         session.addStars(1)
         run.stars++
-      } else if (c.kind === 'fish') session.heal(FISH_HEAL)
+      } else if (c.kind === 'fish') session.heal(FISH_HEAL, seat.index)
       else if (meta?.index) session.collectShard(meta.index)
       c.collect()
     }
@@ -614,22 +747,23 @@ export class LevelScene extends Phaser.Scene {
   // ───────────── 檢查點 / 門 / 終點 ─────────────
 
   private updateTriggers() {
-    const player = this.player
-    const pb = this.playerBounds()
-    if (!player || !pb || this.dyingTimer > 0) return
+    if (this.dyingTimer > 0) return
+    this.doorPrompt?.setVisible(false)
+    for (const { player, input } of this.active()) {
+      const pb = player.bounds()
+      for (const cp of this.level.checkpoints)
+        if (overlaps(pb, cp.rect)) this.activateCheckpoint(cp.id)
+      if (this.level.goals.some((g) => overlaps(pb, g))) return this.startFinish()
 
-    for (const cp of this.level.checkpoints)
-      if (overlaps(pb, cp.rect)) this.activateCheckpoint(cp.id)
-    if (this.level.goals.some((g) => overlaps(pb, g))) return this.startFinish()
-
-    const door = this.doorsLocked
-      ? undefined
-      : this.level.doors.find((d) => overlaps(pb, doorArea(d.rect)))
-    const atDoor = door !== undefined && player.isOnFloor
-    this.doorPrompt?.setVisible(atDoor)
-    if (!atDoor) return
-    this.doorPrompt?.setPosition(door.rect.x + door.rect.w / 2, doorArea(door.rect).y - 10)
-    if (this.gameInput.justPressed('up')) this.enterDoor(door.target, door.spawn)
+      const door = this.doorsLocked
+        ? undefined
+        : this.level.doors.find((d) => overlaps(pb, doorArea(d.rect)))
+      if (!door || !player.isOnFloor) continue
+      this.doorPrompt
+        ?.setVisible(true)
+        .setPosition(door.rect.x + door.rect.w / 2, doorArea(door.rect).y - 10)
+      if (input.justPressed('up')) return this.enterDoor(door.target, door.spawn)
+    }
   }
 
   /** 小頭目還沒倒下：房裡的門都打不開。 */
@@ -673,7 +807,14 @@ export class LevelScene extends Phaser.Scene {
     this.clearHint()
     this.finishing = true
     this.finishTimer = FINISH_TIME
-    this.player?.celebrate()
+    // 倒下的隊友也一起過關
+    const mate = this.active()[0]?.player
+    for (const s of this.seats) if (s.away && mate) this.comeBack(s, mate)
+    this.bubbles?.clear()
+    for (const { damage, player } of this.seats) {
+      if (run.coop) damage.reset()
+      player.celebrate()
+    }
   }
 
   /** 隱藏 BOSS 的房間：獎勵是暗星徽章，不是極光碎片 */
@@ -688,6 +829,7 @@ export class LevelScene extends Phaser.Scene {
       time: run.elapsed,
       aurora: this.level.boss?.mid === false && !this.hiddenBoss,
       darkBadge: this.hiddenBoss,
+      coop: run.coop,
     }
     EventBus.emit(Events.LevelComplete, result)
   }
@@ -695,8 +837,16 @@ export class LevelScene extends Phaser.Scene {
   private respawn() {
     this.dyingTimer = 0
     const at = respawnPoint(run.checkpoint, this.levelName, this.entry)
-    this.player?.respawn(at.x, at.y)
-    this.damage?.reset()
+    this.bubbles?.clear()
+    for (const seat of this.seats) {
+      const x = seat.index === 0 ? at.x : this.besideX(at.x, at.y)
+      seat.player.respawn(x, at.y)
+      seat.damage.reset()
+      seat.away = null
+      seat.stray = 0
+      seat.prevX = x
+      if (run.coop) useSessionStore.getState().heal(Infinity, seat.index)
+    }
     this.resetTimer()
     this.follow.snap(at.x, at.y) // 直接切到重生點，不要整個畫面捲過去
     this.applyCamera()
@@ -732,40 +882,44 @@ export class LevelScene extends Phaser.Scene {
     this.barriers = this.barriers.filter((b) => b.alive)
     for (const f of this.fans) f.update(dt)
     for (const r of this.rockFalls) r.update(dt)
-    const pb = this.playerBounds()
+    const players = this.active().map(({ player }) => ({ player, pb: player.bounds() }))
     for (const c of this.carts) {
-      c.update(dt, pb !== null && c.carries(pb)) // 站在車上的人由 Arcade 的摩擦力帶著走
+      c.update(
+        dt,
+        players.some(({ pb }) => c.carries(pb)),
+      ) // 站在車上的人由 Arcade 的摩擦力帶著走
     }
-    if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
+    for (const { player, pb } of players)
+      if (this.fans.some((f) => f.lifts(pb))) player.limitVy(-FAN_LIFT)
     this.clockTime += dt
     for (const g of this.gears) g.update(dt, this.clockTime)
     for (const s of this.timeSwitches) {
-      if (pb && overlaps(pb, s.bounds())) s.press()
+      if (players.some(({ pb }) => overlaps(pb, s.bounds()))) s.press()
       s.update(dt)
     }
     for (const g of this.timeGates)
       g.update(
         Math.max(0, ...this.timeSwitches.filter((s) => s.id === g.id).map((s) => s.left)),
-        pb,
+        players.map(({ pb }) => pb),
       )
     for (const t of this.tides) t.update(dt)
     for (const c of this.currents) {
       c.update(dt)
-      if (pb && c.pushes(pb, this.level.geometry.water)) {
-        const { dx, dy } = c.step(dt)
-        this.player?.nudge(dx, dy) // 水流把水中的玩家往一個方向推
-      }
+      for (const { player, pb } of players)
+        if (c.pushes(pb, this.level.geometry.water)) {
+          const { dx, dy } = c.step(dt)
+          player.nudge(dx, dy) // 水流把水中的玩家往一個方向推
+        }
     }
     for (const w of this.winds) {
       w.update(dt)
-      if (pb && w.pushes(pb)) this.player?.nudge(w.dir * WIND_SPEED * dt) // 陣風把玩家往一邊推
+      for (const { player, pb } of players) if (w.pushes(pb)) player.nudge(w.dir * WIND_SPEED * dt) // 陣風把玩家往一邊推
     }
-    if (pb)
-      for (const l of this.lanterns)
-        if (!l.lit && overlaps(pb, l.bounds())) {
-          l.light()
-          run.collected.add(l.key)
-        }
+    for (const l of this.lanterns)
+      if (!l.lit && players.some(({ pb }) => overlaps(pb, l.bounds()))) {
+        l.light()
+        run.collected.add(l.key)
+      }
     this.enemies = this.enemies.filter((e) => e.alive)
     this.blocks = this.blocks.filter((b) => b.alive)
     this.pickups = this.pickups.filter((p) => p.alive)
@@ -839,12 +993,12 @@ export class LevelScene extends Phaser.Scene {
 
   /** 黑暗的關卡：每幀重畫遮罩，光圈跟著玩家（火焰帽更亮）與亮著的燈籠。 */
   private updateDarkness() {
-    const player = this.player
-    if (!this.darkness || !player) return
+    if (!this.darkness) return
     const lights = this.lanterns
       .filter((l) => l.lit)
       .map((l) => ({ x: l.x, y: l.y, r: LIGHT.lantern }))
-    lights.push({ x: player.x, y: player.y, r: playerLight(player.ability?.id ?? null) })
+    for (const { player } of this.seats)
+      lights.push({ x: player.x, y: player.y, r: playerLight(player.ability?.id ?? null) })
     this.darkness.update(
       { x: this.follow.x - GAME_WIDTH / 2, y: this.follow.y - GAME_HEIGHT / 2 },
       lights,
@@ -977,7 +1131,7 @@ export class LevelScene extends Phaser.Scene {
     }
     this.doorPrompt = text(0, 0, '▲').setVisible(false)
     this.mirrorZones = this.level.mirrorZones.map((r) => new MirrorZone(this, r))
-    this.mirrorMark = text(0, 0, '⇄').setVisible(false).setDepth(9)
+    this.mirrorMarks = this.inputs.map(() => text(0, 0, '⇄').setVisible(false).setDepth(9))
     for (const g of this.level.goals) marker(FLAG_ART.goal, g, 0xffd96b, 1)
     for (const { id, rect } of this.level.checkpoints) {
       const x = rect.x + rect.w / 2
@@ -992,7 +1146,7 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  private buildPlayer() {
+  private buildPlayers() {
     const { geometry } = this.level
     const rect = (x: number, y: number, w: number, h: number) => {
       const r = this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false)
@@ -1047,9 +1201,21 @@ export class LevelScene extends Phaser.Scene {
       scene: this,
       group: this.enemyGroup,
       geo: geometry,
-      playerBounds: () => this.playerBounds(),
-      playerShielded: () => this.player?.shielded ?? false,
-      hurtPlayer: (dir) => this.hurtPlayer(dir),
+      nearestPlayer: (from) => {
+        const dist = (p: Player) => (p.x - from.x) ** 2 + (p.y - from.y) ** 2
+        const players = this.active().map((s) => s.player)
+        return players.sort((a, b) => dist(a) - dist(b))[0]?.bounds() ?? null
+      },
+      leadPlayer: () => this.active()[0]?.player.bounds() ?? null,
+      playersIn: (box) =>
+        this.active()
+          .filter((s) => overlaps(box, s.player.bounds()))
+          .map((s) => ({
+            bounds: s.player.bounds(),
+            shielded: s.player.shielded,
+            hurt: (dir) => this.hurtSeat(s, dir),
+            stealAbility: () => s.player.stealAbility(),
+          })),
       onFreeze: (bounds, texture, flipX) =>
         this.blocks.push(new IceBlock(this, bounds, this.iceGroup, texture, flipX)),
       onDrop: (x, y, kind) => this.collectibles.push(new Collectible(this, x, y, kind)),
@@ -1072,7 +1238,6 @@ export class LevelScene extends Phaser.Scene {
         h: GAME_HEIGHT,
       },
       onDefeated: (x) => this.onBossDefeated(x),
-      stealAbility: () => this.player?.stealAbility() ?? null,
       dropHat: (abilityId, x, y, vx) => this.dropHat(abilityId, x, y, vx),
     }
 
@@ -1090,51 +1255,13 @@ export class LevelScene extends Phaser.Scene {
       rings: () => this.level.rings,
       vines: () => this.level.vines,
     }
-    const player = new Player(
-      this,
-      this.entry.x,
-      this.entry.y,
-      this.gameInput,
-      geometry,
-      useSessionStore.getState().character,
-      link,
-    )
-    this.player = player
-    this.damage = new DamageSystem(
-      player,
-      () => this.onPlayerHit(),
-      () => useSettingsStore.getState().reduceFlash,
-    )
-    this.physics.add.collider(player.zone, solids)
-    this.physics.add.collider(player.zone, oneWays, undefined, () => !player.dropping)
-
     this.physics.add.collider(this.enemyGroup, solids)
     this.physics.add.collider(this.iceGroup, solids)
     this.physics.add.collider(this.pickupGroup, solids)
     this.physics.add.collider(this.pickupGroup, oneWays)
     this.physics.add.collider(this.enemyGroup, this.iceGroup)
-    this.physics.add.collider(
-      player.zone,
-      this.iceGroup,
-      (_p, block) => this.kickBlock(block),
-      (_p, block) => this.lockBlock(block, true),
-    )
-    this.physics.add.overlap(player.zone, this.pickupGroup, (_p, img) => this.collectPickup(img))
-
-    player.events.on('hatLost', (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) =>
-      this.dropHat(e.abilityId, e.x, e.y, -e.facing * 70),
-    )
-    player.events.on('abilityChanged', (id: string | null) => {
-      useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null)
-      if (id) markAbilitySeen(id)
-    })
-    player.events.on('hatState', (s: HatState) =>
-      useSessionStore.getState().setHatFull(s.kind === 'full'),
-    )
-
-    // 過門時能力帽跟著走（session 裡記著；新的 Player 要重新戴上）
-    const carried = useSessionStore.getState().abilityId
-    if (this.carry && carried) player.collectHat(carried, false)
+    this.seats = this.inputs.map((_, i) => this.buildSeat(i as SeatIndex, link, solids, oneWays))
+    if (run.coop) this.bubbles = this.add.graphics().setDepth(7)
 
     this.spawnEnemies()
     this.spawnCollectibles()
@@ -1142,18 +1269,70 @@ export class LevelScene extends Phaser.Scene {
     // 開發用：讓瀏覽器主控台 / 驗證腳本讀得到玩家與場景
     if (import.meta.env.DEV)
       Object.assign(window, {
-        __player: player,
+        __player: this.seats[0].player,
         __scene: this,
         __session: useSessionStore,
         __run: run,
       })
   }
 
-  /** 掉出一頂可以撿回來的能力帽。 */
-  private dropHat(abilityId: string, x: number, y: number, vx: number) {
+  /** 建立一位玩家：碰撞、受傷、帽子狀態都接到自己的座位。 */
+  private buildSeat(
+    index: SeatIndex,
+    link: PlayerLink,
+    solids: Phaser.GameObjects.Group,
+    oneWays: Phaser.GameObjects.Group,
+  ): Seat {
+    const x = index === 0 ? this.entry.x : this.besideX(this.entry.x, this.entry.y)
+    const { character, abilityId } = seatStatus(useSessionStore.getState(), index)
+    const input = this.inputs[index]
+    const player = new Player(this, x, this.entry.y, input, this.level.geometry, character, link)
+    const damage = new DamageSystem(
+      player,
+      () => this.onPlayerHit(seat),
+      () => useSettingsStore.getState().reduceFlash,
+    )
+    const seat: Seat = { index, player, input, damage, away: null, prevX: x, stray: 0 }
+
+    this.physics.add.collider(player.zone, solids)
+    this.physics.add.collider(player.zone, oneWays, undefined, () => !player.dropping)
+    this.physics.add.collider(
+      player.zone,
+      this.iceGroup,
+      (_p, block) => this.kickBlock(player, block),
+      (_p, block) => this.lockBlock(block, true),
+    )
+    this.physics.add.overlap(player.zone, this.pickupGroup, (_p, img) =>
+      this.collectPickup(player, img),
+    )
+
+    player.events.on('hatLost', (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) =>
+      this.dropHat(e.abilityId, e.x, e.y, -e.facing * 70, player),
+    )
+    player.events.on('abilityChanged', (id: string | null) => {
+      useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null, index)
+      if (id) markAbilitySeen(id)
+    })
+    player.events.on('hatState', (s: HatState) =>
+      useSessionStore.getState().setHatFull(s.kind === 'full', index),
+    )
+
+    // 過門時能力帽跟著走（session 裡記著；新的 Player 要重新戴上）
+    if (this.carry && abilityId) player.collectHat(abilityId, false)
+    return seat
+  }
+
+  /** 掉出一頂可以撿回來的能力帽（配色跟著原本戴的人）。 */
+  private dropHat(
+    abilityId: string,
+    x: number,
+    y: number,
+    vx: number,
+    owner: Player | undefined = this.seats[0]?.player,
+  ) {
     const ability = getAbility(abilityId)
-    if (!ability || !this.player) return
-    const key = texKey(this.player.palette, 'hat', ability.hatKey)
+    if (!ability || !owner) return
+    const key = texKey(owner.palette, 'hat', ability.hatKey)
     this.pickups.push(new HatPickup(this, x, y, abilityId, key, vx, this.pickupGroup))
   }
 
@@ -1181,7 +1360,8 @@ export class LevelScene extends Phaser.Scene {
     const interlude = this.level.boss && INTERLUDES[this.level.boss.kind]
     if (interlude) {
       // 中途劇情是藍企鵝的故事；用黑企鵝重玩時直接接下一段
-      if (this.player?.palette === 'black') return this.onInterludeDone(interlude)
+      if (!run.coop && this.seats[0].player.palette === 'black')
+        return this.onInterludeDone(interlude)
       this.clearHint()
       this.scene.pause()
       EventBus.emit(Events.Interlude, interlude)
@@ -1228,9 +1408,12 @@ export class LevelScene extends Phaser.Scene {
 
   /** 站進教學提示區就顯示提示（只有第一次，離開時記成看過）。 */
   private updateHints() {
-    const pb = this.playerBounds()
-    if (!pb) return
-    const zone = this.level.hints.find((h) => overlaps(pb, h.rect))
+    let reader: SeatIndex = 0
+    const zone = this.level.hints.find((h) => {
+      const seat = this.active().find((s) => overlaps(s.player.bounds(), h.rect))
+      if (seat) reader = seat.index
+      return seat !== undefined
+    })
     const id = zone?.id ?? null
     if (id === this.hintId) return
     if (this.hintId && this.hintShown) markHintSeen(this.hintId)
@@ -1240,7 +1423,11 @@ export class LevelScene extends Phaser.Scene {
       .getState()
       .setHint(
         zone && this.hintShown
-          ? formatHint(zone.text, useSettingsStore.getState().keys, isTouchDevice())
+          ? formatHint(
+              zone.text,
+              run.coop ? COOP_KEYS[reader] : useSettingsStore.getState().keys,
+              isTouchDevice(),
+            )
           : null,
       )
   }
@@ -1265,18 +1452,17 @@ export class LevelScene extends Phaser.Scene {
     return true
   }
 
-  private kickBlock(obj: unknown) {
+  private kickBlock(player: Player, obj: unknown) {
     this.lockBlock(obj, false)
-    const player = this.player
     const block = (obj as Phaser.GameObjects.GameObject).getData('ice') as IceBlock | undefined
-    if (!player || !block || !['walk', 'run', 'slide'].includes(player.state)) return
+    if (!block || !['walk', 'run', 'slide'].includes(player.state)) return
     const body = player.zone.body as Phaser.Physics.Arcade.Body
     if (body.touching.right) block.kick(1)
     else if (body.touching.left) block.kick(-1)
   }
 
-  private collectPickup(obj: unknown) {
+  private collectPickup(player: Player, obj: unknown) {
     const pickup = (obj as Phaser.GameObjects.GameObject).getData('pickup') as HatPickup | undefined
-    if (pickup?.ready && this.player?.collectHat(pickup.abilityId)) pickup.destroy()
+    if (pickup?.ready && player.collectHat(pickup.abilityId)) pickup.destroy()
   }
 }

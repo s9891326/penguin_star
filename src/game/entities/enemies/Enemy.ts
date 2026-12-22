@@ -10,15 +10,25 @@ import { isGround, patrolDir } from './enemyLogic'
 
 export type DropKind = 'star' | 'fish'
 
+/** 被攻擊範圍碰到的玩家 */
+export interface PlayerHit {
+  bounds: Rect
+  /** 正舉著雨傘嗎？（從上方來的彈會被擋住） */
+  shielded: boolean
+  hurt(knockDir: 1 | -1): void
+  /** 搶走能力帽（回傳能力 id，沒有能力回 null） */
+  stealAbility(): AbilityId | null
+}
+
 /** 關卡提供給敵人的環境：物理群組、地形、玩家位置，以及傷害玩家 / 冰凍 / 掉落的回呼。 */
 export interface EnemyContext {
   scene: Phaser.Scene
   group: Phaser.Physics.Arcade.Group
   geo: Geometry
-  playerBounds(): Rect | null
-  /** 玩家正舉著雨傘嗎？（從上方來的彈會被擋住） */
-  playerShielded(): boolean
-  hurtPlayer(knockDir: 1 | -1): void
+  /** 離 from 最近的玩家（瞄準、轉身用）；沒有人站著回 null */
+  nearestPlayer(from: { x: number; y: number }): Rect | null
+  /** 碰到這個範圍的玩家（判定傷害用） */
+  playersIn(box: Rect): PlayerHit[]
   onFreeze(bounds: Rect, texture: string, flipX: boolean): void
   onDrop(x: number, y: number, kind: DropKind): void
   /** 打中時的小演出：命中停頓 + 星星粒子（big = 大怪 / BOSS，停得更久） */
@@ -234,7 +244,7 @@ export abstract class Enemy implements Grabbable {
   }
 
   private releaseFog(x: number, y: number) {
-    const p = this.ctx.playerBounds()
+    const p = this.ctx.nearestPlayer({ x, y })
     if (!p) return
     const angle = Math.atan2(p.y + p.h / 2 - y, p.x + p.w / 2 - x)
     new EnemyProjectile(this.ctx, {

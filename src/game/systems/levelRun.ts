@@ -20,6 +20,8 @@ export interface LevelResultData {
   darkBadge?: boolean
   /** 打倒了最終 BOSS：黑企鵝得救 */
   final?: boolean
+  /** 雙人合作過關：不列入最佳時間 */
+  coop?: boolean
 }
 
 /** 關卡中途的劇情：播完接 next 地圖；null = 接流星射擊戰 */
@@ -31,6 +33,8 @@ export interface InterludeData {
 export interface LevelRun {
   /** 這一輪從哪張地圖開始（重新開始時回到這裡） */
   entryLevel: string
+  /** 同機雙人合作 */
+  coop: boolean
   /** 已收走的收集品鍵（LevelItem.key） */
   collected: Set<string>
   checkpoint: Checkpoint | null
@@ -40,14 +44,16 @@ export interface LevelRun {
 
 export const run: LevelRun = {
   entryLevel: 'test',
+  coop: false,
   collected: new Set(),
   checkpoint: null,
   stars: 0,
   elapsed: 0,
 }
 
-export function resetRun(entryLevel: string) {
+export function resetRun(entryLevel: string, coop = false) {
   run.entryLevel = entryLevel
+  run.coop = coop
   run.collected.clear()
   run.checkpoint = null
   run.stars = 0

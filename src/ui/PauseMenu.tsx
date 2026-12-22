@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
 import { isTouchDevice } from '../game/systems/touch'
 import { useAppStore } from '../store/appStore'
+import { useSessionStore } from '../store/sessionStore'
 import { AbilityCodex } from './AbilityCodex'
+import { CoopKeys } from './CoopKeys'
 import { FullscreenButton } from './Fullscreen'
 import { SettingsPanel } from './SettingsPanel'
 
@@ -13,6 +15,7 @@ import { SettingsPanel } from './SettingsPanel'
 export function PauseMenu() {
   const [paused, setPaused] = useState(false)
   const [view, setView] = useState<'main' | 'settings' | 'codex'>('main')
+  const coop = useSessionStore((s) => s.p2 !== null)
   const inCampaign = useAppStore((s) => s.levelId !== null)
 
   useEffect(() => {
@@ -44,6 +47,7 @@ export function PauseMenu() {
         {view === 'main' ? (
           <>
             <h2>暫停</h2>
+            {coop && <CoopKeys />}
             <button onClick={() => EventBus.emit(Events.ResumeRequest)}>繼續</button>
             <button onClick={() => EventBus.emit(Events.RestartRequest)}>重新開始</button>
             <button

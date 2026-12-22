@@ -141,7 +141,7 @@ export abstract class Shooter extends Enemy {
   }
 
   private playerInRange() {
-    const p = this.ctx.playerBounds()
+    const p = this.ctx.nearestPlayer(this.body.center)
     if (!p) return false
     const b = this.body
     return (
@@ -151,7 +151,7 @@ export abstract class Shooter extends Enemy {
   }
 
   private startAim() {
-    const p = this.ctx.playerBounds()
+    const p = this.ctx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
     this.phase = 'aim'
     this.timer = AIM_TIME

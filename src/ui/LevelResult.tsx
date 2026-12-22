@@ -21,7 +21,13 @@ export function LevelResult() {
       // 從世界地圖進來的關卡才寫進存檔
       const { levelId } = useAppStore.getState()
       if (levelId) {
-        useProgressStore.getState().recordClear(levelId, r, useSessionStore.getState().character)
+        useProgressStore
+          .getState()
+          .recordClear(
+            levelId,
+            { ...r, time: r.coop ? null : r.time },
+            useSessionStore.getState().character,
+          )
         const world = LEVEL_NODES.find((n) => n.id === levelId)?.world
         if (r.aurora && world) useProgressStore.getState().addAuroraShard(world)
         if (r.darkBadge) useProgressStore.getState().setFlag('darkBadge')
@@ -70,7 +76,7 @@ export function LevelResult() {
           </div>
         )}
         <div className="result-row">
-          <span>時間</span>
+          <span>{result.coop ? '時間（雙人不列入最佳）' : '時間'}</span>
           <b>{formatTime(result.time)}</b>
         </div>
         {/* 破關：直接回地圖看結局（地圖會自動播） */}

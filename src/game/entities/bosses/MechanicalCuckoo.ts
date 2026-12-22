@@ -155,7 +155,7 @@ export class MechanicalCuckoo extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
   }
 
@@ -180,7 +180,7 @@ export class MechanicalCuckoo extends BossBase {
   /** 俯衝預告：鎖定玩家當下的高度，畫一條橫貫場地的線。 */
   private markSwoop() {
     const { arena } = this.bossCtx
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const py = p ? p.y + p.h / 2 : this.floorY - HOVER
     this.swoopY = Math.max(arena.y + 50, Math.min(this.floorY - 26, py))
     this.line = this.bossCtx.scene.add
@@ -224,7 +224,7 @@ export class MechanicalCuckoo extends BossBase {
   /** 音符扇形：從嘴巴射出，瞄著玩家、左右各散開一點。 */
   private shootNotes(count: number) {
     const muzzle = { x: this.body.center.x + this.dir * 28, y: this.body.center.y - 8 }
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const aim = p
       ? Math.atan2(p.y + p.h / 2 - muzzle.y, p.x + p.w / 2 - muzzle.x)
       : this.dir > 0

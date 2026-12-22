@@ -48,7 +48,7 @@ class Vulture extends Enemy {
           this.dir = this.dir > 0 ? -1 : 1
         b.velocity.x = this.dir * SPEED
         b.velocity.y = (this.homeY + Math.sin(this.t * 3) * 5 - this.sprite.y) * 4
-        const p = this.ctx.playerBounds()
+        const p = this.ctx.nearestPlayer(this.body.center)
         if (p && this.cooldown <= 0) {
           const px = p.x + p.w / 2
           const py = p.y + p.h / 2

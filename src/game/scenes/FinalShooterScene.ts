@@ -105,7 +105,8 @@ export class FinalShooterScene extends Phaser.Scene {
     setupCamera(this.cameras.main).setBackgroundColor('#141b3c')
     createFxTextures(this.textures)
     playTrack('final')
-    this.gameInput = new GameInput(this)
+    this.gameInput = new GameInput(this, run.coop ? 0 : null) // 雙人模式這一段由 1P 操作
+    useSessionStore.setState({ p2: null })
     useSessionStore.getState().setHatFull(false)
     useSessionStore.getState().setAbility(null, null)
     this.buildBackdrop()
@@ -360,6 +361,7 @@ export class FinalShooterScene extends Phaser.Scene {
         shards: [],
         time: run.elapsed,
         final: true,
+        coop: run.coop,
       }
       EventBus.emit(Events.LevelComplete, result)
     })

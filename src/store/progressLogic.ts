@@ -31,7 +31,8 @@ export interface SaveSlot {
 export interface ClearResult {
   stars: number
   shards: number[]
-  time: number
+  /** 秒；null = 不列入最佳時間（雙人合作） */
+  time: number | null
 }
 
 export function newSlot(now: number): SaveSlot {
@@ -61,10 +62,13 @@ export function applyClear(
   const record: LevelRecord = {
     shards: union(prev?.shards ?? [], result.shards),
     bestStars: Math.max(prev?.bestStars ?? 0, result.stars),
-    bestTime: {
-      ...prev?.bestTime,
-      [character]: best === undefined ? result.time : Math.min(best, result.time),
-    },
+    bestTime:
+      result.time === null
+        ? { ...prev?.bestTime }
+        : {
+            ...prev?.bestTime,
+            [character]: best === undefined ? result.time : Math.min(best, result.time),
+          },
   }
   return { ...slot, updatedAt: now, levels: { ...slot.levels, [levelId]: record } }
 }
@@ -72,6 +76,10 @@ export function applyClear(
 /** 存檔目前用哪個角色（沒存檔、或選到還沒解鎖的都退回藍企鵝）。 */
 export const characterOf = (slot: SaveSlot | null): CharacterId =>
   slot && slot.unlockedCharacters.includes(slot.character) ? slot.character : 'blue'
+
+/** 雙人合作開放了嗎：打倒最終 BOSS、救出黑企鵝之後。 */
+export const canCoop = (slot: SaveSlot | null): boolean =>
+  !!slot?.unlockedCharacters.includes('black')
 
 /** 這個角色通關過這一關嗎（有最佳時間就是）。 */
 export const clearedBy = (slot: SaveSlot | null, levelId: string, c: CharacterId): boolean =>

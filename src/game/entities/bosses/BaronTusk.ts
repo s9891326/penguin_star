@@ -139,7 +139,7 @@ export class BaronTusk extends BossBase {
   }
 
   private facePlayer() {
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     if (p) this.dir = p.x + p.w / 2 > this.body.center.x ? 1 : -1
   }
 
@@ -191,7 +191,7 @@ export class BaronTusk extends BossBase {
   /** 冰錨：拋物線丟向玩家現在的位置，多丟的幾個往兩旁散開。 */
   private throwAnchors(count: number) {
     const from = { x: this.body.center.x + this.dir * 20, y: this.body.top + 6 }
-    const p = this.bossCtx.playerBounds()
+    const p = this.bossCtx.nearestPlayer(this.body.center)
     const tx = p ? p.x + p.w / 2 : from.x + this.dir * 150
     for (let i = 0; i < count; i++) {
       const offset = (i - (count - 1) / 2) * ANCHOR_SPREAD
