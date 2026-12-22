@@ -283,13 +283,13 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
 
 ### 7.9 劇情系統（P7）
 
-- **腳本** `src/story/scripts/*.json`（`prologue`、`w1_clear`…`w5_clear`），格式與驗證在 `story/schema.ts`：`say{speaker,expression,text}`、`show{character,side,anim}` / `hide` / `playAnim`（舞台上只有 `blue`、`black` 兩隻會動的企鵝）、`camera{x,y,zoom,ms}`（焦點 0–1、倍率、推移時間）、`wait{ms}`、`image{src}`（背景插圖，省略 = 預設夜空）、`setFlag`、`sfx`、`bgm`（`sfx` / `bgm` 先被執行器吐出但不播放，P13 音訊系統才接）。說話者另有 `baron`（海象男爵）與 `narrator`（旁白，沒有頭像與名字）；表情清單在 `EXPRESSIONS`。`story/index.ts` 載入時就驗證全部腳本，寫錯會指名丟錯。
+- **腳本** `src/story/scripts/*.json`（`prologue`、`w1_clear`…`w5_clear`、`w6_baron`、`w6_ride`、`ending`），格式與驗證在 `story/schema.ts`：`say{speaker,expression,text}`、`show{character,side,anim}` / `hide` / `playAnim`（舞台上只有 `blue`、`black` 兩隻會動的企鵝）、`camera{x,y,zoom,ms}`（焦點 0–1、倍率、推移時間）、`wait{ms}`、`image{src}`（背景插圖，省略 = 預設夜空）、`setFlag`、`sfx`、`bgm`（`sfx` / `bgm` 先被執行器吐出但不播放，P13 音訊系統才接）。說話者另有 `baron`（海象男爵）、`spirit`（暗霧星靈）與 `narrator`（旁白，沒有頭像與名字）；表情清單在 `EXPRESSIONS`。`story/index.ts` 載入時就驗證全部腳本，寫錯會指名丟錯。
 - **執行器** `story/runner.ts`（純邏輯）：`advance(script, cursor)` 從游標執行到下一個 `say` / `wait` / 結尾，途中更新舞台（插圖、演員、鏡頭）。劇本的 `setFlag` 與「看過」旗標在**播完或跳過時一次寫入**目前存檔（`story:<id>`、劇本裡的 flag）；沒選存檔（開發頁）不會寫。
 - **UI**：`ui/DialogBox.tsx`（頭像、名字、打字機 30 字/秒；Enter / 空白 / Z / → 或點一下：打字中 = 整句顯示，打完 = 下一句）、`ui/CutscenePlayer.tsx`（插圖背景 + `PenguinCanvas` 演員 + CSS 鏡頭推移；右上「跳過」或 Esc 跳過整段）。放在 `.game-frame` 內蓋滿畫面。
-- **觸發**（`story/index.ts` 的 `pendingStory`）：進世界地圖時檢查——存檔沒看過序章就播序章；已通關 `wN-boss`（N = 1–5）且沒看過 `wN_clear` 就播該世界的通關劇情；一次一段。W6 的劇情在 P11。**世界地圖左上「劇情回顧」**（`ui/StoryReplay.tsx`）列出這個存檔看過的劇情，點一下重看（設定在標題畫面沒有存檔欄位，所以重看放在地圖）。
+- **觸發**（`story/index.ts` 的 `pendingStory`）：進世界地圖時檢查——存檔沒看過序章就播序章；已通關 `wN-boss`（N = 1–5）且沒看過 `wN_clear` 就播該世界的通關劇情；一次一段。W6 的 `w6_baron`、`w6_ride` 在關卡中途播、`ending` 打倒最終 BOSS 回地圖才播（§7.15）。**世界地圖左上「劇情回顧」**（`ui/StoryReplay.tsx`）列出這個存檔看過的劇情，點一下重看（設定在標題畫面沒有存檔欄位，所以重看放在地圖）。
 - **開發頁** `?dev=story`：挑任一段直接播。
-- **美術**：頭像 `public/art/portraits/<角色>_<表情>.png`（10 張）、過場插圖 `public/art/story/<名稱>.png`（9 張），提示詞在 `docs/ART_PROMPTS.md` §5、§6；缺圖時頭像顯示名字第一個字、背景用預設夜空。
-- 尚未做：W1 BOSS 本身（P8）所以目前只能用開發頁或改存檔驗證 `w1_clear` 觸發；結局與 W6 劇情（P11）。
+- **美術**：頭像 `public/art/portraits/<角色>_<表情>.png`（10 張）、過場插圖 `public/art/story/<名稱>.png`，提示詞在 `docs/ART_PROMPTS.md` §5、§6、§21.1；缺圖時頭像顯示名字第一個字、背景用預設夜空。
+- 尚未做：W1 BOSS 本身（P8）所以目前只能用開發頁或改存檔驗證 `w1_clear` 觸發。
 
 ### 7.10 W1 完整內容與 BOSS 戰（P8）
 
@@ -436,6 +436,16 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
           └─（高台的門）→ w5_3_belfry 鐘樓（四段升降齒輪 + 時間閘門）→ w5_3_end 高台
   ```
 - **美術**：發條海鷗（SVG 版）、齒輪兵、機械布穀鳥、齒輪球、鐘塔背景已載入驗證（`ART_PROMPTS.md` §19–20）。`clock.png` 是 `scripts/gen_clock_tileset.py` 調色出的 stand-in，實際地形由 `art/terrain.ts` 的 `clock` 主題繪製。
+
+### 7.15 W6 暴風要塞與最終章（P11）
+
+- **關卡** `scripts/gen_w6_levels.mjs`：`w6_1`、`w6_2`、`w6_3` 多房間關卡（主線上有能力謎題，需要的能力在同一關拿得到）、`w6_boss`、`w6_final`。`tileset`／`background` 都是 `fortress`。
+- **精英敵人**：敵人加 `elite: 1` 屬性 → 血量 2 倍、速度 1.4 倍、紫色調。
+- **海象男爵** `bosses/BaronTusk.ts`（12 血）：召喚海盜小兵（可套）、衝撞（有預警線，撞牆暈眩）、拋冰錨；半血強化。
+- **暗霧星靈** `bosses/MistSpirit.ts`（14 血，最終戰第一階段）：黑霧彈幕＋可套霧球、分身、觸手（偷走能力帽，打中星靈後歸還）。
+- **中途劇情**：打倒這兩隻後場景暫停，`ui/Interlude.tsx` 播劇情（男爵 → `w6_final`；星靈 → `FinalShooterScene`），接著同一輪繼續。
+- **流星射擊戰** `scenes/FinalShooterScene.ts`（邏輯 `systems/shooter.ts`）：方向鍵飛行、按住動作鍵或跳躍鍵連射；黑霧水晶（30 血）外殼合上時打不到、打開時才扣血，半血後合上時間變短、彈幕變密；招式：瞄準散射、隕石（可打掉）、環狀彈。血量／殘機沿用關卡內的系統，輸了從射擊戰重打。
+- **結局**：打碎水晶 → 結算卡「看結局」→ 存檔設 `blackPenguinUnlocked`、解鎖角色 `black`、記通關時間（記在 `w6-boss`）→ 地圖播 `ending` → `ui/Ending.tsx`（片尾名單可略過 → 「黑企鵝加入了！」）。實際選角在 P12。
 
 ---
 

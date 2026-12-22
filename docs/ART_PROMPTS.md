@@ -614,3 +614,14 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | tentacle | `public/art/enemies/` | 22×72 | 由下往上的紫色觸手、淡紫吸盤 | 貼底、直立 |
 | spirit_normal | `public/art/portraits/` | 256×256 | 星靈臉部特寫 | 透明底 |
 | w6_baron／w6_seal／w6_ride／ending | `public/art/story/` | 640×360 不透明 | 男爵清醒／黑企鵝封進水晶／藍企鵝騎流星與五塊碎片／兩隻企鵝在極光下歡呼 | 角色畫在插圖裡，劇本不再疊舞台演員 |
+
+### §21.2 最終戰第二階段：流星射擊
+
+SVG 原稿在 `art_src/svg/enemies/`。
+
+| 名稱 | 存放路徑 | 遊戲內尺寸 | 造型 | 檢查重點 |
+|---|---|---|---|---|
+| meteor | `public/art/items/` | 64×32 | 黃色流星、後方極光色尾巴，朝右 | 企鵝騎在上面看得出是坐騎 |
+| crystal_closed | `public/art/enemies/` | 72×110 | 紫黑色菱形水晶，外殼合上 | 和打開狀態輪廓一致、顏色明顯較暗 |
+| crystal_open | `public/art/enemies/` | 72×110 | 外殼張開，露出黃粉色發光核心 | 一眼看得出現在打得到 |
+| fog_rock | `public/art/enemies/` | 32×32 | 灰紫色隕石、有坑洞 | 和圓形彈幕分得開 |

@@ -23,6 +23,10 @@ export function LevelResult() {
         useProgressStore.getState().recordClear(levelId, r)
         const world = LEVEL_NODES.find((n) => n.id === levelId)?.world
         if (r.aurora && world) useProgressStore.getState().addAuroraShard(world)
+        if (r.final) {
+          useProgressStore.getState().setFlag('blackPenguinUnlocked')
+          useProgressStore.getState().unlockCharacter('black')
+        }
       }
     }
     EventBus.on(Events.LevelComplete, onComplete)
@@ -41,7 +45,7 @@ export function LevelResult() {
           <span>星星</span>
           <b>× {result.stars}</b>
         </div>
-        {result.aurora ? (
+        {result.final ? null : result.aurora ? (
           <div className="result-row">
             <span>極光碎片</span>
             <b className="result-aurora">✦ 取得！</b>
@@ -62,20 +66,23 @@ export function LevelResult() {
           <span>時間</span>
           <b>{formatTime(result.time)}</b>
         </div>
-        <button
-          onClick={() => {
-            setResult(null)
-            EventBus.emit(Events.RestartRequest)
-          }}
-        >
-          再玩一次
-        </button>
+        {/* 破關：直接回地圖看結局（地圖會自動播） */}
+        {!(result.final && inCampaign) && (
+          <button
+            onClick={() => {
+              setResult(null)
+              EventBus.emit(Events.RestartRequest)
+            }}
+          >
+            再玩一次
+          </button>
+        )}
         <button
           disabled={!inCampaign}
           title={inCampaign ? undefined : '只有從世界地圖進入的關卡才能回地圖'}
           onClick={() => useAppStore.getState().leaveLevel(true)}
         >
-          回地圖
+          {result.final && inCampaign ? '看結局' : '回地圖'}
         </button>
       </div>
     </div>

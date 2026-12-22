@@ -2,13 +2,11 @@ import { useReducer, useState } from 'react'
 import { resetTuning, setTuning, TUNING_GROUPS, tuning } from '../game/entities/playerTuning'
 import type { TuningKey } from '../game/entities/playerTuning'
 import { PhaserGame } from '../game/PhaserGame'
-import { LevelScene } from '../game/scenes/LevelScene'
+import { LEVEL_SCENES } from '../game/scenes/levelScenes'
 import { HUD } from '../ui/HUD'
 import { Interlude } from '../ui/Interlude'
 import { LevelResult } from '../ui/LevelResult'
 import { PauseMenu } from '../ui/PauseMenu'
-
-const SCENES = [LevelScene]
 
 /** 開發頁（?dev=tuning）：測試關卡（可用 &level=關卡名 換地圖）+ 即時調整玩家手感數值。 */
 export default function TuningPanel() {
@@ -22,7 +20,7 @@ export default function TuningPanel() {
 
   return (
     <div className="app">
-      <PhaserGame scenes={SCENES} />
+      <PhaserGame scenes={LEVEL_SCENES} />
       <div className="game-frame">
         <HUD />
         <PauseMenu />

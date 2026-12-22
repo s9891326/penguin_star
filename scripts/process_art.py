@@ -130,6 +130,10 @@ ENEMIES = {
     "fog_orb": ("enemies", (16, 16), "bottom"),
     "tentacle": ("enemies", (22, 72), "bottom"),
     "spirit_normal": ("portraits", (64, 64), "bottom"),
+    "meteor": ("items", (64, 32), "center"),
+    "crystal_closed": ("enemies", (72, 110), "center"),
+    "crystal_open": ("enemies", (72, 110), "center"),
+    "fog_rock": ("enemies", (32, 32), "center"),
 }
 
 

@@ -16,6 +16,8 @@ export interface LevelResultData {
   time: number
   /** 這一關是 BOSS 關，且拿到了極光碎片 */
   aurora?: boolean
+  /** 打倒了最終 BOSS：黑企鵝得救 */
+  final?: boolean
 }
 
 /** 關卡中途的劇情：播完接 next 地圖；null = 接流星射擊戰 */

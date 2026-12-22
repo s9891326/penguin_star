@@ -15,6 +15,7 @@ import { hasShard, isCleared, shardCount } from '../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
 import { pendingStory } from '../story'
 import { CutscenePlayer } from './CutscenePlayer'
+import { Ending } from './Ending'
 import { PenguinCanvas } from './PenguinCanvas'
 import { StoryReplay } from './StoryReplay'
 
@@ -40,7 +41,9 @@ export function WorldMap() {
   /** 正在播的劇情（新遊戲的序章、打倒 BOSS 後的通關劇情），進地圖時檢查一次 */
   const [story, setStory] = useState<string | null>(() => pendingStory(slot))
   const [replaying, setReplaying] = useState(false)
-  const busy = story !== null || replaying
+  /** 結局過場播完，接片尾名單 */
+  const [ending, setEnding] = useState(false)
+  const busy = story !== null || replaying || ending
 
   const cleared = (id: string) => isCleared(slot, id)
   const arrived = walker.p === selected
@@ -208,7 +211,16 @@ export function WorldMap() {
             <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
         </div>
-        {story && <CutscenePlayer scriptId={story} onDone={() => setStory(null)} />}
+        {story && (
+          <CutscenePlayer
+            scriptId={story}
+            onDone={() => {
+              setEnding(story === 'ending')
+              setStory(null)
+            }}
+          />
+        )}
+        {ending && <Ending onDone={() => setEnding(false)} />}
         {replaying && <StoryReplay onClose={() => setReplaying(false)} />}
       </div>
     </div>
