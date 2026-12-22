@@ -18,7 +18,7 @@ allowed-tools: Edit, Write, Bash(git status:*), Bash(git add:*), Bash(git commit
 6. 驗證過的項目把 `[ ]` 改成 `[x]`；設計有變動就同步更新 `GAME_DESIGN.md`。沒驗證的不要勾。
 7. **自動 commit + push**（僅在第 5 步全部通過時）：
    - `git status` 確認變動範圍，只加入本次相關的檔案（不要加入 `node_modules`、`dist`、`.env` 等被忽略或含機密的檔案）。
-   - `git add` → `git commit`，訊息格式：`P?: <做了什麼>`（簡短一行，必要時附幾行說明），結尾加上 `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`。
+   - `git add` → `git commit`，訊息格式：`P?: <做了什麼>`（簡短一行，必要時附幾行說明），結尾加上 `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`。
    - `git push` 到目前分支的 `origin`；若分支尚無上游，用 `git push -u origin <branch>`。
    - 不要 `--force`、不要 `--no-verify`；hook 失敗就修好再重新 commit。
    - 型別檢查／lint／測試任一失敗、或項目沒驗證完 → **不要 commit、不要 push**，回報失敗內容。
