@@ -3,11 +3,14 @@ import {
   BEAR_ORDER,
   BEAR_PHASES,
   bossPhase,
+  CUCKOO_ORDER,
+  CUCKOO_PHASES,
   dartAngles,
   ANGLER_ORDER,
   ANGLER_PHASES,
   icicleXs,
   nextAnglerAttack,
+  nextCuckooAttack,
   nextAttack,
   nextOwlAttack,
   nextSnakeAttack,
@@ -109,6 +112,23 @@ describe('響尾蛇鏢客', () => {
     expect(ANGLER_PHASES[2].lungeSpeed).toBeGreaterThan(ANGLER_PHASES[1].lungeSpeed)
     expect(ANGLER_PHASES[2].geysers).toBeGreaterThan(ANGLER_PHASES[1].geysers)
     expect(ANGLER_PHASES[2].orbs).toBeGreaterThan(ANGLER_PHASES[1].orbs)
+  })
+
+  it('機械布穀鳥：第一招是報時（會變出可套的齒輪球），三招循環，第二階段更強', () => {
+    expect(nextCuckooAttack(null)).toBe('chime')
+    const seq: string[] = []
+    let a = nextCuckooAttack(null)
+    for (let i = 0; i < 6; i++) {
+      seq.push(a)
+      a = nextCuckooAttack(a)
+    }
+    expect(seq).toEqual(['chime', 'swoop', 'gears', 'chime', 'swoop', 'gears'])
+    expect(new Set(CUCKOO_ORDER).size).toBe(3)
+    expect(CUCKOO_PHASES[2].rest).toBeLessThan(CUCKOO_PHASES[1].rest)
+    expect(CUCKOO_PHASES[2].notes).toBeGreaterThan(CUCKOO_PHASES[1].notes)
+    expect(CUCKOO_PHASES[2].swoopSpeed).toBeGreaterThan(CUCKOO_PHASES[1].swoopSpeed)
+    expect(CUCKOO_PHASES[2].gears).toBeGreaterThan(CUCKOO_PHASES[1].gears)
+    expect(CUCKOO_PHASES[2].orbs).toBeGreaterThan(CUCKOO_PHASES[1].orbs)
   })
 
   it('飛鏢扇形以瞄準角為中心、平均散開', () => {

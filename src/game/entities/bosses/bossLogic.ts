@@ -92,6 +92,25 @@ export const ANGLER_PHASES: Record<
   2: { rest: 0.75, lights: 5, lungeSpeed: 300, geysers: 5, orbs: 2 },
 }
 
+/** 機械布穀鳥的三種招式，照順序輪流使用。 */
+export type CuckooAttack = 'chime' | 'swoop' | 'gears'
+export const CUCKOO_ORDER: readonly CuckooAttack[] = ['chime', 'swoop', 'gears']
+
+/** 下一招（第一次從報時開始：同時會變出可以套的齒輪球）。 */
+export function nextCuckooAttack(prev: CuckooAttack | null): CuckooAttack {
+  if (prev === null) return CUCKOO_ORDER[0]
+  return CUCKOO_ORDER[(CUCKOO_ORDER.indexOf(prev) + 1) % CUCKOO_ORDER.length]
+}
+
+/** 機械布穀鳥每個階段的數值：音符數、俯衝速度、每邊滾出來的齒輪數、齒輪球數。 */
+export const CUCKOO_PHASES: Record<
+  BossPhase,
+  { rest: number; notes: number; swoopSpeed: number; gears: number; orbs: number }
+> = {
+  1: { rest: 1.2, notes: 3, swoopSpeed: 230, gears: 1, orbs: 1 },
+  2: { rest: 0.75, notes: 5, swoopSpeed: 310, gears: 2, orbs: 2 },
+}
+
 /** 飛鏢扇形的發射角：以 aim 為中心、總寬 spread（弧度）平均分成 count 發。 */
 export function dartAngles(aim: number, count: number, spread: number): number[] {
   if (count <= 1) return [aim]

@@ -215,6 +215,21 @@ export class Level {
     })
   }
 
+  /** W5 齒輪平台：起點平台 [col1,col2] 寬、頂面貼著 row 這一列的上緣（8px 厚的單向板）；dx / dy = 走到另一端幾格（可為負）；phase = 錯開秒數 */
+  gear(col1, col2, row, dx, dy, phase = 0) {
+    this.add('gear_platform', col1 * 16, row * 16, (col2 - col1 + 1) * 16, 8, { dx, dy, phase })
+  }
+  /** W5 時間開關：1×1 格的按鈕，站在 (col, row) 這格（row 下面一列是地面）；踩到就讓同 id 的時間閘門開 secs 秒 */
+  timeSwitch(id, col, row, secs = 8) {
+    this.add('time_switch', col * 16, row * 16, 16, 16, { id, secs })
+  }
+  /** W5 時間閘門：[col1,col2] × [row1,row2]，要把通道完全塞滿（上有天花板、下有地面），不然飛得過去 */
+  timeGate(id, col1, col2, row1, row2) {
+    this.add('time_gate', col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16, {
+      id,
+    })
+  }
+
   // ───── 輸出 ─────
   layer(id, name, grid, pick) {
     const data = []
@@ -352,6 +367,7 @@ export class Level {
       minecart: 'M',
       lantern: 'L',
       switch: 'K',
+      time_switch: 'T',
       vine: null,
       wind: null,
       tide: null,
@@ -361,7 +377,14 @@ export class Level {
       if (o.type === 'enemy') put(o.x, o.y - 1, o.properties[0].value[0].toUpperCase())
       else if (o.type === 'player_start') put(o.x, o.y - 1, 'P')
       else if (o.type === 'boss') put(o.x, o.y - 1, 'B')
-      else if (['ice_wall', 'stake', 'cracked_wall', 'gate'].includes(o.type)) {
+      else if (o.type === 'gear_platform') {
+        const [c1, r1] = [Math.floor(o.x / 16), Math.floor(o.y / 16)]
+        const [dx, dy] = [o.properties[0].value, o.properties[1].value]
+        for (let c = c1; c < c1 + o.width / 16; c++) {
+          put(c * 16, r1 * 16, '-')
+          put((c + dx) * 16, (r1 + dy) * 16, 'g')
+        }
+      } else if (['ice_wall', 'stake', 'cracked_wall', 'gate', 'time_gate'].includes(o.type)) {
         for (let c = o.x; c < o.x + o.width; c += 16)
           for (let r = o.y; r < o.y + o.height; r += 16) put(c, r, 'X')
       } else if (o.type === 'vine') {

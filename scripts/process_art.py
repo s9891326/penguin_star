@@ -7,7 +7,7 @@
 
 輸入  art_src/penguin/*.png   企鵝部件（單張或表格，見 docs/ART_PROMPTS.md §7）
       art_src/enemies/*.png   怪物與道具（見 §8、§9、§11）
-      art_src/bg/{desert,forest,reef}_{far,mid,near}.png   沙漠／森林／珊瑚礁視差背景（far 不去背）
+      art_src/bg/{desert,forest,reef,tower}_{far,mid,near}.png   沙漠／森林／珊瑚礁／鐘塔視差背景（far 不去背）
 輸出  public/art/penguin/*.png            去背＋裁邊（尺寸由遊戲載入時對齊部件框）
       public/art/enemies/*.png、public/art/items/*.png   去背＋裁邊＋縮成遊戲內尺寸的 4 倍（ART_SCALE）
 """
@@ -79,7 +79,7 @@ EYES_HALF_GAP = 76  # 左右眼中心到畫布中線的距離
 
 # ── 怪物與道具：(輸出資料夾, 檔名) → 遊戲內尺寸 (w, h)、對齊；實際輸出是 ART_SCALE 倍 ─────────
 BG_LAYERS = ("far", "mid", "near")
-BG_SETS = ("desert", "forest", "reef")
+BG_SETS = ("desert", "forest", "reef", "tower")
 BG_HEIGHT = 720  # 和 public/art/bg/snow_*.png 一致
 ART_SCALE = 4  # 和 src/game/art/artScale.ts 一致
 ENEMIES = {
@@ -117,6 +117,11 @@ ENEMIES = {
     "spikyurchin": ("enemies", (22, 20), "bottom"),
     "angler_king": ("enemies", (72, 64), "bottom"),
     "puffer_orb": ("enemies", (16, 16), "bottom"),
+    # P10 W5（docs/ART_PROMPTS.md §19）：尺寸要和 enemyArt.ts / bossArt.ts 的 SPECS 一致
+    "clockgull": ("enemies", (26, 18), "bottom"),
+    "gearsoldier": ("enemies", (22, 26), "bottom"),
+    "mechanical_cuckoo": ("enemies", (72, 64), "bottom"),
+    "cog_orb": ("enemies", (16, 16), "bottom"),
 }
 
 

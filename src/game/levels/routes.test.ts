@@ -8,7 +8,7 @@ import type { LevelData, TiledMap } from './tiled'
  * 找出從某個出生點真的走得到哪些門、碎片、終點，再沿著門一路走遍整關。
  */
 
-const files = import.meta.glob('../../../public/levels/w[1-4]_*.tmj', {
+const files = import.meta.glob('../../../public/levels/w[1-5]_*.tmj', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -40,6 +40,13 @@ function loadRoom(name: string): Room {
     ...level.tides.map((t) => t.rect),
     ...level.carts.map((c) => ({ x: c.x, y: c.y - 2 * TILE_SIZE, w: c.w, h: TILE_SIZE })),
     ...level.rings.map((g) => ({ x: g.x - 24, y: g.y + 24, w: 48, h: 48 })),
+    // 齒輪平台：平台走過的整個範圍都算站得住（等它過來再搭）
+    ...level.gears.map((g) => ({
+      x: Math.min(g.rect.x, g.rect.x + g.dx),
+      y: Math.min(g.rect.y, g.rect.y + g.dy) - 2 * TILE_SIZE,
+      w: g.rect.w + Math.abs(g.dx),
+      h: TILE_SIZE + Math.abs(g.dy),
+    })),
   ]
   const cache = new Map<string, Set<number>>()
 
@@ -145,6 +152,9 @@ const LEVELS: [id: string, a: string, b: string][] = [
   ['w4_1', 'w4_1_reef', 'w4_1_grotto'],
   ['w4_2', 'w4_2_tidal', 'w4_2_cellar'],
   ['w4_3', 'w4_3_boss', 'w4_3_spire'],
+  ['w5_1', 'w5_1_gears', 'w5_1_climb'],
+  ['w5_2', 'w5_2_vault', 'w5_2_wheel'],
+  ['w5_3', 'w5_3_boss', 'w5_3_belfry'],
 ]
 const roomsOf = (id: string) =>
   Object.keys(files)
@@ -208,7 +218,7 @@ describe('岔路細節', () => {
     expect(explore('w1_2', { open: false, avoid: ['w1_2_boss'] }).goal).toBe(false)
   })
 
-  it('W1-2 與 W2–W4 的碎片 3 都要能力才拿得到（不能從別的門繞進去）', () => {
+  it('W1-2 與 W2–W5 的碎片 3 都要能力才拿得到（不能從別的門繞進去）', () => {
     for (const [id] of LEVELS.filter(([n]) => n === 'w1_2' || !n.startsWith('w1')))
       expect(explore(id, { open: false }).shards, id).not.toContain(3)
   })

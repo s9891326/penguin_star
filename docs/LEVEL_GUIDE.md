@@ -2,13 +2,13 @@
 
 關卡是 [Tiled](https://www.mapeditor.org/) 地圖（`.tmj`），放在 `public/levels/`。**改地圖不必改程式**：存檔後重新整理就能玩。
 
-- 範例：`test.tmj`（P2 測試關卡改寫，含地面、冰面、水池、斜坡、單向平台、深淵、門、檢查點、終點）、`test_room.tmj`（門後的小房間）。W1–W4 的正式關卡：`w{N}_1`、`w{N}_2`、`w{N}_3`（每關 4–6 張地圖，字首相同，例如 `w1_2_hall`）與 `w{N}_boss`，是用 `node scripts/gen_w{N}_levels.mjs` 產生的（共用 `scripts/levelLib.mjs`，用「格」描述地形與物件，輸出標準 `.tmj`）。可以直接用 Tiled 改 `.tmj`，但重新執行腳本會覆蓋手改的內容；想大改就改腳本。
+- 範例：`test.tmj`（P2 測試關卡改寫，含地面、冰面、水池、斜坡、單向平台、深淵、門、檢查點、終點）、`test_room.tmj`（門後的小房間）。W1–W5 的正式關卡：`w{N}_1`、`w{N}_2`、`w{N}_3`（每關 4–6 張地圖，字首相同，例如 `w1_2_hall`）與 `w{N}_boss`，是用 `node scripts/gen_w{N}_levels.mjs` 產生的（共用 `scripts/levelLib.mjs`，用「格」描述地形與物件，輸出標準 `.tmj`）。可以直接用 Tiled 改 `.tmj`，但重新執行腳本會覆蓋手改的內容；想大改就改腳本。
 - 試玩：`npm run dev` → `http://localhost:5173/?dev=tuning&level=<檔名，不含 .tmj>`（沒給 `level` 就是 `test`）。
 - 解析在 `src/game/levels/tiled.ts`（純邏輯、有 Vitest），場景在 `src/game/scenes/LevelScene.ts`。物件類型寫錯、`kind` 不存在、缺少必填屬性時，載入會直接丟出指名到物件的錯誤訊息。
 
 ## 多房間關卡（門與岔路）
 
-一關不是一條直線，而是好幾張地圖用門接起來。W1–W4 都是這個結構，路線圖在 `scripts/gen_w{N}_levels.mjs` 每一關開頭的註解。
+一關不是一條直線，而是好幾張地圖用門接起來。W1–W5 都是這個結構，路線圖在 `scripts/gen_w{N}_levels.mjs` 每一關開頭的註解。
 
 - **檔名**：第一張是 `w1_2`，其餘房間加後綴 `w1_2_hall`、`w1_2_fire`…。終點只放在最後的 `w1_2_end`。
 - **岔路**：第一張地圖至少有兩扇通往不同地方的門，右端用頂到天的山壁擋住，讓玩家非選一扇不可。
@@ -33,7 +33,7 @@
 | 圖塊大小 | **16×16**（地圖與圖塊集都是） |
 | 方向 / 格式 | 正交（Orthogonal）、右下順序；圖層資料編碼用 **CSV**（Tiled 預設；Base64 也可，但不要壓縮） |
 | 圖塊集 | **嵌入地圖**（`Embed Tileset`，不要用外部 `.tsx/.tsj`，Phaser 讀不到）。圖片是 `public/art/tilesets/snow.png`，圖塊集名稱隨意（程式取地圖裡第一個圖塊集）。圖塊集圖片只供 Tiled 編輯時看，遊戲裡的地形由 `src/game/art/terrain.ts` 依圖塊種類重畫 |
-| 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert`、W3 用 `forest`、W4 用 `coral` |
+| 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert`、W3 用 `forest`、W4 用 `coral`、W5 用 `clock`（背景 `tower`） |
 | 地圖屬性 `dark` | 整數 0–100，預設 0 | 黑暗程度（百分比）：遮罩只在玩家與亮著的 `lantern` 周圍挖洞。W3 的 `w3_2` 用 78、`w3_3` 用 55，洞穴房間多在 25–60；BOSS 場地不要設 |
 | 地圖屬性 `indoor` | 布林，預設 false | 洞穴 / 室內：背景換成洞壁、不下雪 |
 | 地圖屬性 `background` | 字串，視差背景圖組名稱，預設 `snow`（讀 `public/art/bg/<名稱>_far/mid/near.png`，沒圖就用漸層） |
@@ -72,7 +72,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | 類別 | 形狀 | 位置 | 自訂屬性 | 說明 |
 |---|---|---|---|---|
 | `player_start` | 點 | 玩家**腳底中央** | — | **名稱**＝出生點名稱；沒填名稱就叫 `start`。至少要有一個，從標題進入用 `start`，門用 `spawn` 屬性指到名稱 |
-| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；W3 的 `spikyCaterpillar`（刺刺毛蟲：慢爬、不能套）；W4 的 `spikyUrchin`（刺刺海膽：貼地慢滾、不能套）；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） | 死亡 / 重生時會重新擺放 |
+| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；W3 的 `spikyCaterpillar`（刺刺毛蟲：慢爬、不能套）；W4 的 `spikyUrchin`（刺刺海膽：貼地慢滾、不能套）；W5 的 `clockGull`（發條海鷗：空中來回飛、套得住；位置＝身體底部）、`gearSoldier`（齒輪兵：會衝鋒、不能套）；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） | 死亡 / 重生時會重新擺放 |
 | `star` | 點 | 中心 | — | 星星，收走後同一輪不再出現 |
 | `fish` | 點 | 中心 | — | 魚乾（回 2 格血） |
 | `badge_shard` | 點 | 中心 | `index`（整數 1–3，必填） | 警徽碎片，每關 3 個（一個簡單、一個要探索、一個要特定能力）；跨地圖加起來要有 1、2、3 各一個 |
@@ -81,7 +81,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | `goal` | 矩形 | 終點旗（底邊貼地） | — | 碰到 → 玩家播 victory → 結算畫面 |
 | `hint` | 矩形 | 觸發範圍 | `id`（字串，必填，全遊戲唯一）、`text`（字串，必填） | 教學提示：玩家站進矩形就在畫面下方顯示 `text`，**每個存檔只在第一次**顯示（離開範圍時記成看過；設定的「教學提示」可全部關掉）。`text` 裡的 `{jump}` `{action}` `{down}` `{up}` `{drop}` `{left}` `{right}` 會換成玩家目前設定的按鍵 |
 | `ice_wall` | 矩形 | 牆的範圍（對齊 16px 格） | — | 冰牆：實心，**只有火焰帽的火焰能融化**（約 0.6 秒），星星子彈與冰息打不壞。燒掉後這一輪不再出現。請放在可選的支線（例如擋住碎片的小屋），並讓同一關拿得到火焰帽 |
-| `boss` | 點 | BOSS 腳底中央 | `kind`（字串，必填）：`snowBear`、`rattlesnake`（W2 響尾蛇鏢客）、`owlMagician`（W3 貓頭鷹魔術師）、`anglerKing`（W4 鮟鱇燈籠王） | BOSS 場地（一個畫面大，鏡頭固定在底部）。**有 `boss` 的地圖不要放 `goal`**：BOSS 倒下後掉出極光碎片，撿起來就過關。BOSS 戰沒有檢查點，死亡會從頭重打。**小頭目** `spriteCaptain`（W1 雪球精靈隊長）、`cactusCaptain`（W2 仙人掌隊長）、`beaverCaptain`（W3 海狸大隊長）、`urchinCaptain`（W4 海膽隊長）放在關卡中途的房間（一樣一個畫面大）：打倒前房裡的門全部鎖住，打倒後打開，這一輪不會再出現；不掉極光碎片、不算過關 |
+| `boss` | 點 | BOSS 腳底中央 | `kind`（字串，必填）：`snowBear`、`rattlesnake`（W2 響尾蛇鏢客）、`owlMagician`（W3 貓頭鷹魔術師）、`anglerKing`（W4 鮟鱇燈籠王）、`mechanicalCuckoo`（W5 機械布穀鳥） | BOSS 場地（一個畫面大，鏡頭固定在底部）。**有 `boss` 的地圖不要放 `goal`**：BOSS 倒下後掉出極光碎片，撿起來就過關。BOSS 戰沒有檢查點，死亡會從頭重打。**小頭目** `spriteCaptain`（W1 雪球精靈隊長）、`cactusCaptain`（W2 仙人掌隊長）、`beaverCaptain`（W3 海狸大隊長）、`urchinCaptain`（W4 海膽隊長）、`clockCaptain`（W5 齒輪隊長）放在關卡中途的房間（一樣一個畫面大）：打倒前房裡的門全部鎖住，打倒後打開，這一輪不會再出現；不掉極光碎片、不算過關 |
 | `switch` | 矩形 | 開關位置（電力開關 16×32、標靶 16×32，打得到的高度） | `id`（字串，必填）、`needs`（`zap` 雷電放電 / `cork` 軟木塞命中） | 啟動後打開同 `id` 的 `gate`；啟動狀態記進這一輪，過門回來仍開著 |
 | `gate` | 矩形 | 閘門範圍 | `id`（字串，必填） | 實心擋路，只能靠同 `id` 的開關打開。請把上半用岩壁封到天花板，免得繞過去 |
 | `stake` | 矩形 | 木樁範圍 | — | 實心，**只有工地帽重擊**打得壞 |
@@ -95,6 +95,9 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | `lantern` | 點 | 燈籠中心 | — | 燈籠（W3）：碰到就點亮、這一輪一直亮著；黑暗的地圖裡亮著的燈籠照出 104px 的光。放在檢查點、深谷邊、牆頂這些玩家需要看清楚的地方 |
 | `tide` | 矩形 | 高潮時的水體：頂 = 高潮水面、底 = 水底（盆地要先挖空，不要和地形重疊） | `drop`（整數，必填）：低潮時水面降低幾格，**可等於水深（完全退乾）但不能超過**；`phase`（整數秒，選填）：錯開潮位 | 潮汐（W4）：週期 10 秒（高潮 3 / 退潮 2 / 低潮 3 / 漲潮 2）。高潮水面請和兩側地面齊平。豎井做電梯時，`drop` 等於整個水深，井口放一格高台和高潮水面齊平；用 `L.tide(c1,c2,row1,row2,drop,phase)` |
 | `current` | 矩形 | 水流範圍（要和 `water` 圖層或 `tide` 水體重疊才有用） | `dir`（字串，必填）：`left` / `right` / `up` / `down` | 水流（W4）：只推「中心在水裡」的玩家，每秒 70px。順流省力、逆流費力；`up` 可當電梯；用 `L.current(c1,c2,row1,row2,dir)` |
+| `gear_platform` | 矩形 | 齒輪平台的起點：x、y = 平台左上角、寬 = 板長、高固定 8px（單向板，只擋上方） | `dx`、`dy`（整數，至少一個不是 0）：走到另一端的格數，可為負（`dy` 負 = 往上）；`phase`（整數秒，選填）：錯開週期 | 齒輪平台（W5）：每秒 48px、兩端各停 1.2 秒來回走，站上去被載著走。起點終點都要貼著地面或平台邊，路徑與上方 2 格不能有地形；用 `L.gear(col1,col2,row,dx,dy,phase)`（row = 板面所在列） |
+| `time_switch` | 矩形 | 1×1 格的按鈕，放在地面上（下面一列要有地面） | `id`（字串，必填）：要打開的時間閘門；`secs`（正數，選填，預設 8）：開幾秒 | 時間開關（W5）：玩家踩到就開閘門、重新倒數；不需要能力。兩邊各放一個同 id 的開關，從哪邊來都開得了；用 `L.timeSwitch(id,col,row,secs)` |
+| `time_gate` | 矩形 | 閘門範圍 | `id`（字串，必填）：同 id 的 `time_switch` 開著時打開 | 時間閘門（W5）：平常是實心牆，開關倒數期間打開（最後 2 秒閃爍），門裡有人不會關。**一定要把通道塞滿：上面有天花板、下面有地面**，不然玩家飛得過去；用 `L.timeGate(id,col1,col2,row1,row2)` |
 
 範例對照：`test.tmj` 的 `door_to_room` ↔ `test_room.tmj` 的 `door_back`，兩邊各有一個 `player_start`（`from_room`、`from_test`）當落點。
 

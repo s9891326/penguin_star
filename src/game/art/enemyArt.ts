@@ -20,6 +20,9 @@ export const ENEMY_TEX = {
   spikyCaterpillar: 'enemy-spikycaterpillar',
   // P10：W4 新敵人（提示詞見 docs/ART_PROMPTS.md §17）
   spikyUrchin: 'enemy-spikyurchin',
+  // P10：W5 新敵人（提示詞見 docs/ART_PROMPTS.md §19）
+  clockGull: 'enemy-clockgull',
+  gearSoldier: 'enemy-gearsoldier',
 } as const
 export const ITEM_TEX = { star: 'item-star', fish: 'item-fish' } as const
 
@@ -41,6 +44,8 @@ export const ENEMY_ART: [key: string, path: string][] = [
   [ENEMY_TEX.vulture, 'art/enemies/vulture.png'],
   [ENEMY_TEX.spikyCaterpillar, 'art/enemies/spikycaterpillar.png'],
   [ENEMY_TEX.spikyUrchin, 'art/enemies/spikyurchin.png'],
+  [ENEMY_TEX.clockGull, 'art/enemies/clockgull.png'],
+  [ENEMY_TEX.gearSoldier, 'art/enemies/gearsoldier.png'],
   [ITEM_TEX.star, 'art/items/star.png'],
   [ITEM_TEX.fish, 'art/items/fish.png'],
 ]
@@ -305,6 +310,71 @@ const SPECS: Spec[] = [
       }
       blob(ctx, 11, 14, 8, 6, '#8b6fc0')
       dot(ctx, 14, 12, 1.4)
+    },
+  },
+  {
+    // 發條海鷗（佔位）：銅色的圓身體 + 白色翅膀 + 背後的發條鑰匙，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §19）
+    key: ENEMY_TEX.clockGull,
+    w: 26,
+    h: 18,
+    draw: (ctx) => {
+      poly(
+        ctx,
+        [
+          [8, 8],
+          [1, 1],
+          [4, 11],
+          [10, 12],
+        ],
+        '#f4f7fb',
+      )
+      blob(ctx, 13, 11, 8, 6, '#d9a05b')
+      blob(ctx, 20, 8, 4.5, 4.5, '#f4f7fb')
+      poly(
+        ctx,
+        [
+          [23, 8],
+          [27, 9],
+          [23, 11],
+        ],
+        '#f2b84b',
+      )
+      dot(ctx, 21, 7, 1.2)
+      ctx.strokeStyle = OUTLINE
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.moveTo(10, 6)
+      ctx.lineTo(10, 2)
+      ctx.stroke()
+      blob(ctx, 10, 2, 2.5, 2, '#f2d27a')
+    },
+  },
+  {
+    // 齒輪兵（佔位）：灰藍色鐵身體 + 頭頂的齒輪 + 一隻眼睛，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §19）
+    key: ENEMY_TEX.gearSoldier,
+    w: 22,
+    h: 26,
+    draw: (ctx) => {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        poly(
+          ctx,
+          [
+            [11 + Math.cos(a - 0.2) * 7, 8 + Math.sin(a - 0.2) * 7],
+            [11 + Math.cos(a) * 10, 8 + Math.sin(a) * 10],
+            [11 + Math.cos(a + 0.2) * 7, 8 + Math.sin(a + 0.2) * 7],
+          ],
+          '#d9a05b',
+        )
+      }
+      blob(ctx, 11, 8, 7, 7, '#d9a05b')
+      blob(ctx, 11, 19, 8, 6, '#7d8ba8')
+      blob(ctx, 6, 24, 3.5, 2, '#5d6a86')
+      blob(ctx, 16, 24, 3.5, 2, '#5d6a86')
+      blob(ctx, 14, 8, 2.8, 2.8, '#ffffff')
+      dot(ctx, 15, 8, 1.2)
     },
   },
   {

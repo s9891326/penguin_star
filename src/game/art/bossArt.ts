@@ -11,6 +11,8 @@ export const BOSS_TEX = {
   magicOrb: 'boss-magicorb',
   anglerKing: 'boss-anglerking',
   pufferOrb: 'boss-pufferorb',
+  mechanicalCuckoo: 'boss-mechanicalcuckoo',
+  cogOrb: 'boss-cogorb',
   aurora: 'item-aurora-shard',
 } as const
 
@@ -27,6 +29,8 @@ export const BOSS_ART: [key: string, path: string][] = [
   [BOSS_TEX.magicOrb, 'art/enemies/magic_orb.png'],
   [BOSS_TEX.anglerKing, 'art/enemies/angler_king.png'],
   [BOSS_TEX.pufferOrb, 'art/enemies/puffer_orb.png'],
+  [BOSS_TEX.mechanicalCuckoo, 'art/enemies/mechanical_cuckoo.png'],
+  [BOSS_TEX.cogOrb, 'art/enemies/cog_orb.png'],
   [BOSS_TEX.aurora, 'art/items/aurora_shard.png'],
 ]
 
@@ -215,6 +219,58 @@ const SPECS: { key: string; w: number; h: number; draw: (ctx: Ctx) => void }[] =
       ctx.fillStyle = OUTLINE
       ctx.fillRect(9, 7, 2, 2)
       ctx.fillRect(7, 11, 4, 1)
+    },
+  },
+  {
+    // 機械布穀鳥（佔位）：木頭色的鐘屋 + 鳥身 + 尖嘴 + 背後的齒輪翅膀，臉朝右
+    // TODO: 換成 Gemini 圖（docs/ART_PROMPTS.md §20）
+    key: BOSS_TEX.mechanicalCuckoo,
+    w: 72,
+    h: 64,
+    draw: (ctx) => {
+      blob(ctx, 20, 34, 16, 12, '#c9a35a') // 後面的齒輪翅膀
+      blob(ctx, 20, 34, 7, 7, '#7d8ba8')
+      blob(ctx, 36, 40, 22, 18, '#e2574c') // 身體
+      blob(ctx, 40, 48, 14, 8, '#ffd9a0') // 肚子
+      blob(ctx, 52, 24, 13, 12, '#e2574c') // 頭
+      ctx.fillStyle = '#f2b84b' // 嘴
+      ctx.strokeStyle = OUTLINE
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(62, 20)
+      ctx.lineTo(72, 26)
+      ctx.lineTo(62, 31)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+      blob(ctx, 55, 20, 4.5, 4.5, '#ffffff') // 眼睛
+      ctx.fillStyle = OUTLINE
+      ctx.fillRect(56, 18, 3, 5)
+      blob(ctx, 46, 8, 5, 4, '#c9a35a') // 頭頂的小齒輪
+      blob(ctx, 30, 58, 5, 3, '#f2b84b') // 腳
+      blob(ctx, 44, 58, 5, 3, '#f2b84b')
+    },
+  },
+  {
+    // 齒輪球（佔位）：可以被套住的黃銅小齒輪
+    key: BOSS_TEX.cogOrb,
+    w: 16,
+    h: 16,
+    draw: (ctx) => {
+      ctx.fillStyle = '#d9a05b'
+      ctx.strokeStyle = OUTLINE
+      ctx.lineWidth = 2
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        ctx.save()
+        ctx.translate(8 + Math.cos(a) * 6.5, 8 + Math.sin(a) * 6.5)
+        ctx.rotate(a)
+        ctx.fillRect(-1.5, -1.5, 3, 3)
+        ctx.strokeRect(-1.5, -1.5, 3, 3)
+        ctx.restore()
+      }
+      blob(ctx, 8, 8, 5.5, 5.5, '#d9a05b')
+      blob(ctx, 8, 8, 2, 2, '#7d8ba8')
     },
   },
   {

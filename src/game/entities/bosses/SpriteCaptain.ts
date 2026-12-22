@@ -7,6 +7,7 @@ import type { BossContext } from './BossBase'
 import type { BossPhase } from './bossLogic'
 import type { MidBossKind } from '../../levels/tiled'
 import { PUFFER } from './AnglerKing'
+import { COG } from './MechanicalCuckoo'
 import { ORB } from './OwlMagician'
 import { TUMBLEWEED } from './Rattlesnake'
 import { SmallSnowball, SNOWBALL } from './SnowBear'
@@ -46,6 +47,12 @@ const SKINS: Record<MidBossKind, Skin> = {
     body: { texture: ENEMY_TEX.spikyUrchin, scale: 2.4, w: 46, h: 46 },
     ball: PUFFER,
     dust: [0xffffff, 0xff9fb5],
+  },
+  clockCaptain: {
+    name: '齒輪隊長',
+    body: { texture: ENEMY_TEX.gearSoldier, scale: 2.2, w: 48, h: 56 },
+    ball: COG,
+    dust: [0xfff3b0, 0xd9a05b],
   },
 }
 

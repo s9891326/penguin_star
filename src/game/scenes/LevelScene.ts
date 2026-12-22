@@ -37,6 +37,7 @@ import { createEnemy } from '../entities/enemies'
 import { HatPickup } from '../entities/HatPickup'
 import { IceBlock } from '../entities/IceBlock'
 import { IceWall } from '../entities/IceWall'
+import { GearPlatform, TimeGate, TimeSwitch } from '../entities/clockObjects'
 import { MineCart } from '../entities/MineCart'
 import { Barrier, Fan, FAN_LIFT, PowerSwitch, RockFall } from '../entities/mechanisms'
 import { Player } from '../entities/Player'
@@ -130,6 +131,11 @@ export class LevelScene extends Phaser.Scene {
   private fans: Fan[] = []
   private rockFalls: RockFall[] = []
   private carts: MineCart[] = []
+  private gears: GearPlatform[] = []
+  private timeSwitches: TimeSwitch[] = []
+  private timeGates: TimeGate[] = []
+  /** 關卡經過的秒數（齒輪平台的位置由它決定） */
+  private clockTime = 0
   private winds: WindZone[] = []
   private tides: TideZone[] = []
   private currents: CurrentZone[] = []
@@ -186,6 +192,10 @@ export class LevelScene extends Phaser.Scene {
     this.fans = []
     this.rockFalls = []
     this.carts = []
+    this.gears = []
+    this.timeSwitches = []
+    this.timeGates = []
+    this.clockTime = 0
     this.winds = []
     this.tides = []
     this.currents = []
@@ -590,6 +600,7 @@ export class LevelScene extends Phaser.Scene {
     this.blocks = []
     this.pickups = []
     for (const c of this.carts) c.reset()
+    for (const s of this.timeSwitches) s.reset()
     this.spawnEnemies()
     this.spawnCollectibles()
   }
@@ -619,6 +630,17 @@ export class LevelScene extends Phaser.Scene {
       c.update(dt, pb !== null && c.carries(pb)) // 站在車上的人由 Arcade 的摩擦力帶著走
     }
     if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
+    this.clockTime += dt
+    for (const g of this.gears) g.update(dt, this.clockTime)
+    for (const s of this.timeSwitches) {
+      if (pb && overlaps(pb, s.bounds())) s.press()
+      s.update(dt)
+    }
+    for (const g of this.timeGates)
+      g.update(
+        Math.max(0, ...this.timeSwitches.filter((s) => s.id === g.id).map((s) => s.left)),
+        pb,
+      )
     for (const t of this.tides) t.update(dt)
     for (const c of this.currents) {
       c.update(dt)
@@ -660,6 +682,7 @@ export class LevelScene extends Phaser.Scene {
     const desert = this.level.background === 'desert'
     const forest = this.level.background === 'forest'
     const reef = this.level.background === 'reef'
+    const tower = this.level.background === 'tower'
     const gradient = `${GRADIENT_KEY}-${this.level.background}`
     const height = GAME_HEIGHT
     if (!this.textures.exists(gradient)) {
@@ -667,11 +690,12 @@ export class LevelScene extends Phaser.Scene {
       const canvas = this.textures.createCanvas(gradient, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)
-      fill.addColorStop(0, desert ? '#6cc0e8' : forest ? '#2e5f7a' : reef ? '#1f6fa8' : '#8fc7ee')
+      fill.addColorStop(0, desert ? '#6cc0e8' : forest ? '#2e5f7a' : reef ? '#1f6fa8' : tower ? '#5a4f9a' : '#8fc7ee')
       if (desert) fill.addColorStop(0.55, '#ffe3b0')
       if (forest) fill.addColorStop(0.55, '#6fc9a4')
       if (reef) fill.addColorStop(0.55, '#4fb3c9')
-      fill.addColorStop(1, desert ? '#f7b27a' : forest ? '#d3f2cf' : reef ? '#bfeef0' : '#eaf5fc')
+      if (tower) fill.addColorStop(0.55, '#a98fd6')
+      fill.addColorStop(1, desert ? '#f7b27a' : forest ? '#d3f2cf' : reef ? '#bfeef0' : tower ? '#f6dff0' : '#eaf5fc')
       ctx.fillStyle = fill
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
@@ -702,12 +726,12 @@ export class LevelScene extends Phaser.Scene {
         .setAlpha(alpha)
         .setScrollFactor(0)
         .setDepth(-6)
-    glow(GAME_WIDTH * 0.86, 10, 620, forest ? 0xc8ffe6 : reef ? 0xd8f4ff : 0xfffaea, 0.6)
+    glow(GAME_WIDTH * 0.86, 10, 620, forest ? 0xc8ffe6 : reef ? 0xd8f4ff : tower ? 0xfff0c8 : 0xfffaea, 0.6)
     glow(
       GAME_WIDTH / 2,
       GAME_HEIGHT,
       1300,
-      desert ? 0xffe2b8 : forest ? 0xcdf5df : reef ? 0xbfeef0 : 0xe8f5ff,
+      desert ? 0xffe2b8 : forest ? 0xcdf5df : reef ? 0xbfeef0 : tower ? 0xf6dff0 : 0xe8f5ff,
       0.7,
       0.32,
     )
@@ -908,6 +932,9 @@ export class LevelScene extends Phaser.Scene {
       oneWays.add(r)
     }
     this.carts = this.level.carts.map((c) => new MineCart(this, c, oneWays))
+    this.gears = this.level.gears.map((g) => new GearPlatform(this, g, oneWays))
+    this.timeSwitches = this.level.timeSwitches.map((s) => new TimeSwitch(this, s))
+    this.timeGates = this.level.timeGates.map((g) => new TimeGate(this, g, geometry, solids))
 
     this.enemyGroup = this.physics.add.group()
     this.iceGroup = this.physics.add.group()

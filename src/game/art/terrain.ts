@@ -57,6 +57,18 @@ const THEMES: Record<string, Theme> = {
     ice: '#9fd4ee',
     iceDeep: '#5c9cc0',
   },
+  clock: {
+    top: '#ffd98a',
+    topShade: '#e0a85a',
+    body: '#8a7fb8',
+    deep: '38,30,72',
+    patch: '#766aa6',
+    patchLight: '#a79bd2',
+    line: '#35294f',
+    iceTop: '#f6ecff',
+    ice: '#c9b8ee',
+    iceDeep: '#8f7ac4',
+  },
   forest: {
     top: '#b8f09a',
     topShade: '#6fbf6a',

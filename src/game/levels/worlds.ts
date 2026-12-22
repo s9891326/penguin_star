@@ -31,8 +31,8 @@ export interface LevelNode {
 
 export const LEVELS_PER_WORLD = 3
 
-/** 已經有關卡檔的世界（W5 起在 P10 陸續補上）。 */
-const BUILT_WORLDS = new Set([1, 2, 3, 4])
+/** 已經有關卡檔的世界（W6 起在 P11 以後補上）。 */
+const BUILT_WORLDS = new Set([1, 2, 3, 4, 5])
 
 /** 全部節點，依遊玩順序排列（W1-1 … W1-BOSS、W2-1 …）。 */
 export const LEVEL_NODES: LevelNode[] = WORLDS.flatMap((w) => [

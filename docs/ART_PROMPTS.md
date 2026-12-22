@@ -557,3 +557,36 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 - **描述**：遠景 `deep-blue underwater scene with soft light rays from the surface, faint distant ice-palace silhouettes and drifting bubbles`（不透明）；中景 `tall coral towers and swaying kelp in pink, teal and violet with small fish silhouettes, empty water area at the top on solid magenta`；近景 `sparse small details only — sea anemones, shells and little coral tufts — along the bottom third, everything else solid magenta`。
 - 缺圖時背景用漸層後備（console 會有 `bg-reef-*` 的 Failed to process file，屬預期）。
 - **對應 ROADMAP**：P10 W4 的「圖塊配色／背景」在這幾張放好並載入驗證前不打勾。
+
+## 19. W5 雲端鐘塔：新敵人與 BOSS（P10）
+
+- **做法**：同 §15 / §17（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的銅色海鷗、灰藍齒輪兵、紅色布穀鳥、黃銅齒輪球就是補位）。
+- **配色**：雲端鐘塔，暖金屬對藍紫雲（黃銅 `#D9A05B`、金黃 `#FFD98A`、鐵灰藍 `#7D8BA8`、石磚藍紫 `#8A7FB8`、鐘面米白 `#FFF6DC`、布穀鳥紅 `#E2574C`），要和前面四個世界區分。風格前綴的配色改成 `cheerful clockwork-tower palette (brass #D9A05B, gold #FFD98A, iron blue-grey #7D8BA8, dusk violet #8A7FB8, clock-face cream #FFF6DC, cuckoo red #E2574C)`（**W1 的前綴不用重生**）。都是「被黑霧附身的發條玩具」：眼神壞壞但不嚇人，身上要看得到發條鑰匙或齒輪。
+
+| 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
+|---|---|---|---|
+| `clockgull.png` | 26×18 | 發條海鷗（空中來回飛、套得住） | `a cute windup-toy seagull with a round brass-colored body (#D9A05B), white spread wings (#F4F7FB), a small orange beak, a tiny black eye with mischievous eyebrows, and a little golden windup key sticking out of its back; roughly 13:9, facing right, wings slightly raised as if flapping` |
+| `gearsoldier.png` | 22×26 | 齒輪兵（慢走、會衝鋒、不能套） | `a chubby little clockwork soldier robot with an iron blue-grey round body (#7D8BA8, shadow #5D6A86), a large spinning brass gear (#D9A05B) as its head with sharp teeth around the rim, one big white round eye with a small black pupil, two stubby feet; roughly 11:13, facing right, clearly toothed and spiky so players know not to touch it` |
+| `mechanical_cuckoo.png` | 72×64 | BOSS 機械布穀鳥 | `a big round cute mechanical cuckoo-clock bird boss, a bright red body (#E2574C, shadow #B8402F) with a cream belly (#FFD9A0), a sharp golden beak, big white round eyes with tilted mischievous eyebrows, two large brass gear wings (#D9A05B) on its back, a small gear on top of its head, tiny golden feet; the body faces right, about 9:8, hovering pose` |
+| `cog_orb.png` | 16×16 | 齒輪球（BOSS 變出來、可套） | `a small round brass cog ball (#D9A05B) with eight little gear teeth around it, a small iron-grey hub (#7D8BA8) in the middle and a white highlight; 1:1. Small and easy to recognize, because the player lassos it` |
+
+- **提示詞骨架**：同 §8.1 / §15 / §17（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 洋紅底、無陰影、無漸層、無文字）。
+- **檢查重點**：海鷗縮到 26 px 仍看得出發條鑰匙；齒輪兵的齒輪頭要有明顯鋸齒；布穀鳥朝右、貼底置中（碰撞盒約 56×44）；齒輪球和 W1 小雪球、W2 滾草球、W3 魔法球、W4 河豚球一樣是「小而可套」。
+- **對應 ROADMAP**：P10 W5 的「新敵人」「BOSS」在這四張放好並載入驗證前不打勾。
+
+## 20. W5 鐘塔圖塊與背景（P10）
+
+### 20.1 鐘塔圖塊集
+- **路徑**：`public/art/tilesets/clock.png`（目前是 `scripts/gen_clock_tileset.py` 由 `snow.png` 調色得到的 stand-in；實際地形外觀由 `art/terrain.ts` 的 `clock` 主題程式繪製，這張主要是 Tiled 編輯用）
+- **規格**：同 §1，**144×16**、9 格橫排、順序不可變：0 銅頂上緣、1 石磚內部、2 冰晶上緣、3 冰晶內部、4 木平台（上半 16×8）、5 水、6 水面、7 上坡、8 下坡。W5 關卡只用到 0、1、4。
+- **提示詞**：同 §1，把雪地描述換成 `clock tower ground: top edge with a golden-brass cap (#FFD98A) over a dusk-violet stone brick body (#A79BD2) with a few small rivets and tiny gear engravings`。風格前綴用 §19 的鐘塔配色。
+
+### 20.2 鐘塔視差背景
+- **路徑／尺寸／透明**：同 §2，檔名 `public/art/bg/tower_far.png`、`tower_mid.png`、`tower_near.png`，1280×360、左右無縫；原圖放 `art_src/bg/tower_<far|mid|near>.png`，`python scripts/process_art.py tower` 轉檔。
+- **描述**：遠景 `dusk-violet sky above a sea of pink-tinted clouds with a huge faint clock face and a few distant floating towers`（不透明）；中景 `giant slowly turning brass gears and tall clock-tower silhouettes poking out of the clouds, empty sky area at the top on solid magenta`；近景 `sparse small details only — hanging chains, small cogs and tiny bells — along the bottom third, everything else solid magenta`。
+- 缺圖時背景用漸層後備（console 會有 `bg-tower-*` 的 Failed to process file，屬預期）。
+
+## 21. W5 關卡機關：齒輪平台、時間開關、時間閘門（P10，目前是程式補位，**還沒有提示詞**）
+
+- 外觀在 `entities/clockObjects.ts`（黃銅板 + 轉動的小齒輪、紅／綠按鈕 + 倒數圓環、黃銅欄杆 + 小鐘面）。要換成 Gemini 圖時再補提示詞（比照 §12 的做法：程式端先寫好載入路徑與缺圖後備）。
+- **對應 ROADMAP**：P10 W5 的「圖塊配色／背景」在 §20 的圖放好並載入驗證前不打勾。

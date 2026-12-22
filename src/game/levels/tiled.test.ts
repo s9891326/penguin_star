@@ -747,8 +747,200 @@ describe('W4 珊瑚冰宮（P10）', () => {
   })
 })
 
-describe('W2–W4 多房間關卡', () => {
-  const names = ['w2', 'w3', 'w4'].flatMap(mapsOf)
+describe('W5 雲端鐘塔（P10）', () => {
+  const ids = ['w5_1', 'w5_2', 'w5_3']
+  const names = mapsOf('w5')
+  const rooms = (id: string) => names.filter((n) => n === id || n.startsWith(`${id}_`))
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  type Lvl = (typeof levels)[string]
+  const inSolid = (l: Lvl, r: { x: number; y: number; w: number; h: number }) =>
+    l.geometry.solids.some((s) => overlaps(r, s))
+  const standable = (l: Lvl, x: number, y: number) =>
+    [...l.geometry.solids, ...l.geometry.oneWays].some((s) =>
+      overlaps({ x: x - 1, y, w: 2, h: 3 }, s),
+    )
+  const FLOATERS = new Set(['clockGull'])
+  const withObject = (name: string, obj: Partial<TiledObject>) => {
+    const map = load(name)
+    return {
+      ...map,
+      layers: map.layers.map((ly) =>
+        ly.type === 'objectgroup'
+          ? {
+              ...ly,
+              objects: [
+                {
+                  id: 999,
+                  name: 'x',
+                  class: 'x',
+                  x: 0,
+                  y: 0,
+                  width: 16,
+                  height: 16,
+                  ...obj,
+                } as TiledObject,
+                ...(ly.objects ?? []),
+              ],
+            }
+          : ly,
+      ),
+    }
+  }
+
+  it('鐘塔圖塊集與背景；每關的終點在最後一個房間、BOSS 場地沒有終點', () => {
+    for (const l of Object.values(levels)) {
+      expect(l.tileset).toBe('clock')
+      expect(l.background).toBe('tower')
+    }
+    for (const id of ids)
+      expect(rooms(id).filter((n) => levels[n].goals.length > 0)).toEqual([`${id}_end`])
+    expect(levels.w5_boss.goals).toHaveLength(0)
+    expect(levels.w5_boss.boss?.kind).toBe('mechanicalCuckoo')
+  })
+
+  it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
+    for (const id of ids)
+      expect(
+        rooms(id)
+          .flatMap((n) => levels[n].items)
+          .filter((i) => i.kind === 'shard')
+          .map((i) => i.index)
+          .sort(),
+        id,
+      ).toEqual([1, 2, 3])
+    for (const [n, l] of Object.entries(levels)) {
+      expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
+      for (const i of l.items)
+        expect(
+          inSolid(l, { x: i.x - 6, y: i.y - 6, w: 12, h: 12 }),
+          `${n} 的 ${i.kind}@${i.x},${i.y} 嵌在地形裡`,
+        ).toBe(false)
+    }
+  })
+
+  it('地面敵人腳下有地面、飛行的發條海鷗不嵌在地形裡', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const e of l.enemies) {
+        if (FLOATERS.has(e.kind))
+          expect(
+            inSolid(l, { x: e.x - 10, y: e.feetY - 24, w: 20, h: 24 }),
+            `${n} 的 ${e.kind}@${e.x} 嵌在地形裡`,
+          ).toBe(false)
+        else expect(standable(l, e.x, e.feetY), `${n} 的 ${e.kind}@${e.x} 懸空`).toBe(true)
+      }
+  })
+
+  it('新機制：W5-1 有水平與升降齒輪；W5-2、W5-3 加上時間開關與時間閘門', () => {
+    const all = (id: string) => rooms(id).map((n) => levels[n])
+    const gears = (id: string) => all(id).flatMap((l) => l.gears)
+    expect(gears('w5_1').some((g) => g.dx !== 0)).toBe(true)
+    expect(gears('w5_1').some((g) => g.dy !== 0)).toBe(true)
+    expect(all('w5_1').flatMap((l) => l.timeGates)).toHaveLength(0)
+    for (const id of ['w5_2', 'w5_3']) {
+      expect(gears(id).length, id).toBeGreaterThan(0)
+      expect(all(id).flatMap((l) => l.timeGates).length, id).toBeGreaterThan(0)
+    }
+    for (const l of Object.values(levels)) {
+      // 每一道時間閘門，同一張地圖裡都有同 id 的開關
+      for (const g of l.timeGates)
+        expect(
+          l.timeSwitches.some((s) => s.id === g.id),
+          `時間閘門 ${g.id} 沒有開關`,
+        ).toBe(true)
+    }
+  })
+
+  it('時間閘門把通道塞滿：上面和下面都是地形，不能從旁邊飛過去', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const g of l.timeGates)
+        for (let x = g.rect.x; x < g.rect.x + g.rect.w; x += 16) {
+          expect(
+            inSolid(l, { x: x + 2, y: g.rect.y - 4, w: 12, h: 2 }),
+            `${n} 的閘門 ${g.id} 上方有縫`,
+          ).toBe(true)
+          expect(
+            inSolid(l, { x: x + 2, y: g.rect.y + g.rect.h + 2, w: 12, h: 2 }),
+            `${n} 的閘門 ${g.id} 下方有縫`,
+          ).toBe(true)
+        }
+  })
+
+  it('齒輪平台走過的路徑上沒有地形；時間閘門本身也不嵌在地形裡', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      for (const g of l.gears)
+        for (let i = 0; i <= 10; i++) {
+          const r = {
+            x: g.rect.x + (g.dx * i) / 10 + 1,
+            y: g.rect.y + (g.dy * i) / 10 + 1,
+            w: g.rect.w - 2,
+            h: 6,
+          }
+          expect(inSolid(l, r), `${n} 的齒輪平台 x=${g.rect.x} 走到 ${i}/10 嵌進地形`).toBe(false)
+        }
+      for (const g of l.timeGates)
+        expect(inSolid(l, g.rect), `${n} 的閘門 ${g.id} 嵌在地形裡`).toBe(false)
+    }
+  })
+
+  it('齒輪平台的兩端各有地方接：起點、終點的平台上方有站得住的空間', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const g of l.gears)
+        for (const [dx, dy] of [
+          [0, 0],
+          [g.dx, g.dy],
+        ]) {
+          // 平台上方 2 格高（玩家站著的空間）不能被地形擋住
+          const stand = { x: g.rect.x + dx + 1, y: g.rect.y + dy - 32, w: g.rect.w - 2, h: 30 }
+          expect(inSolid(l, stand), `${n} 的齒輪平台 x=${g.rect.x} 端點上方被擋住`).toBe(false)
+        }
+  })
+
+  it('gear_platform 的 dx / dy 都是 0、time_switch 的 secs 不是正數都會報錯', () => {
+    expect(() =>
+      parseTiledMap(
+        withObject('w5_1', {
+          class: 'gear_platform',
+          type: 'gear_platform',
+          properties: [
+            { name: 'dx', value: 0 },
+            { name: 'dy', value: 0 },
+          ],
+        } as Partial<TiledObject>),
+        'bad',
+      ),
+    ).toThrow(/dx/)
+    expect(() =>
+      parseTiledMap(
+        withObject('w5_1', {
+          class: 'time_switch',
+          type: 'time_switch',
+          properties: [
+            { name: 'id', value: 'a' },
+            { name: 'secs', value: 0 },
+          ],
+        } as Partial<TiledObject>),
+        'bad',
+      ),
+    ).toThrow(/secs/)
+    expect(() =>
+      parseTiledMap(
+        withObject('w5_1', { class: 'time_gate', type: 'time_gate' } as Partial<TiledObject>),
+        'bad',
+      ),
+    ).toThrow(/id/)
+  })
+
+  it('世界地圖的 W5 節點都指到存在的地圖檔', async () => {
+    const { LEVEL_NODES } = await import('./worlds')
+    for (const node of LEVEL_NODES.filter((n) => n.world === 5)) {
+      expect(node.file).not.toBeNull()
+      expect(files[`../../../public/levels/${node.file}.tmj`]).toBeDefined()
+    }
+  })
+})
+
+describe('W2–W5 多房間關卡', () => {
+  const names = ['w2', 'w3', 'w4', 'w5'].flatMap(mapsOf)
   const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
 
   it('門通往的地圖與出生點都存在；出生點與門腳下都有地面', () => {
@@ -774,7 +966,12 @@ describe('W2–W4 多房間關卡', () => {
   })
 
   it('小頭目房一個畫面大，種類是這個世界的隊長', () => {
-    const kinds = { w2: 'cactusCaptain', w3: 'beaverCaptain', w4: 'urchinCaptain' }
+    const kinds = {
+      w2: 'cactusCaptain',
+      w3: 'beaverCaptain',
+      w4: 'urchinCaptain',
+      w5: 'clockCaptain',
+    }
     for (const [w, kind] of Object.entries(kinds))
       for (const id of [`${w}_2`, `${w}_3`])
         expect(levels[`${id}_boss`].boss, id).toMatchObject({ kind, mid: true })

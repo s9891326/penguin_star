@@ -1,6 +1,7 @@
 import { TILE, TILE_SIZE } from '../art/tiles'
 import type { EnemyKind } from '../entities/enemies'
 import type { Geometry, Rect, SolidRect } from '../entities/playerLogic'
+import { TIME_SWITCH_SECS } from '../systems/clock'
 import { currentVector } from '../systems/ocean'
 import type { CurrentDir } from '../systems/ocean'
 
@@ -54,24 +55,38 @@ export interface LevelItem {
 }
 
 /** 關卡裡的 BOSS 種類（entities/bosses/ 各有一個類別）。 */
-export type BossKind = 'snowBear' | 'rattlesnake' | 'owlMagician' | 'anglerKing' | MidBossKind
+export type BossKind =
+  | 'snowBear'
+  | 'rattlesnake'
+  | 'owlMagician'
+  | 'anglerKing'
+  | 'mechanicalCuckoo'
+  | MidBossKind
 /** 小頭目：關卡中途的房間，打倒後打開房裡的門（不掉極光碎片、不過關）。每個世界一種外型。 */
-export type MidBossKind = 'spriteCaptain' | 'cactusCaptain' | 'beaverCaptain' | 'urchinCaptain'
+export type MidBossKind =
+  | 'spriteCaptain'
+  | 'cactusCaptain'
+  | 'beaverCaptain'
+  | 'urchinCaptain'
+  | 'clockCaptain'
 const BOSS_KINDS: Record<BossKind, true> = {
   snowBear: true,
   rattlesnake: true,
   owlMagician: true,
   anglerKing: true,
+  mechanicalCuckoo: true,
   spriteCaptain: true,
   cactusCaptain: true,
   beaverCaptain: true,
   urchinCaptain: true,
+  clockCaptain: true,
 }
 const MID_BOSSES = new Set<BossKind>([
   'spriteCaptain',
   'cactusCaptain',
   'beaverCaptain',
   'urchinCaptain',
+  'clockCaptain',
 ])
 
 /** P9 機關（entities/mechanisms.ts） */
@@ -119,6 +134,12 @@ export interface LevelData {
   tides: { rect: Rect; drop: number; phase: number }[]
   /** W4 水流：rect 內「水中」的玩家被往 (dx, dy)（單位向量）推 */
   currents: { rect: Rect; dx: number; dy: number }[]
+  /** W5 齒輪平台：rect = 起點的平台（8px 厚的單向板）；dx / dy = 走到另一端的距離（px，可為負）；phase = 錯開秒數 */
+  gears: { rect: Rect; dx: number; dy: number; phase: number }[]
+  /** W5 時間開關：玩家踩到就讓同 id 的時間閘門開 secs 秒 */
+  timeSwitches: { key: string; id: string; secs: number; rect: Rect }[]
+  /** W5 時間閘門：平常關著擋路，同 id 的時間開關開著時打開 */
+  timeGates: { key: string; id: string; rect: Rect }[]
   /** W3 黑暗程度 0–1（地圖屬性 dark 是百分比）：0 = 不黑；黑暗中只有玩家與亮著的燈籠周圍看得到 */
   dark: number
   /** 洞穴 / 室內（地圖屬性 indoor）：背景換成洞壁、不下雪 */
@@ -159,6 +180,8 @@ const ENEMY_KINDS: Record<EnemyKind, true> = {
   vulture: true,
   spikyCaterpillar: true,
   spikyUrchin: true,
+  clockGull: true,
+  gearSoldier: true,
 }
 
 const CURRENT_DIRS: Record<CurrentDir, true> = { left: true, right: true, up: true, down: true }
@@ -287,6 +310,9 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     lanterns: [],
     tides: [],
     currents: [],
+    gears: [],
+    timeSwitches: [],
+    timeGates: [],
     dark: mapDark(map),
     indoor: map.properties?.find((p) => p.name === 'indoor')?.value === true,
     boss: null,
@@ -398,6 +424,29 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
         level.currents.push({ rect, ...currentVector(dir as CurrentDir) })
         break
       }
+      case 'gear_platform': {
+        const dx = Number(prop(o, 'dx') ?? 0)
+        const dy = Number(prop(o, 'dy') ?? 0)
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0))
+          throw new Error(`${where(name, o)} 的 dx / dy 至少要有一個不是 0（單位：格）`)
+        level.gears.push({
+          rect,
+          dx: dx * TILE_SIZE,
+          dy: dy * TILE_SIZE,
+          phase: Number(prop(o, 'phase') ?? 0),
+        })
+        break
+      }
+      case 'time_switch': {
+        const secs = Number(prop(o, 'secs') ?? TIME_SWITCH_SECS)
+        if (!Number.isFinite(secs) || secs <= 0)
+          throw new Error(`${where(name, o)} 的 secs 必須是正數（秒）`)
+        level.timeSwitches.push({ key, id: requireString(name, o, 'id'), secs, rect })
+        break
+      }
+      case 'time_gate':
+        level.timeGates.push({ key, id: requireString(name, o, 'id'), rect })
+        break
       case 'boss': {
         const boss = requireString(name, o, 'kind')
         if (!(boss in BOSS_KINDS)) throw new Error(`${where(name, o)} 的 kind「${boss}」不存在`)
