@@ -135,3 +135,22 @@ export const BARON_PHASES: Record<
   1: { rest: 1.2, pirates: 1, chargeSpeed: 210, anchors: 1 },
   2: { rest: 0.75, pirates: 2, chargeSpeed: 290, anchors: 3 },
 }
+
+/** 暗霧星靈的三種招式，照順序輪流使用。 */
+export type SpiritAttack = 'barrage' | 'clones' | 'tentacle'
+export const SPIRIT_ORDER: readonly SpiritAttack[] = ['barrage', 'clones', 'tentacle']
+
+/** 下一招（第一次從彈幕開始：同時會放出可以套的霧球）。 */
+export function nextSpiritAttack(prev: SpiritAttack | null): SpiritAttack {
+  if (prev === null) return SPIRIT_ORDER[0]
+  return SPIRIT_ORDER[(SPIRIT_ORDER.indexOf(prev) + 1) % SPIRIT_ORDER.length]
+}
+
+/** 暗霧星靈每個階段的數值：彈幕發數、分身數、觸手數、霧球數。 */
+export const SPIRIT_PHASES: Record<
+  BossPhase,
+  { rest: number; bullets: number; clones: number; tentacles: number; orbs: number }
+> = {
+  1: { rest: 1.2, bullets: 8, clones: 2, tentacles: 1, orbs: 1 },
+  2: { rest: 0.8, bullets: 12, clones: 3, tentacles: 3, orbs: 2 },
+}

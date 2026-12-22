@@ -1,6 +1,7 @@
 import { PhaserGame } from '../game/PhaserGame'
 import { LevelScene } from '../game/scenes/LevelScene'
 import { HUD } from './HUD'
+import { Interlude } from './Interlude'
 import { LevelResult } from './LevelResult'
 import { PauseMenu } from './PauseMenu'
 
@@ -15,6 +16,7 @@ export function LevelScreen() {
         <HUD />
         <PauseMenu />
         <LevelResult />
+        <Interlude />
       </div>
     </div>
   )

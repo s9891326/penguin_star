@@ -126,6 +126,10 @@ ENEMIES = {
     "baron_tusk": ("enemies", (72, 68), "bottom"),
     "anchor": ("enemies", (20, 20), "center"),
     "pirate": ("enemies", (18, 18), "bottom"),
+    "mist_spirit": ("enemies", (72, 68), "bottom"),
+    "fog_orb": ("enemies", (16, 16), "bottom"),
+    "tentacle": ("enemies", (22, 72), "bottom"),
+    "spirit_normal": ("portraits", (64, 64), "bottom"),
 }
 
 

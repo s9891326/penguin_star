@@ -177,6 +177,15 @@ export class Player implements AbilityHost {
     this.setHat(id && getAbility(id) ? { kind: 'ability', abilityId: id } : hatState.HAT_NONE)
   }
 
+  /** 能力帽被搶走（最終 BOSS 的觸手）：換回牛仔帽，回傳被搶的能力；本來就沒有回 null。 */
+  stealAbility(): AbilityId | null {
+    if (this.dead || this.hat.kind !== 'ability') return null
+    const { abilityId } = this.hat
+    this.cancelActions()
+    this.setHat(hatState.HAT_NONE)
+    return abilityId
+  }
+
   get ability(): Ability | null {
     return this.hat.kind === 'ability' ? getAbility(this.hat.abilityId) : null
   }

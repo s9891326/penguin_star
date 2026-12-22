@@ -47,7 +47,7 @@ import { tuning } from '../entities/playerTuning'
 import type { HitTarget, PlayerLink } from '../entities/targets'
 import { Water } from '../entities/Water'
 import { DEFAULT_SPAWN, mapBackground, mapTileset, parseTiledMap, tileGrid } from '../levels/tiled'
-import type { LevelData, LevelItem, TiledMap } from '../levels/tiled'
+import type { BossKind, LevelData, LevelItem, TiledMap } from '../levels/tiled'
 import { FollowCamera } from '../systems/camera'
 import { markAbilitySeen } from '../systems/codex'
 import { DamageSystem } from '../systems/damage'
@@ -56,7 +56,7 @@ import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
 import { LIGHT, playerLight, WIND_SPEED } from '../systems/forest'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
-import type { LevelResultData } from '../systems/levelRun'
+import type { InterludeData, LevelResultData } from '../systems/levelRun'
 
 const FISH_HEAL = 2
 const DEATH_TIME = 1.3
@@ -65,6 +65,11 @@ const FINISH_TIME = 1.6
 const FADE_MS = 250
 /** 撿到極光碎片的判定半徑 */
 const AURORA_REACH = 14
+/** 打倒這些 BOSS 不掉碎片，而是播劇情、接下一段（W6 最終章） */
+const INTERLUDES: Partial<Record<BossKind, InterludeData>> = {
+  baronTusk: { story: 'w6_baron', next: 'w6_final' },
+  mistSpirit: { story: 'w6_ride', next: null },
+}
 const BASE = import.meta.env.BASE_URL
 const GRADIENT_KEY = 'bg-gradient'
 
@@ -311,6 +316,7 @@ export class LevelScene extends Phaser.Scene {
     EventBus.on(Events.ResumeRequest, this.resume, this)
     EventBus.on(Events.RestartRequest, this.onRestartRequest, this)
     EventBus.on(Events.GiveAbility, this.onGiveAbility, this)
+    EventBus.on(Events.InterludeDone, this.onInterludeDone, this)
     const cleanup = () => {
       this.gone = true
       useSessionStore.getState().setBoss(null)
@@ -318,6 +324,7 @@ export class LevelScene extends Phaser.Scene {
       EventBus.off(Events.ResumeRequest, this.resume, this)
       EventBus.off(Events.RestartRequest, this.onRestartRequest, this)
       EventBus.off(Events.GiveAbility, this.onGiveAbility, this)
+      EventBus.off(Events.InterludeDone, this.onInterludeDone, this)
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
@@ -424,6 +431,13 @@ export class LevelScene extends Phaser.Scene {
   /** 開發頁（?dev=abilities）按鈕：直接換上能力。 */
   private onGiveAbility(id: string | null) {
     this.player?.giveAbility(id)
+  }
+
+  /** 中途劇情播完：換到下一張地圖，或進流星射擊戰。 */
+  private onInterludeDone({ next }: InterludeData) {
+    this.scene.resume()
+    if (next) this.scene.restart({ level: next, carry: true })
+    else this.scene.start('FinalShooterScene')
   }
 
   private onRestartRequest() {
@@ -981,6 +995,8 @@ export class LevelScene extends Phaser.Scene {
         h: GAME_HEIGHT,
       },
       onDefeated: (x) => this.onBossDefeated(x),
+      stealAbility: () => this.player?.stealAbility() ?? null,
+      dropHat: (abilityId, x, y, vx) => this.dropHat(abilityId, x, y, vx),
     }
 
     this.rockFalls = this.level.rockFalls.map((r) => new RockFall(this.enemyCtx, r.rect))
@@ -1030,14 +1046,8 @@ export class LevelScene extends Phaser.Scene {
 
     player.events.on(
       'hatLost',
-      (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) => {
-        const ability = getAbility(e.abilityId)
-        if (!ability) return
-        const key = texKey(player.palette, 'hat', ability.hatKey)
-        this.pickups.push(
-          new HatPickup(this, e.x, e.y, e.abilityId, key, -e.facing * 70, this.pickupGroup),
-        )
-      },
+      (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) =>
+        this.dropHat(e.abilityId, e.x, e.y, -e.facing * 70),
     )
     player.events.on('abilityChanged', (id: string | null) => {
       useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null)
@@ -1064,6 +1074,14 @@ export class LevelScene extends Phaser.Scene {
       })
   }
 
+  /** 掉出一頂可以撿回來的能力帽。 */
+  private dropHat(abilityId: string, x: number, y: number, vx: number) {
+    const ability = getAbility(abilityId)
+    if (!ability || !this.player) return
+    const key = texKey(this.player.palette, 'hat', ability.hatKey)
+    this.pickups.push(new HatPickup(this, x, y, abilityId, key, vx, this.pickupGroup))
+  }
+
   private spawnEnemies() {
     for (const e of this.enemies) e.destroy()
     this.enemies = this.level.enemies.map(({ kind, x, feetY, elite }) => {
@@ -1084,6 +1102,13 @@ export class LevelScene extends Phaser.Scene {
     this.boss = undefined
     useSessionStore.getState().setBoss(null)
     if (this.level.boss?.mid) return this.unlockDoors(this.level.boss.key)
+    const interlude = this.level.boss && INTERLUDES[this.level.boss.kind]
+    if (interlude) {
+      this.clearHint()
+      this.scene.pause()
+      EventBus.emit(Events.Interlude, interlude)
+      return
+    }
     // 掉在地面上（站著就撿得到）
     const y = (this.level.boss?.feetY ?? 0) - 18
     const view = this.add

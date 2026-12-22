@@ -17,6 +17,9 @@ export const BOSS_TEX = {
   baronTusk: 'boss-barontusk',
   anchor: 'boss-anchor',
   pirate: 'boss-pirate',
+  mistSpirit: 'boss-mistspirit',
+  fogOrb: 'boss-fogorb',
+  tentacle: 'boss-tentacle',
 } as const
 
 /**
@@ -38,6 +41,9 @@ export const BOSS_ART: [key: string, path: string][] = [
   [BOSS_TEX.baronTusk, 'art/enemies/baron_tusk.png'],
   [BOSS_TEX.anchor, 'art/enemies/anchor.png'],
   [BOSS_TEX.pirate, 'art/enemies/pirate.png'],
+  [BOSS_TEX.mistSpirit, 'art/enemies/mist_spirit.png'],
+  [BOSS_TEX.fogOrb, 'art/enemies/fog_orb.png'],
+  [BOSS_TEX.tentacle, 'art/enemies/tentacle.png'],
 ]
 
 const OUTLINE = '#3a2a20'

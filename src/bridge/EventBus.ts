@@ -18,4 +18,8 @@ export const Events = {
   LevelComplete: 'level-complete',
   /** React（?dev=abilities）-> Phaser：直接換上某個能力（參數 abilityId: string | null） */
   GiveAbility: 'give-ability',
+  /** Phaser -> React：關卡中途的劇情（參數 Interlude），場景暫停等它播完 */
+  Interlude: 'interlude',
+  /** React -> Phaser：劇情播完了（參數同 Interlude） */
+  InterludeDone: 'interlude-done',
 } as const

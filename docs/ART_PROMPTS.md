@@ -604,3 +604,13 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | baron_tusk | `public/art/enemies/` | 72×68 | 大海象：船長帽（骷髏徽）、眼罩、雙獠牙、紫色海盜大衣，朝右 | 獠牙與帽子縮小後看得出 |
 | anchor | `public/art/enemies/` | 20×20 | 冰藍色船錨、深棕描邊 | 飛行中認得出是錨 |
 | pirate | `public/art/enemies/` | 18×18 | 灰藍色小海鳥海盜：紅頭巾、眼罩、橘喙 | 比男爵小很多、像可以套的東西 |
+
+### §21.1 最終章劇情與暗霧星靈
+
+| 名稱 | 存放路徑 | 遊戲內尺寸 | 造型 | 檢查重點 |
+|---|---|---|---|---|
+| mist_spirit | `public/art/enemies/` | 72×68 | 紫色黑霧團、兩支角、黃眼、鋸齒嘴、額頭一顆極光星 | 和霧球、背景分得開 |
+| fog_orb | `public/art/enemies/` | 16×16 | 小紫球、兩隻黃眼 | 小而可套 |
+| tentacle | `public/art/enemies/` | 22×72 | 由下往上的紫色觸手、淡紫吸盤 | 貼底、直立 |
+| spirit_normal | `public/art/portraits/` | 256×256 | 星靈臉部特寫 | 透明底 |
+| w6_baron／w6_seal／w6_ride／ending | `public/art/story/` | 640×360 不透明 | 男爵清醒／黑企鵝封進水晶／藍企鵝騎流星與五塊碎片／兩隻企鵝在極光下歡呼 | 角色畫在插圖裡，劇本不再疊舞台演員 |

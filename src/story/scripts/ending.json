@@ -1,0 +1,14 @@
+{
+  "id": "ending",
+  "commands": [
+    {"type": "image", "src": "ending"},
+    {"type": "say", "speaker": "narrator", "text": "黑霧水晶碎成千萬點星光，極光重新鋪滿了企鵝之星的天空。"},
+    {"type": "say", "speaker": "black", "expression": "normal", "text": "……你也太亂來了。騎著流星撞水晶？"},
+    {"type": "say", "speaker": "blue", "expression": "happy", "text": "因為有人說別管他，我偏偏辦不到嘛！"},
+    {"type": "say", "speaker": "black", "expression": "normal", "text": "謝了，搭檔。"},
+    {"type": "say", "speaker": "narrator", "text": "兩隻企鵝一起歡呼，整個企鵝鎮都看見了。"},
+    {"type": "say", "speaker": "baron", "expression": "normal", "text": "對不起。星核還給大家，接下來的修繕，全包在我身上！"},
+    {"type": "say", "speaker": "blue", "expression": "happy", "text": "那就從鎮上的噴水池開始吧！"},
+    {"type": "setFlag", "flag": "story_cleared"}
+  ]
+}

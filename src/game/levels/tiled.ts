@@ -62,6 +62,7 @@ export type BossKind =
   | 'anglerKing'
   | 'mechanicalCuckoo'
   | 'baronTusk'
+  | 'mistSpirit'
   | MidBossKind
 /** 小頭目：關卡中途的房間，打倒後打開房裡的門（不掉極光碎片、不過關）。每個世界一種外型。 */
 export type MidBossKind =
@@ -77,6 +78,7 @@ const BOSS_KINDS: Record<BossKind, true> = {
   anglerKing: true,
   mechanicalCuckoo: true,
   baronTusk: true,
+  mistSpirit: true,
   spriteCaptain: true,
   cactusCaptain: true,
   beaverCaptain: true,

@@ -19,6 +19,9 @@ describe('劇本驗證', () => {
       'w3_clear',
       'w4_clear',
       'w5_clear',
+      'w6_baron',
+      'w6_ride',
+      'ending',
     ])
     for (const script of SCRIPTS) {
       let cursor: Cursor = START
@@ -134,8 +137,9 @@ describe('劇情觸發', () => {
     expect(pendingStory(slot(['w1-boss', 'w2-boss'], ['prologue', 'w1_clear']))).toBe('w2_clear')
   })
 
-  it('W6 BOSS 沒有 w6_clear（結局劇情在 P11）', () => {
-    expect(pendingStory(slot(['w6-boss'], ['prologue']))).toBeNull()
+  it('打倒最終 BOSS 後播結局，看過就不再播', () => {
+    expect(pendingStory(slot(['w6-boss'], ['prologue']))).toBe('ending')
+    expect(pendingStory(slot(['w6-boss'], ['prologue', 'ending']))).toBeNull()
   })
 
   it('只列出看過的劇情，依劇本順序', () => {

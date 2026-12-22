@@ -1,6 +1,6 @@
 /** 劇情執行（純邏輯）：把腳本一路跑到「需要等玩家 / 等時間」的指令為止。 */
 import type { ActionName } from '../game/art/animations'
-import type { ActorId, StageSide, StoryScript } from './schema'
+import type { ActorId, SpeakerId, StageSide, StoryScript } from './schema'
 
 export interface StageActor {
   character: ActorId
@@ -16,7 +16,7 @@ export interface Stage {
 }
 
 export interface SayLine {
-  speaker: 'blue' | 'black' | 'baron' | 'narrator'
+  speaker: SpeakerId
   expression?: string
   text: string
 }

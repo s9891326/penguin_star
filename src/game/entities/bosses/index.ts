@@ -3,6 +3,7 @@ import { AnglerKing } from './AnglerKing'
 import { BaronTusk } from './BaronTusk'
 import type { BossBase, BossContext } from './BossBase'
 import { MechanicalCuckoo } from './MechanicalCuckoo'
+import { MistSpirit } from './MistSpirit'
 import { OwlMagician } from './OwlMagician'
 import { Rattlesnake } from './Rattlesnake'
 import { SnowBear } from './SnowBear'
@@ -29,6 +30,8 @@ export function createBoss(
       return new MechanicalCuckoo(ctx, x, feetY, quick)
     case 'baronTusk':
       return new BaronTusk(ctx, x, feetY, quick)
+    case 'mistSpirit':
+      return new MistSpirit(ctx, x, feetY, quick)
     case 'spriteCaptain':
     case 'cactusCaptain':
     case 'beaverCaptain':

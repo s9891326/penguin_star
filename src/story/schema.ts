@@ -3,7 +3,7 @@ import { ACTION_NAMES } from '../game/art/animations'
 import type { ActionName } from '../game/art/animations'
 
 /** 對話的說話者：narrator = 旁白（沒有頭像與名字） */
-export const SPEAKERS = ['blue', 'black', 'baron', 'narrator'] as const
+export const SPEAKERS = ['blue', 'black', 'baron', 'spirit', 'narrator'] as const
 export type SpeakerId = (typeof SPEAKERS)[number]
 
 /** 能出現在舞台上（會動的企鵝）的角色 */
@@ -15,12 +15,14 @@ export const EXPRESSIONS: Record<Exclude<SpeakerId, 'narrator'>, readonly string
   blue: ['normal', 'happy', 'surprised', 'worried', 'idea'],
   black: ['normal', 'serious', 'surprised'],
   baron: ['normal', 'laugh'],
+  spirit: ['normal'],
 }
 
 export const SPEAKER_NAMES: Record<SpeakerId, string> = {
   blue: '藍企鵝',
   black: '黑企鵝',
   baron: '海象男爵',
+  spirit: '暗霧星靈',
   narrator: '',
 }
 

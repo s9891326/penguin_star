@@ -1,0 +1,13 @@
+{
+  "id": "w6_ride",
+  "commands": [
+    {"type": "image", "src": "w6_ride"},
+    {"type": "say", "speaker": "narrator", "text": "分身消散了，星靈的本體卻帶著黑霧水晶飛向高空。"},
+    {"type": "say", "speaker": "blue", "expression": "worried", "text": "它飛得太高了……拍翅膀也追不上！"},
+    {"type": "say", "speaker": "baron", "expression": "normal", "text": "拿著！你那五塊極光碎片，還有我船上最後的星砂。"},
+    {"type": "sfx", "name": "get_shard"},
+    {"type": "say", "speaker": "narrator", "text": "五塊碎片亮了起來，合成一顆拖著極光尾巴的流星。"},
+    {"type": "say", "speaker": "baron", "expression": "laugh", "text": "我欠你們的。流星交給你，下面的黑霧我來擋！"},
+    {"type": "say", "speaker": "blue", "expression": "idea", "text": "抓穩了！黑企鵝，我這就去接你！"}
+  ]
+}

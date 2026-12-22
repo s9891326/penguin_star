@@ -359,6 +359,23 @@ function w6_boss() {
   return L
 }
 
+// ═════════════════════════ 最終戰第一階段：暗霧星靈（打倒男爵後由劇情接過來） ═════════════════════════
+function w6_final() {
+  const L = W6('w6_final', 40, 24)
+  L.snow(0, 39, 20)
+  L.snow(0, 0, 0, 19)
+  L.snow(39, 39, 0, 19)
+  L.plat(4, 10, 16)
+  L.plat(29, 35, 16)
+  L.plat(16, 23, 13)
+  L.start(4, 19)
+  L.boss('mistSpirit', 28, 19)
+  L.enemy('cactusGunner', 34, 19) // 給一個遠程能力的來源
+  L.fish(18, 12)
+  L.fish(21, 12)
+  return L
+}
+
 saveAll([
   w6_1,
   w6_1_yard,
@@ -375,4 +392,5 @@ saveAll([
   w6_3_spire,
   w6_3_end,
   w6_boss,
+  w6_final,
 ])

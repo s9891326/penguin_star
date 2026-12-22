@@ -18,6 +18,12 @@ export interface LevelResultData {
   aurora?: boolean
 }
 
+/** 關卡中途的劇情：播完接 next 地圖；null = 接流星射擊戰 */
+export interface InterludeData {
+  story: string
+  next: string | null
+}
+
 export interface LevelRun {
   /** 這一輪從哪張地圖開始（重新開始時回到這裡） */
   entryLevel: string

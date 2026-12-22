@@ -4,6 +4,7 @@ import type { TuningKey } from '../game/entities/playerTuning'
 import { PhaserGame } from '../game/PhaserGame'
 import { LevelScene } from '../game/scenes/LevelScene'
 import { HUD } from '../ui/HUD'
+import { Interlude } from '../ui/Interlude'
 import { LevelResult } from '../ui/LevelResult'
 import { PauseMenu } from '../ui/PauseMenu'
 
@@ -26,6 +27,7 @@ export default function TuningPanel() {
         <HUD />
         <PauseMenu />
         <LevelResult />
+        <Interlude />
       </div>
       <div className="dev-panel tuning">
         <h3>

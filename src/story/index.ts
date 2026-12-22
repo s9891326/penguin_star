@@ -5,10 +5,13 @@ import w2_clear from './scripts/w2_clear.json'
 import w3_clear from './scripts/w3_clear.json'
 import w4_clear from './scripts/w4_clear.json'
 import w5_clear from './scripts/w5_clear.json'
+import w6_baron from './scripts/w6_baron.json'
+import w6_ride from './scripts/w6_ride.json'
+import ending from './scripts/ending.json'
 import { validateScript } from './schema'
 import type { StoryScript } from './schema'
 
-const RAW = [prologue, w1_clear, w2_clear, w3_clear, w4_clear, w5_clear]
+const RAW = [prologue, w1_clear, w2_clear, w3_clear, w4_clear, w5_clear, w6_baron, w6_ride, ending]
 
 /** 全部劇本（載入時就驗證，寫錯會立刻丟出指名的錯誤）。 */
 export const SCRIPTS: StoryScript[] = RAW.map(validateScript)
@@ -23,6 +26,9 @@ export const SCRIPT_TITLES: Record<string, string> = {
   w3_clear: 'W3 極光森林 通關',
   w4_clear: 'W4 珊瑚冰宮 通關',
   w5_clear: 'W5 雲端鐘塔 通關',
+  w6_baron: 'W6 男爵清醒',
+  w6_ride: 'W6 流星出擊',
+  ending: '結局：歡迎回來',
 }
 
 /** 看過的劇情記在存檔旗標 story:<id>。 */
@@ -47,6 +53,8 @@ export function pendingStory(slot: SlotLike | null): string | null {
     const id = `w${w}_clear`
     if (`w${w}-boss` in slot.levels && !hasSeen(slot, id)) return id
   }
+  // W6 的男爵清醒、流星出擊是在關卡中途播的；打倒最終 BOSS 回到地圖才播結局
+  if ('w6-boss' in slot.levels && !hasSeen(slot, 'ending')) return 'ending'
   return null
 }
 
