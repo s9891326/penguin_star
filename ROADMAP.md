@@ -1,4 +1,4 @@
-# 企鵝之星 Penguin Star — 開發 Roadmap
+# 企鵝之星 — 開發 Roadmap
 
 > 設計細節看 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)。
 > 每個階段都附一段**提示詞**，可以直接貼給 Claude Code 執行。做完一項就把 `[ ]` 改成 `[x]`。
@@ -24,7 +24,7 @@
 
 - **新增的美術圖一律由 Claude Sonnet 5.6 產生**（不走 Gemini）：寫 SVG 原稿 → `scripts/render_svg.py` 轉 PNG → `scripts/process_art.py` 去背縮圖 → 瀏覽器載入驗證 → 才打勾。細節見 `.claude/skills/next/SKILL.md`「美術素材」。
 - 已經放進專案的 Gemini 圖照舊使用；下面各階段提到 Gemini 的完成紀錄是歷史紀錄。
-- **P0–P4 已完成的程式繪製素材**（`PenguinRig` 部件、`tiles.ts`、`enemyArt.ts` 等）維持現狀，當作可運作的暫用美術，不回頭改勾選狀態；是否逐項換成 Gemini 圖見「待決定事項」。
+- **P0–P4 已完成的程式繪製素材**（`PenguinRig` 部件、`tiles.ts`、`enemyArt.ts` 等）維持現狀，當作可運作的暫用美術，不回頭改勾選狀態；企鵝與敵人後來已換成 Gemini 圖，見「待決定事項」。
 
 ---
 
@@ -477,8 +477,10 @@
 
 ## 待決定事項
 
-- [ ] 兩隻企鵝的正式名字（目前稱「藍企鵝」「黑企鵝」）
-- [ ] 遊戲正式名稱（目前「企鵝之星 Penguin Star」）
-- [ ] 參考圖的版權：若是自己的作品，之後可考慮請繪師依同樣風格畫正式 spritesheet 取代程式繪製版本
-- [ ] 企鵝與 W1 敵人換成 Gemini 圖：已決定**企鵝用逐部件圖**（保留 rig 的 18 個動作與能力帽）、敵人每隻一張；提示詞在 `docs/ART_PROMPTS.md` §7、§8，載入與去背程式已寫好（缺圖用程式版補位），**圖放進 `art_src/` 並用 `python scripts/process_art.py` 轉檔、實際載入驗證後再打勾**（圖塊已換，見 P5）
-- [ ] 是否需要英文/日文多語系（若要，建議 P7 劇情系統時就把文字抽成語系檔）
+（2026-12-22 全部決定）
+
+- [x] 兩隻企鵝的正式名字：就叫**藍企鵝**、**黑企鵝**
+- [x] 遊戲正式名稱：**企鵝之星**（分頁標題、片尾已改；標題畫面的「Penguin Star」留作英文副標）
+- [x] 正式美術：不請繪師，由 Gemini 與 Claude Sonnet 5.6 產生
+- [x] 企鵝與 W1 敵人換成 Gemini 圖：圖都已在 `public/art/`，遊戲中確認 34 個企鵝部件檔與 17 張敵人／道具圖全部載入、沒有落回程式補位版
+- [x] 多語系：不做，只有繁體中文

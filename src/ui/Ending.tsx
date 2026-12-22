@@ -4,7 +4,7 @@ const CREDITS: [role: string, names: string[]][] = [
   ['主角', ['藍企鵝', '黑企鵝警長']],
   ['夥伴與對手', ['海象男爵', '海盜小兵', '暗霧星靈']],
   ['旅程', ['冰雪村莊', '西部沙漠', '蘑菇森林', '珊瑚海岸', '齒輪鐘塔', '暴風要塞']],
-  ['製作', ['Penguin Star 製作團隊']],
+  ['製作', ['企鵝之星製作團隊']],
   ['特別感謝', ['陪藍企鵝走到最後的你']],
 ]
 
@@ -28,7 +28,7 @@ export function Ending({ onDone }: { onDone(): void }) {
   return (
     <div className="credits">
       <div className="credits-roll" onAnimationEnd={() => setJoined(true)}>
-        <h2>Penguin Star</h2>
+        <h2>企鵝之星</h2>
         {CREDITS.map(([role, names]) => (
           <section key={role}>
             <h3>{role}</h3>
