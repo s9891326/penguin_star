@@ -435,7 +435,7 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
           │                                                  └→ w5_3_nook 壁龕（時間閘門：碎片 2）
           └─（高台的門）→ w5_3_belfry 鐘樓（四段升降齒輪 + 時間閘門）→ w5_3_end 高台
   ```
-- **美術**：發條海鷗、齒輪兵、機械布穀鳥、齒輪球、鐘塔背景目前是程式補位，提示詞見 `ART_PROMPTS.md` §19–21，Gemini 圖放好並載入驗證前 ROADMAP 不勾「新敵人／BOSS／圖塊配色／背景」。`clock.png` 是 `scripts/gen_clock_tileset.py` 調色出的 stand-in，實際地形由 `art/terrain.ts` 的 `clock` 主題繪製。
+- **美術**：發條海鷗（SVG 版）、齒輪兵、機械布穀鳥、齒輪球、鐘塔背景已載入驗證（`ART_PROMPTS.md` §19–20）。`clock.png` 是 `scripts/gen_clock_tileset.py` 調色出的 stand-in，實際地形由 `art/terrain.ts` 的 `clock` 主題繪製。
 
 ---
 
