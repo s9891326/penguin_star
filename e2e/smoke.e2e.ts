@@ -63,8 +63,8 @@ test('雙人合作：開關、兩組按鍵各自操作、兩條血條', async ({
   const x = async (who: 'penguin' | 'penguin2') =>
     Number(((await page.locator('body').getAttribute(`data-${who}`)) ?? '0').split(',')[0])
   await expect.poll(() => x('penguin2')).toBeGreaterThan(0)
-  await expect(page.getByLabel('1P 血量 6')).toBeVisible()
-  await expect(page.getByLabel('2P 血量 5')).toBeVisible()
+  await expect(page.getByLabel('1P 血量 3')).toBeVisible()
+  await expect(page.getByLabel('2P 血量 3')).toBeVisible()
   await page.waitForTimeout(500)
 
   const [a, b] = [await x('penguin'), await x('penguin2')]
@@ -155,19 +155,19 @@ test('成就：受過傷不算無傷、結算只報一次新的、清單會存�
   await enterFirstLevel(page)
   const fresh = page.locator('.result-achievements b')
   await page.keyboard.press('h', { delay: 150 }) // H = 受傷
-  await expect(page.getByLabel('血量 5', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('血量 2', { exact: true })).toBeVisible()
   await finishLevel(page)
   await expect(fresh).toHaveText('★ 新手警長')
 
   await page.getByRole('button', { name: '再玩一次' }).click()
-  await expect(page.getByLabel('血量 6', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('血量 3', { exact: true })).toBeVisible()
   await page.waitForTimeout(1000)
   await finishLevel(page)
   await expect(fresh).toHaveText('★ 毫髮無傷')
   await page.screenshot({ path: 'test-results/achievement-result.png' })
 
   await page.getByRole('button', { name: '再玩一次' }).click()
-  await expect(page.getByLabel('血量 6', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('血量 3', { exact: true })).toBeVisible()
   await page.waitForTimeout(1000)
   await finishLevel(page)
   await expect(page.getByRole('heading', { name: '過關！' })).toBeVisible()
@@ -238,10 +238,10 @@ test('BOSS 連戰：8 場接著打、每場補血、全勝上榜', async ({ page
   await enterBossRush(page)
   const before = await savedLevels(page)
   const clock = page.locator('.hud-trial span')
-  await setSession(page, { hp: 2 })
+  await setSession(page, { hp: 1 })
   await beatBoss(page, '滾雪球大熊')
   await expect(clock).toHaveText(/^第 2 \/ 8 場/)
-  await expect(page.getByLabel('血量 4', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('血量 2', { exact: true })).toBeVisible()
   await setSession(page, { lives: 99 }) // 企鵝站著不動，不要讓 BOSS 的攻擊中斷流程
   const rest = ['響尾蛇鏢客', '貓頭鷹魔術師', '鮟鱇燈籠王', '機械布穀鳥', '海象男爵', '暗霧星靈']
   for (const [i, name] of rest.entries()) {
@@ -274,7 +274,7 @@ test('BOSS 連戰：倒下重打同一隻，命用完就結算、不上榜', asy
   await setSession(page, { lives: 2, hp: 1 })
   await page.keyboard.press('h', { delay: 150 }) // H = 受傷
   await expect(page.getByLabel('殘機 1')).toBeVisible()
-  await expect(page.getByLabel('血量 6', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('血量 3', { exact: true })).toBeVisible()
   await expect(clock).toHaveText(/^第 2 \/ 8 場/)
   await page.waitForTimeout(2500) // 等死亡演出播完、重生
   await expect(page.locator('.boss-name')).toHaveText('響尾蛇鏢客')

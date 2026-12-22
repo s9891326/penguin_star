@@ -2,7 +2,7 @@
 
 > 介面畫面（首頁、選存檔、設定、世界地圖等）改用 Gemini 生成，提示詞在 [UI_ART_PROMPTS.md](UI_ART_PROMPTS.md)。
 
-新增美術圖一律由 Claude Sonnet 5.6 產生（SVG → `scripts/render_svg.py` → `scripts/process_art.py`，見 `.claude/skills/next/SKILL.md`「美術素材」），下面的提示詞當作造型規格；文中提到 Gemini 的段落是先前做法的紀錄。流程與規範見 [GAME_DESIGN.md §7.6](GAME_DESIGN.md)。程式端已照下面的**路徑與檔名**寫好載入邏輯，圖還沒放時會用單色佔位（console 會出現「Failed to process file」，屬預期）。
+新增美術圖由使用者用 Gemini 生成，Claude 寫提示詞、轉檔並接進遊戲（見 `.claude/skills/next/SKILL.md`「美術素材」）；標題寫「Claude Sonnet 5.6：SVG」的段落是先前做法的紀錄。**角色不要 Q 版**，每次都附上 `art_src/portraits_1024/` 的立繪當參考。流程與規範見 [GAME_DESIGN.md §7.6](GAME_DESIGN.md)。程式端已照下面的**路徑與檔名**寫好載入邏輯，圖還沒放時會用單色佔位（console 會出現「Failed to process file」，屬預期）。
 
 ## 共用風格前綴（每張圖的提示詞都要完整貼上）
 
@@ -13,6 +13,7 @@ no texture noise, clean vector-like look with a slight pixel-art feel, side-view
 perspective, light coming from the upper left, cheerful snowy-town palette
 (snow white #FFFFFF / #DCEBF7, pale ice blue #9FD8F5, sky blue #8FC7EE, warm wood brown #A86B3C,
 warm accents orange #F5A524 and red #E2574C). Completely original design.
+Not chibi: no oversized head on a tiny body, no crude geometric clip-art shapes.
 ```
 
 > 風格有變動就更新這段，並在下面註明哪些圖要重生。
@@ -74,7 +75,8 @@ The leftmost and rightmost edges must match so the image repeats without a visib
 
 ## 3. 警徽碎片（P5）
 
-- **用途**：每關 3 個收集品（會進結算畫面）。目前用放大染色的星星佔位。
+- **用途**：每關 3 個收集品（會進結算畫面）。
+- **目前的圖**：用現成的完整警徽（`art_src/enemies/badge_shard.png`，同 `penguin/blue_badge.png`），`process_art.py` 轉檔；下面的提示詞是舊版碎片造型。
 - **路徑**：`public/art/items/badge_shard.png`
 - **最終尺寸**：**24×24**，透明。
 - **提示詞**（中文：金色警長徽章碎裂出來的一片，帶閃光）：
@@ -97,7 +99,7 @@ Solid magenta (#FF00FF) background, no shadow, no gradient.
 |---|---|---|---|
 | 終點旗 | `public/art/items/goal_flag.png` | **32×64** | 高高的木桿頂端飄著金色星形旗，旗面有五角警長星 |
 | 檢查點旗 | `public/art/items/checkpoint_flag.png` | **24×48** | 較矮的木桿與紅色三角小旗（程式：未啟用時半透明，碰到後完全不透明） |
-| 門 | `public/art/items/door.png` | **24×32**（遊戲內放大畫成 52×56，比企鵝大；現有圖不用重生） | 小木門，圓拱門框，雪覆蓋在門框頂，門把是銅色，門上有小小的星形窗 |
+| 門 | `public/art/items/door.png` | **52×56**（原圖 `art_src/enemies/door.png`，`process_art.py` 輸出 4 倍） | 小木門，圓拱門框，雪覆蓋在門框頂，門把是銅色，門上有小小的星形窗 |
 
 - **透明**：洋紅去背；**提示詞骨架**：
 
@@ -149,13 +151,13 @@ Solid magenta (#FF00FF) background, no shadow, no gradient, no text, no frame.
 
 - **用途**：過場背景（`ui/CutscenePlayer.tsx` 依劇本的 `image` 指令載入，缺圖時露出預設夜空）。企鵝是程式疊上去的，**插圖裡不要畫藍企鵝與黑企鵝**。
 - **路徑**：`public/art/story/<名稱>.png`，共 9 張。
-- **最終尺寸**：**640×360**（16:9，不透明）。請生成 1280×720 或更大的 16:9 圖再用最近鄰／BOX 縮小。
+- **最終尺寸**：**1920×1080**（16:9，不透明；至少 1344×756）。過場是滿版顯示，**不要縮小**，直接把 Gemini 原圖存進去。`prologue_capture`、`prologue_depart`、`clue_w1`–`clue_w5` 目前是 640×360 舊圖放大的（`scripts/upscale_art.py`），需要重新生成。
 - **構圖要求**：畫面下方約 40% 是對話框與企鵝站的位置，**重要主體放在上半部**；下方留平靜的雪地或地面。
 - **提示詞骨架**：
 
 ```
 <共用風格前綴>
-Wide 16:9 background illustration for a story cutscene, 1280x720. Scene: <場景描述>.
+Wide 16:9 background illustration for a story cutscene, 1920x1080. Scene: <場景描述>.
 No characters, no text, no UI. Keep the lower 40% of the image calm (snow ground or dark sky)
 because a dialog box will cover it. Important details sit in the upper half.
 ```
@@ -172,7 +174,7 @@ because a dialog box will cover it. Important details sit in the upper half.
 | `clue_w4.png` | 珊瑚冰宮的水面，一頂深灰色牛仔帽漂在發光的水面上，水下是粉色與藍色的珊瑚；帽子放在中間偏右 | 黑企鵝的帽子 |
 | `clue_w5.png` | 雲端鐘塔的窗邊，窗外是雲海與遠處被暴風雲包圍的黑色要塞剪影，窗台上放著一枚發光的極光碎片（五角星形的碎片，綠藍色光）| 暴風要塞預告 |
 
-- **檢查重點**：九張風格與前面的圖塊／背景一致；沒有畫到企鵝；上半部重點明確、下方不雜；`clue_*` 的線索物件大到縮成 640×360 還看得清楚。
+- **檢查重點**：九張風格與前面的圖塊／背景一致；沒有畫到企鵝；上半部重點明確、下方不雜；`clue_*` 的線索物件夠大、一眼看得出是什麼。
 
 ---
 
@@ -180,9 +182,9 @@ because a dialog box will cover it. Important details sit in the upper half.
 
 > **2026-12-22 起操作角色照對話立繪的畫法（Claude Sonnet 5.6）**：藍企鵝的牛仔帽、警徽、張眼、笑眼、喙直接從 `art_src/portraits_1024/` 裁（`process_art.py` 的 `PORTRAIT_PARTS`、`HAPPY_EYES`）；立繪沒畫到或沒有的身體、翅膀、腳、腮紅與其他眼睛照著畫在 `art_src/svg/penguin/`（座標＝立繪像素，`render_svg.py` 輸出成 `art_src/penguin/drawn_<名稱>.png` → `DRAWN_PARTS`）。黑企鵝的身體與翅膀由藍色版換色。立繪改了要重跑 `process_art.py`，裁切框與 SVG 座標一起看。黑企鵝的警徽、領巾、牛仔帽與 8 頂能力帽仍是下面的 Gemini 圖。下文關於上述部件的規格是歷史紀錄。
 
-- **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）依 `geminiParts.ts` 的 `PART_LAYOUT`（每張圖的寬度與軸心）擺放，**不做自動對齊**；換圖時要一起重新量版位，並用 `?dev=character` 檢查。缺哪張就用程式版補哪張，可以分批放。
+- **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）依 `geminiParts.ts` 的 `PART_LAYOUT`（每張圖的寬度與軸心）擺放，**不做自動對齊**；換圖時要一起重新量版位，並用 `?dev=character` 檢查。圖一張都不能少（程式畫的 Q 版備援已於 2026-12-23 刪除）。
 - **原圖放哪**：`art_src/penguin/<檔名>.png`（洋紅底、1024 以上的正方形大圖即可，不用縮）。放好後跟我說一聲，或自己跑 `python scripts/process_art.py`（去背、裁邊、拆表格、輸出到 `public/art/penguin/`，並列出還缺哪些）。
-- **目前採用的圖**：身體、翅膀、腳、警徽、領巾、眼睛、牛仔帽、火焰帽、冰晶帽都從 `art_src/penguin/` 的合輯圖裁出，來源與裁切框在 `scripts/process_art.py` 的 `PENGUIN_CROPS`、`EYES`（身體例外：用單張 `blue_body.png`，黑企鵝身體由它換色）。下面的單張檔名只剩身體、喙、腮紅與 6 頂能力帽還在用；其他部件要換圖，請改裁切表。
+- **目前採用的圖**：身體、翅膀、腳、警徽、領巾、眼睛、牛仔帽、火焰帽、冰晶帽都從 `art_src/penguin/` 的合輯圖裁出，來源與裁切框在 `scripts/process_art.py` 的 `PENGUIN_CROPS`、`EYES`（身體、翅膀、腳、腮紅、眼睛、喙例外，見上面的說明）。下面的單張檔名只剩身體、喙、腮紅與 6 頂能力帽還在用；其他部件要換圖，請改裁切表。
 - **共用參考圖**：每次生成都**附上 `art_src/portraits_1024/blue_normal.png`**（黑企鵝用 `black_normal.png`）當角色與畫風參考，提示詞加一句 `Match the character design, colors and rendering style of the attached reference image exactly.`**身體例外**：不要附頭像，見 7.2.1。
 - **每張都要**：完整貼上上面的〈共用風格前綴〉，結尾固定加：`Solid magenta (#FF00FF) background, no shadow, no gradient, no text. Only this one part, centered, filling about 80% of the image, front view, perfectly upright.`（身體例外，見 7.2.1）
 - **關鍵**：這是「拆開的零件」，**不要**畫成完整的企鵝。每張只有該部件，其他部位（臉、翅膀、腳、帽子…）都不能出現。
@@ -237,7 +239,7 @@ centered, filling about 80% of the image, front view, perfectly upright.
 
 **使用方式**：
 
-1. 開**新對話**，只附 `art_src/penguin/ref_blue_full.png`。**不要附** `f56ef89f-….png`（舊的水滴形身體，ChatGPT 會照抄），也不要附 `blue_normal.png`（半身像，下半身會被切掉）。
+1. 開**新對話**，只附 `art_src/penguin/ref_blue_full.png`。不要附 `blue_normal.png`（半身像，下半身會被切掉）。
 2. 下面整段直接貼上，**不要加共用風格前綴**。做法是「編輯這張圖、把零件拿掉」，不是重新畫一隻。
 3. 畫布選直式 2:3。結果不對就開新對話重來。
 
@@ -290,7 +292,7 @@ Edit the attached image. Change ONLY the blue areas to near-black; this is a pur
 
 **檢查重點**：頭頂是完整圓形；頭和身體分得出來；藍色鼻樑還在、但沒有喙的殘影；沒有翅膀、腳、五官；底部完整、四邊都有洋紅空白。
 
-> 腳本直接讀 `art_src/penguin/blue_body.png`，`black_body` 由它自動換色，**黑企鵝不必另外生成**。換新的身體圖後跑 `python scripts/process_art.py body`；若尺寸或構圖不同，要同步改 `PENGUIN_CROPS` 的裁切框、`PART_LAYOUT` 與 `PenguinRig.ts` 的 `REST`（五官、翅膀、帽子、腳的位置）。
+> （歷史紀錄：舊的身體原圖已刪除，現在讀 `drawn_blue_body.png`）`black_body` 由它自動換色，**黑企鵝不必另外生成**。換新的身體圖後跑 `python scripts/process_art.py body`；若尺寸或構圖不同，要同步改 `PENGUIN_CROPS` 的裁切框、`PART_LAYOUT` 與 `PenguinRig.ts` 的 `REST`（五官、翅膀、帽子、腳的位置）。
 
 #### 7.2.2 棕色牛仔帽專用提示詞（`blue_hat_cowboy`）
 
@@ -360,7 +362,7 @@ Solid magenta (#FF00FF) background, no shadow, no gradient, no text.
 
 - **做法**：每個一張圖，程式圖片**一律朝右**（往左走時程式翻轉）。原圖放 `art_src/enemies/<檔名>.png`（洋紅底、1024 以上），跑 `python scripts/process_art.py` 後會去背、裁邊並**縮成下表的最終像素尺寸**（怪物底部貼齊、水平置中，所以腳會貼地）輸出到 `public/art/enemies/` 與 `public/art/items/`。缺圖時用程式繪製版。
 - **注意**：最終圖只有 16～32 px，請要求**形狀大而簡單、粗描邊、細節少**，縮小後才看得清楚。
-- **怪物世界觀**：冰霧海盜團＝被黑霧附身的可愛小動物。為了一眼看出是敵人，眼神帶一點**壞壞的表情（眉毛微斜）**，但仍然是 Q 版、不嚇人。
+- **怪物世界觀**：冰霧海盜團＝被黑霧附身的可愛小動物。為了一眼看出是敵人，眼神帶一點**壞壞的表情（眉毛微斜）**，但仍然可愛、不嚇人；**不要 Q 版大頭或扁平簡筆畫**，畫風比照 `art_src/portraits_1024/`。
 
 ### 8.1 提示詞骨架
 
@@ -393,7 +395,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 ## 9. W1 BOSS 與極光碎片（P8）
 
 - **做法**：同 §8（每個一張、洋紅底、**朝右**，原圖放 `art_src/enemies/` 或 `art_src/items/`…），`scripts/process_art.py` 已加入下表三項：把原圖放 `art_src/enemies/<檔名>.png`（極光碎片也放在 `art_src/enemies/`，腳本會輸出到 `public/art/items/`），執行 `python scripts/process_art.py` 後去背、裁邊並縮成最終尺寸。**缺圖時程式用簡單形狀補位**（目前畫面上的白色大熊就是補位）。
-- **BOSS 世界觀**：冰霧海盜團的猛獸，被黑霧附身的大熊。體型是玩家的 2–3 倍，要有壓迫感，但仍是 Q 版、圓滾滾、不嚇人。
+- **BOSS 世界觀**：冰霧海盜團的猛獸，被黑霧附身的大熊。體型是玩家的 2–3 倍，要有壓迫感，但仍圓滾滾、不嚇人；**不要 Q 版大頭或扁平簡筆畫**，畫風比照 `art_src/portraits_1024/`。
 
 | 原圖檔名 | 最終尺寸 | 輸出 | `<描述>` |
 |---|---|---|---|
@@ -437,7 +439,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ## 11. 6 種能力來源敵人（P9）
 
-- **做法**：同 §8（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 後去背、裁邊並縮成下表的最終像素尺寸（底部貼齊）輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`）。
+- **做法**：同 §8（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 後去背、裁邊並縮成下表的最終像素尺寸（底部貼齊）輸出到 `public/art/enemies/`。**圖不能缺**（沒有程式補位圖，`art.test.ts` 會檢查）。
 - **注意**：最終圖只有 20～32 px，請要求**形狀大而簡單、粗描邊、細節少**。
 - **提示詞骨架**：同 §8.1（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 結尾的洋紅底說明），`<描述>` 換成下表。這批敵人分屬不同世界（W2 仙人掌峽谷、W3 極光森林、W4 珊瑚冰宮），但都是「被黑霧附身的可愛小動物」：眼神帶一點壞壞的表情（眉毛微斜），不嚇人。**配色要和 W1 四隻（灰藍／橘／紅橘／白）以及彼此區分。**
 
@@ -464,7 +466,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ## 13. W2 仙人掌峽谷：新敵人與 BOSS（P10）
 
-- **做法**：同 §11（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的棕色小鳥、盤起來的黃蛇、乾草球就是補位）。
+- **做法**：同 §11（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**圖不能缺**（沒有程式補位圖，`art.test.ts` 會檢查）。
 - **配色**：西部沙漠，暖色為主（沙黃、赭紅、仙人掌綠），要和 W1 的冷色敵人、W2 已有的仙人掌槍手（綠）、炸彈螃蟹（紅）區分。都是「被黑霧附身的可愛動物」，眼神壞壞但不嚇人。
 
 | 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
@@ -500,7 +502,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ## 15. W3 極光森林：新敵人與 BOSS（P10）
 
-- **做法**：同 §11、§13（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的綠毛蟲、紫色貓頭鷹、紫色球就是補位）。
+- **做法**：同 §11、§13（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**圖不能缺**（沒有程式補位圖，`art.test.ts` 會檢查）。
 - **配色**：夜晚的極光森林，冷色為主（深紫、青綠、極光綠 `#9FF0D0`、螢光黃 `#FFE58A`），要和 W1 的雪白冷藍、W2 的沙黃暖色區分。W3 的其他敵人旋風蝙蝠（紫灰）、海狸工頭（棕）已有圖（§11）。都是「被黑霧附身的可愛動物」，眼神壞壞但不嚇人。風格前綴的配色改成 `cheerful night-forest palette (deep purple #6F55A8, lavender #E8DCF5, teal green #6FC9A4, aurora green #9FF0D0, glow yellow #FFE58A, warm wood brown #A86B3C)`（**W1 的前綴不用重生**）。
 
 | 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
@@ -536,7 +538,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ## 17. W4 珊瑚冰宮：新敵人與 BOSS（P10）
 
-- **做法**：同 §15（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的紫色海膽、深藍鮟鱇魚、黃色河豚球就是補位）。
+- **做法**：同 §15（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**圖不能缺**（沒有程式補位圖，`art.test.ts` 會檢查）。
 - **配色**：海底冰宮，冷暖對比（珊瑚粉 `#FF9FB5`、礁岩藍紫 `#5D6FA8`、冰晶淡青 `#C8ECFA`、燈籠暖黃 `#FFE58A`），要和 W1 雪白、W2 沙黃、W3 夜晚紫綠區分。W4 的電電鰻、傘傘水母已有圖（§11）。都是「被黑霧附身的可愛海洋動物」，眼神壞壞但不嚇人。風格前綴的配色改成 `cheerful coral-reef palette (coral pink #FF9FB5, reef blue-violet #5D6FA8, ice cyan #C8ECFA, deep navy #1B2448, lantern yellow #FFE58A)`（**W1 的前綴不用重生**）。
 
 | 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
@@ -564,7 +566,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 ## 19. W5 雲端鐘塔：新敵人與 BOSS（P10）
 
-- **做法**：同 §15 / §17（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**缺圖時用簡單形狀補位**（`art/enemyArt.ts`、`art/bossArt.ts`；目前畫面上的銅色海鷗、灰藍齒輪兵、紅色布穀鳥、黃銅齒輪球就是補位）。
+- **做法**：同 §15 / §17（每個一張、洋紅底、**朝右**），原圖放 `art_src/enemies/<檔名>.png`，跑 `python scripts/process_art.py` 縮成最終尺寸並輸出到 `public/art/enemies/`。**圖不能缺**（沒有程式補位圖，`art.test.ts` 會檢查）。
 - **配色**：雲端鐘塔，暖金屬對藍紫雲（黃銅 `#D9A05B`、金黃 `#FFD98A`、鐵灰藍 `#7D8BA8`、石磚藍紫 `#8A7FB8`、鐘面米白 `#FFF6DC`、布穀鳥紅 `#E2574C`），要和前面四個世界區分。風格前綴的配色改成 `cheerful clockwork-tower palette (brass #D9A05B, gold #FFD98A, iron blue-grey #7D8BA8, dusk violet #8A7FB8, clock-face cream #FFF6DC, cuckoo red #E2574C)`（**W1 的前綴不用重生**）。都是「被黑霧附身的發條玩具」：眼神壞壞但不嚇人，身上要看得到發條鑰匙或齒輪。
 
 | 原圖檔名 | 最終尺寸 | 用途 | `<描述>` |
@@ -605,9 +607,36 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | 名稱 | 存放路徑 | 遊戲內尺寸 | 造型 | 檢查重點 |
 |---|---|---|---|---|
 | fortress_far／mid／near | `public/art/bg/` | 高 360、左右無縫 | 暴風雲與閃電／城牆與亮窗塔樓、紅旗／礁石與鐵鏈 | 兩張接起來看不出接縫；不搶前景 |
-| baron_tusk | `public/art/enemies/` | 72×68 | 大海象：船長帽（骷髏徽）、眼罩、雙獠牙、紫色海盜大衣，朝右 | 獠牙與帽子縮小後看得出 |
+| baron_tusk | `public/art/enemies/` | 72×68 | Gemini 全身圖，照對話立繪畫（提示詞見下）；不能用半身立繪，會像半截埋在地裡 | 和對話頭像是同一隻 |
 | anchor | `public/art/enemies/` | 20×20 | 冰藍色船錨、深棕描邊 | 飛行中認得出是錨 |
-| pirate | `public/art/enemies/` | 18×18 | 灰藍色小海鳥海盜：紅頭巾、眼罩、橘喙 | 比男爵小很多、像可以套的東西 |
+| pirate | `public/art/enemies/` | 18×18 | 灰藍色小企鵝海盜：現用的企鵝部件換色＋男爵的船長帽 | 比男爵小很多、像可以套的東西 |
+
+#### 海象男爵全身圖提示詞（`baron_tusk`）
+
+存成 `art_src/enemies/baron_tusk.png`（覆蓋舊的），只附 `art_src/portraits_1024/baron_normal.png`。
+
+```
+The attached image is a half-body portrait of a walrus pirate captain. Draw the SAME character as a complete
+FULL-BODY game sprite, from the top of his hat down to his feet. Keep his face, tusks, whiskers, navy captain's
+hat with gold trim and snow, red headband, red neckerchief, navy coat with gold trim and gold buttons exactly
+the same: same colors, same thick dark-brown outline, same soft two-tone shading.
+Body: a big, heavy, barrel-shaped walrus standing upright on his own. Big round brown belly showing between the
+open coat fronts, a wide dark leather belt with a square gold buckle, coat tails reaching almost to the ground,
+two thick arms with brown flipper hands coming out of the coat sleeves with gold cuffs, and two short, wide,
+brown flipper feet planted flat on the ground, clearly visible below the coat.
+Pose: confident boss stance facing RIGHT in a three-quarter view, chest pushed out, feet apart, arms held
+slightly away from the body with the flipper hands in loose fists, ready to charge.
+Proportions: stocky and powerful, the head with the hat is about 40% of the total height. The whole figure is
+about as wide as it is tall. NOT chibi, no giant head on a tiny body, no flat clip-art look.
+The entire character is inside the picture with empty space on all four sides: nothing is cropped, both feet
+and the whole hat are visible. Both feet stand on the same horizontal line.
+Do not draw the purple smoke. No weapon, no anchor, no ground, no snow on the floor, no shadow, no other
+characters, no text, no watermark.
+Solid flat pure magenta background (#FF00FF), no gradient. Do not use magenta or purple on the character.
+Square 1:1 image, highest resolution available.
+```
+
+**檢查**：看得到兩隻腳而且踩在同一條線上、臉朝右、四邊都有洋紅空白、臉和對話頭像是同一隻。
 
 ### §21.1 最終章劇情與暗霧星靈
 
@@ -617,7 +646,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | fog_orb | `public/art/enemies/` | 16×16 | 小紫球、兩隻黃眼 | 小而可套 |
 | tentacle | `public/art/enemies/` | 22×72 | 由下往上的紫色觸手、淡紫吸盤 | 貼底、直立 |
 | spirit_normal | `public/art/portraits/` | 256×256 | 星靈臉部特寫 | 透明底 |
-| w6_baron／w6_seal／w6_ride／ending | `public/art/story/` | 640×360 不透明 | 男爵清醒／黑企鵝封進水晶／藍企鵝騎流星與五塊碎片／兩隻企鵝在極光下歡呼 | 角色畫在插圖裡，劇本不再疊舞台演員 |
+| w6_fortress | `public/art/story/` | 1920×1080 不透明 | `fortress4` 三層背景疊成的暴風要塞，沒有角色 | `w6_baron`、`w6_ride` 共用；企鵝由劇本的 `show` 放上舞台。`ending` 用 Gemini 圖，見 `UI_ART_PROMPTS.md` §12 |
 
 ### §21.2 最終戰第二階段：流星射擊
 
@@ -647,8 +676,8 @@ SVG 原稿在 `art_src/svg/enemies/`。
 |---|---|---|---|---|
 | shadow_far／mid／near | `public/art/bg/` | 高 360、左右無縫（圖 1440×720） | 日蝕亮邊、星點、遠山剪影／倒懸浮山、碎水晶、水晶山丘／最暗的碎水晶前景 | 兩張接起來看不出接縫；比角色和地形暗 |
 | dark_badge（暗星徽章） | `public/art/items/` | 24×24（圖 96×96） | 深紫五角星警徽、銀紫亮邊與角上圓珠、中央一點金光 | 在深色背景上縮小後仍看得出星形與金點 |
-| shadow_normal（暗影藍企鵝） | `public/art/portraits/` | 256×256 | 藍企鵝的影子版：深靛紫身體、淡紫灰肚子、發光淡青眼、深紫牛仔帽、暗色星徽，表情冷靜 | 構圖和大小比照 blue_normal；不裁邊（`process_art.py` 的 `"canvas"`） |
-| w7_clear | `public/art/story/` | 640×360 不透明（`render_svg.py --opaque` 直接輸出） | 藍企鵝和自己的影子背對鏡頭並肩坐在水晶山丘上，看地平線升起的極光 | 兩隻分得出是本體和影子 |
+| shadow_normal（暗影藍企鵝） | `public/art/portraits/` | 256×256 | `portraits_1024/blue_normal.png` 換成深紫色階、眼睛發光淡青 | 構圖和 blue_normal 相同；不裁邊（`process_art.py` 的 `"canvas"`） |
+| w7_aurora | `public/art/story/` | 1920×1080 不透明 | `shadow3` 三層背景疊成的暗面星極光，沒有角色 | `w7_clear` 用 |
 | shadow.png（圖塊集） | `public/art/tilesets/` | 144×16 | `python scripts/gen_shadow_tileset.py`：snow.png 改色，頂面 #b9a6f0／#7f6cc4、岩石 #433a6b／#2a2348、水晶 #c8f4ff／#5aa6c8 | 圖塊順序與 snow.png 相同 |
 
 ## 每關不同的背景與標題畫面（Claude Sonnet 5.6：SVG）

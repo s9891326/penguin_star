@@ -422,6 +422,7 @@ body,
   color: #ffd96b;
 }
 
+.pause-card .pause-level,
 .pause-card .codex-count {
   margin: 0;
   text-align: center;
@@ -495,6 +496,7 @@ body,
 
 .result-row {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: calc(3 * var(--u));
 }
@@ -626,18 +628,23 @@ body,
   font-size: calc(2.1 * var(--u));
 }
 
-/* 緞帶照原圖比例；字對齊緞帶中段（在圖的上半部） */
+/* 緞帶照原圖比例；紅色字帶的中線在圖高 31% 處，行高約中線的兩倍（字形比行中線略高，多補一點） */
 .pause-card.result-card h2 {
   box-sizing: border-box;
   align-self: center;
   flex-shrink: 0;
   width: calc(25 * var(--u));
   aspect-ratio: 662 / 219;
-  padding-top: calc(1.3 * var(--u));
+  line-height: calc(5.4 * var(--u));
   font-size: calc(2.8 * var(--u));
   background: url('/art/ui/ribbon.webp') center / 100% 100% no-repeat;
   color: #fff;
   text-shadow: 0 calc(0.2 * var(--u)) calc(0.3 * var(--u)) #5a1010;
+}
+
+/* 全形「！」右邊留白約 0.4 字寬，不扣掉的話整串字會偏左 */
+.result-card h2 .bang {
+  margin-right: -0.4em;
 }
 
 .result-stars {
@@ -1139,7 +1146,6 @@ body,
   width: 100%;
   height: 100%;
   object-fit: cover;
-  image-rendering: pixelated;
 }
 
 .cutscene-actor {
@@ -1278,10 +1284,17 @@ body,
   z-index: 20;
   overflow: hidden;
   pointer-events: auto;
-  background: linear-gradient(#0d1b3a, #274a7a 70%, #3f7f8c);
+  background:
+    url('/art/ui/credits.webp') center / cover no-repeat,
+    linear-gradient(#0d1b3a, #274a7a 70%, #3f7f8c);
   color: #fff6dd;
   font-size: calc(2.4 * var(--u));
   text-align: center;
+  /* 名單會捲過底部的雪地，沒有深色字影會看不清楚 */
+  text-shadow:
+    0 0 calc(0.4 * var(--u)) #0d1b3a,
+    0 0 calc(0.8 * var(--u)) #0d1b3a,
+    0 calc(0.15 * var(--u)) calc(0.2 * var(--u)) #0d1b3a;
 }
 
 .credits-roll {

@@ -6,7 +6,7 @@ import { PATROL_RANGE } from './w1'
 /** W3 新敵人：刺刺毛蟲（旋風蝙蝠、海狸工頭在 foes.ts）。 */
 export type W3Kind = 'spikyCaterpillar'
 
-/** 刺刺毛蟲：全身是刺、慢慢爬；套不起來（要用星星子彈或能力打倒）。 */
+/** 刺刺毛蟲：全身是刺、慢慢爬；套不起來，但套索抽得到。 */
 class SpikyCaterpillar extends Enemy {
   protected behave() {
     this.patrolWalk()

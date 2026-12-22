@@ -6,7 +6,7 @@ import type { Enemy, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { ANGLER_PHASES, dartAngles, icicleXs, nextAnglerAttack } from './bossLogic'
+import { ANGLER_MOVES, ANGLER_PHASES, AttackDeck, dartAngles, icicleXs } from './bossLogic'
 import type { AnglerAttack } from './bossLogic'
 import { SmallSnowball } from './SnowBear'
 import type { Hazard } from './SnowBear'
@@ -31,13 +31,19 @@ export const PUFFER: EnemyDef = {
   drop: 'star',
 }
 
-const MAX_HP = 10
+const MAX_HP = 24
 const WALL = 16
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { lights: 0.6, lunge: 0.9, geysers: 0.6 }
+const WINDUP = { lights: 0.6, lunge: 0.9, geysers: 0.6, rain: 0.6, double: 0.9 }
 const RECOVER = 0.8
 const LUNGE_RECOVER = 1.1
+/** 來回衝：第二次的預告時間 */
+const RELUNGE_WINDUP = 0.65
+const BUBBLE = { radius: 7, color: 0x9fe0ff, stroke: 0xffffff }
+/** 泡泡雨：幾顆、隔多久掉一顆 */
+const RAIN_COUNT = 9
+const RAIN_GAP = 0.18
 const MAX_MINIONS = 3
 const LIGHT_SPEED = 150
 const LIGHT_SPREAD = 0.7
@@ -119,19 +125,21 @@ class BubbleGeyser implements Hazard {
 }
 
 /**
- * 鮟鱇燈籠王（W4 BOSS）。懸浮在場地裡，三招輪流：頭上的燈籠射出光球扇形（同時變出可套的河豚球）
- * → 鎖定玩家的高度、預告一條線後橫衝過場地 → 地面冒出氣泡柱。
- * 血量剩一半進入第二階段：休息變短、光球變多、衝撞更快、氣泡柱更密、一次變兩顆河豚球。
+ * 鮟鱇燈籠王（W4 BOSS）。懸浮在場地裡：頭上的燈籠射出光球扇形（同時變出可套的河豚球）、
+ * 鎖定玩家的高度預告一條線後橫衝過場地、地面冒出氣泡柱、泡泡雨從一側掃到另一側。
+ * 血量剩一半進入第二階段：休息變短、光球變多、衝撞更快、氣泡柱更密、一次變兩顆河豚球，還會來回衝兩次。
  * 打倒牠的辦法：套住河豚球、吐成星星射向牠；衝撞時跳過去（或趴低）、氣泡柱看預告圈閃開。
  */
 export class AnglerKing extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: AnglerAttack = nextAnglerAttack(null)
+  private attack: AnglerAttack = 'lights'
+  private readonly deck = new AttackDeck(ANGLER_MOVES)
   private hazards: Hazard[] = []
   private minions: Enemy[] = []
   private landed = false
   private lungeY = 0
+  private lungesLeft = 0
   private bob = 0
   private lure: Phaser.GameObjects.Image
   private line?: Phaser.GameObjects.Rectangle
@@ -186,7 +194,7 @@ export class AnglerKing extends BossBase {
         if (this.timer <= 0) this.startWindup()
         break
       case 'windup':
-        if (this.attack === 'lunge') {
+        if (this.line) {
           this.approachY(this.lungeY)
           this.line?.setAlpha(Math.floor(this.timer * 10) % 2 ? 0.35 : 0.9)
         } else this.hover(hoverY)
@@ -256,7 +264,8 @@ export class AnglerKing extends BossBase {
 
   private startWindup() {
     this.facePlayer()
-    if (this.attack === 'lunge') this.markLunge()
+    this.attack = this.deck.next(this.phase)
+    if (this.attack === 'lunge' || this.attack === 'double') this.markLunge()
     this.sprite.setTint(WINDUP_TINT) // 預告：要出招了
     this.enter('windup', WINDUP[this.attack])
   }
@@ -282,9 +291,15 @@ export class AnglerKing extends BossBase {
         this.enter('recover', RECOVER)
         break
       case 'lunge':
+      case 'double':
+        this.lungesLeft = this.attack === 'double' ? 1 : 0
         this.line?.destroy()
         this.line = undefined
         this.enter('lunging', 0)
+        break
+      case 'rain':
+        this.rain()
+        this.enter('recover', RECOVER + RAIN_COUNT * RAIN_GAP)
         break
       case 'geysers': {
         const { arena } = this.bossCtx
@@ -299,7 +314,6 @@ export class AnglerKing extends BossBase {
         break
       }
     }
-    this.attack = nextAnglerAttack(this.attack)
   }
 
   private endLunge() {
@@ -310,7 +324,24 @@ export class AnglerKing extends BossBase {
       colors: [0xffffff, 0x9fe0ff],
       spread: 30,
     })
-    this.enter('recover', LUNGE_RECOVER)
+    if (this.lungesLeft === 0) return this.enter('recover', LUNGE_RECOVER)
+    // 來回衝：重新鎖定高度，再衝回來一次
+    this.attack = 'lunge'
+    this.facePlayer()
+    this.markLunge()
+    this.enter('windup', RELUNGE_WINDUP)
+  }
+
+  /** 泡泡雨：從離玩家比較遠的那一側開始，一顆接一顆掃過整個場地。 */
+  private rain() {
+    const { arena } = this.bossCtx
+    const slot = (arena.w - WALL * 2) / RAIN_COUNT
+    const fromLeft = this.playerDx() + this.body.center.x > arena.x + arena.w / 2
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const k = fromLeft ? i : RAIN_COUNT - 1 - i
+      const x = arena.x + WALL + slot * (k + 0.5)
+      this.later(i * RAIN_GAP, () => this.strike(x, this.floorY, BUBBLE))
+    }
   }
 
   /** 光球扇形：從頭上的燈籠射出，瞄著玩家、左右各散開一點。 */

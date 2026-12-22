@@ -1,4 +1,3 @@
-import '../art/abilityHats' // 確保每個能力的 hatKey 都已註冊造型
 import { bomb } from './bomb'
 import { fire } from './fire'
 import { hardhat } from './hardhat'

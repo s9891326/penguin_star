@@ -26,6 +26,7 @@ BACKGROUNDS = {
     "settings": "settings",
     "loading": "loading",
     "map_dark": "map_dark",
+    "credits": "credits",
 }
 
 # 原稿名稱 → {輸出名稱: 框}

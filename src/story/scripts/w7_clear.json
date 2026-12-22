@@ -3,7 +3,12 @@
   "commands": [
     {
       "type": "image",
-      "src": "w7_clear"
+      "src": "w7_aurora"
+    },
+    {
+      "type": "show",
+      "character": "blue",
+      "side": "left"
     },
     {
       "type": "say",

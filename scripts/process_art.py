@@ -124,6 +124,8 @@ ENEMIES = {
     "tumbleweed": ("enemies", (16, 16), "bottom"),
     "aurora_shard": ("items", (24, 24), "center"),
     "star": ("items", (16, 16), "center"),
+    "badge_shard": ("items", (24, 24), "center"),  # 原圖同 penguin/blue_badge.png
+    "door": ("items", (52, 56), "bottom"),  # 尺寸要和 LevelScene.ts 的 DOOR_W／DOOR_H 一致
     # P10 W2 道具（docs/ART_PROMPTS.md §14）
     "grapple_ring": ("items", (20, 28), "bottom"),
     "minecart": ("items", (36, 22), "bottom"),

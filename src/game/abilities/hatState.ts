@@ -4,7 +4,7 @@ import type { AbilityId } from './types'
  * 帽子狀態機（純邏輯）：
  *   none ─套索收進帽子→ full ─吸收→ ability（帶能力的敵人）或回 none（沒能力就只是吃掉）
  *                       └─吐星星→ none
- *   ability ─受傷→ none（能力帽彈飛，lost = abilityId）；─丟棄→ none；─撿回→ ability
+ *   ability ─受傷→ none（能力帽彈飛，lost = abilityId）；─丟棄→ none（留在地上，lost = abilityId）；─撿回→ ability
  * 帽子鼓鼓（full）時受傷不會失去收進去的東西。
  */
 export type HatState =
@@ -36,9 +36,9 @@ export function hurt(s: HatState): { state: HatState; lost: AbilityId | null } {
   return s.kind === 'ability' ? { state: HAT_NONE, lost: s.abilityId } : { state: s, lost: null }
 }
 
-/** 主動丟棄能力（C）：不會產生可撿回的帽子。 */
-export function discard(s: HatState): HatState {
-  return s.kind === 'ability' ? HAT_NONE : s
+/** 主動丟棄能力（C）：lost 為丟到地上的能力。 */
+export function discard(s: HatState): { state: HatState; lost: AbilityId | null } {
+  return s.kind === 'ability' ? { state: HAT_NONE, lost: s.abilityId } : { state: s, lost: null }
 }
 
 /** 撿回彈飛的能力帽：帽子鼓鼓時撿不了；已有別的能力就換成撿到的。 */

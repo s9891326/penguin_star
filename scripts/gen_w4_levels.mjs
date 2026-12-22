@@ -49,7 +49,7 @@ function w4_1() {
   L.current(62, 86, G, FLOOR - 1, 'right')
   L.snow(92, 112, 10, G - 1)
   L.plat(87, 91, 14)
-  flood(L, 92, 96, 21, FLOOR - 1)
+  flood(L, 92, 96, 20, FLOOR - 1)
   flood(L, 97, 101, G, FLOOR - 1)
   L.clear(97, 108, 14, G - 1)
   L.snow(113, 121, 0, G - 1)
@@ -65,7 +65,7 @@ function w4_1() {
   )
   L.hint(
     'urchin1',
-    '紅刺的海膽不能套，碰到會受傷。用星星子彈打，或從上面游過去。',
+    '紅刺的海膽套不走，碰到會受傷。不過套索抽得到牠，水裡也能用套索和能力！',
     14,
     20,
     G - 6,
@@ -106,9 +106,9 @@ function w4_1_reef() {
   lagoon(L, 10, 78)
   L.current(26, 66, G, FLOOR - 1, 'left') // 逆流
   // 頂到水面上的礁石要從底下鑽；海底的礁石可以躲水流
-  reef(L, 22, 24, 15, 20)
+  reef(L, 22, 24, 15, 19)
   reef(L, 34, 35, 21, FLOOR - 1)
-  reef(L, 52, 54, 15, 20)
+  reef(L, 52, 54, 15, 19)
   reef(L, 64, 65, 21, FLOOR - 1)
   flood(L, 42, 47, FLOOR, FLOOR + 1) // 海底的洞：碎片 2
 
@@ -141,9 +141,9 @@ function w4_1_grotto() {
   flood(L, 9, 57, 21, 27)
   L.clear(2, 14, 17, 20)
   L.current(20, 48, 21, 27, 'left')
-  reef(L, 24, 25, 5, 12)
+  reef(L, 24, 25, 5, 11)
   reef(L, 38, 39, 13, 15)
-  reef(L, 40, 42, 21, 24)
+  reef(L, 40, 42, 21, 23)
   reef(L, 28, 30, 25, 27)
 
   L.link(5, 9, 'w4_1')
@@ -180,9 +180,9 @@ function w4_1_end() {
   L.plat(18, 22, 12)
   // 電力閘門：珊瑚小屋裡有碎片 3
   L.power('reef', 'zap', 38, G - 1)
-  L.snow(42, 53, G - 4, G - 1)
-  L.clear(42, 51, G - 3, G - 1)
-  L.block('gate', 42, 42, G - 3, G - 1, { id: 'reef' })
+  L.snow(42, 53, G - 5, G - 1)
+  L.clear(42, 51, G - 4, G - 1)
+  L.block('gate', 42, 42, G - 4, G - 1, { id: 'reef' })
   lagoon(L, 60, 74)
 
   L.link(4, G - 1, 'w4_1_grotto')
@@ -201,7 +201,7 @@ function w4_1_end() {
   L.enemy('electricEel', 28, G - 1)
   L.shard(3, 48, G - 2)
   L.stars(44, G - 2, 3)
-  L.stars(43, G - 6, 9)
+  L.stars(43, G - 7, 9)
   L.checkpoint(56, G - 1)
   L.stars(62, 20, 10)
   L.enemy('umbrellaJelly', 67, 23)
@@ -351,7 +351,7 @@ function w4_2_well() {
   L.plat(12, 18, 28)
   // 水池 → 水道 → 潮汐井：井底低潮是乾的，漲潮時游上去，退潮前爬到井口
   flood(L, 33, 40, 32, 35)
-  flood(L, 41, 43, 33, 35)
+  flood(L, 41, 43, 32, 35)
   L.clear(44, 51, 6, 35)
   L.clear(52, 63, 6, 15)
   L.tide(44, 51, 16, 35, 20, 0)
@@ -470,9 +470,9 @@ function w4_3_rapids() {
   flood(L, 18, 72, 34, 40)
   L.clear(6, 22, 30, 33)
   // 礁石與水流
-  reef(L, 44, 46, 4, 11)
-  reef(L, 20, 22, 25, 27)
-  reef(L, 40, 41, 34, 37)
+  reef(L, 44, 46, 4, 10)
+  reef(L, 20, 22, 26, 27)
+  reef(L, 40, 41, 34, 36)
   reef(L, 54, 55, 38, 40)
   L.current(14, 64, 10, 14, 'right')
   L.current(12, 27, 22, 27, 'left')
@@ -564,9 +564,9 @@ function w4_3_end() {
   L.snow(0, 14, 9, 10) // 塔頂出來的高台
   L.plat(19, 23, 12)
   // 冰牆小屋：碎片 3
-  L.snow(36, 47, G - 4, G - 1)
-  L.clear(36, 45, G - 3, G - 1)
-  L.iceWall(36, 37, G - 3, G - 1)
+  L.snow(36, 47, G - 5, G - 1)
+  L.clear(36, 45, G - 4, G - 1)
+  L.iceWall(36, 37, G - 4, G - 1)
   // 兩片錯開的潮汐盆地 + 逆流的潟湖
   basin(L, 54, 62, 0)
   basin(L, 65, 73, 5)
@@ -582,7 +582,7 @@ function w4_3_end() {
   L.enemy('seal', 31, G - 1)
   L.shard(3, 43, G - 2)
   L.stars(39, G - 2, 3)
-  L.stars(37, G - 6, 9)
+  L.stars(37, G - 7, 9)
   L.checkpoint(51, G - 1)
   L.stars(56, FLOOR - 1, 5)
   L.enemy('spikyUrchin', 69, FLOOR - 1)

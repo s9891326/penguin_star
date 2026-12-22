@@ -6,7 +6,7 @@ import type { EnemyDef } from '../enemies/Enemy'
 import { pointInRects } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { BEAR_PHASES, icicleXs, nextAttack } from './bossLogic'
+import { AttackDeck, BEAR_MOVES, BEAR_PHASES, icicleXs } from './bossLogic'
 import type { BearAttack, BossPhase } from './bossLogic'
 
 /** 招式放出來的東西：自己更新，BOSS 被擊敗或玩家重生時清掉。 */
@@ -25,12 +25,15 @@ const BEAR: EnemyDef = {
   drop: 'star',
 }
 
-const MAX_HP = 10
+const MAX_HP = 20
 const WALL = 16 // 場地左右各有一格牆
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { throw: 0.6, roll: 0.7, quake: 0.6 }
+const WINDUP = { throw: 0.6, roll: 0.7, quake: 0.6, slide: 0.8, volley: 0.6 }
 const RECOVER = 0.7
+/** 腹滑撞牆後暈一下：玩家反擊的空檔 */
+const STUN = 1.3
+const SNOW_SHOT = { radius: 6, color: 0xf4fbff, stroke: 0x6fb3d9 }
 const JUMP_VELOCITY = 320
 const JUMP_VX_MAX = 150
 const MAX_MINIONS = 3
@@ -40,7 +43,7 @@ const ICICLE_FALL_SPEED = 300
 
 const WINDUP_TINT = 0xffd9b8
 
-type State = 'intro' | 'rest' | 'windup' | 'rolling' | 'jump' | 'recover'
+type State = 'intro' | 'rest' | 'windup' | 'rolling' | 'jump' | 'sliding' | 'recover'
 
 // ───────────── 招式放出來的東西 ─────────────
 
@@ -190,13 +193,15 @@ export class SmallSnowball extends Enemy {
 // ───────────── 滾雪球大熊 ─────────────
 
 /**
- * 滾雪球大熊（W1 BOSS）。三招輪流：丟小雪球（可套）→ 滾大雪球橫越場地 → 跳起震地、冰柱掉落。
- * 血量剩一半進入第二階段：休息變短、雪球變快、一次滾兩顆、多丟一顆小雪球、冰柱變多。
+ * 滾雪球大熊（W1 BOSS）。丟小雪球（可套）、滾大雪球橫越場地、跳起震地冰柱掉落、先畫預告線再腹滑衝撞
+ * （撞牆會暈一下，也會震落冰柱）。血量剩一半進入第二階段：休息變短、雪球變快、一次滾兩顆、
+ * 多丟一顆小雪球、冰柱變多，還會連續拋出好幾波雪球。
  */
 export class SnowBear extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: BearAttack = nextAttack(null)
+  private attack: BearAttack = 'throw'
+  private readonly deck = new AttackDeck(BEAR_MOVES)
   private hazards: Hazard[] = []
   private minions: Enemy[] = []
   private landed = false
@@ -255,6 +260,14 @@ export class SnowBear extends BossBase {
         if (!this.airborne && !b.blocked.down) this.airborne = true
         else if (this.airborne && b.blocked.down) this.land()
         break
+      case 'sliding':
+        b.velocity.x = this.dir * BEAR_PHASES[this.phase].slideSpeed
+        if (this.dir > 0 ? b.blocked.right : b.blocked.left) {
+          b.velocity.x = 0
+          this.land()
+          this.enter('recover', STUN)
+        }
+        break
       case 'recover':
         b.velocity.x = 0
         if (this.timer <= 0) this.enter('rest', BEAR_REST(this.phase))
@@ -293,6 +306,8 @@ export class SnowBear extends BossBase {
 
   private startWindup() {
     this.facePlayer()
+    this.attack = this.deck.next(this.phase)
+    if (this.attack === 'slide') this.markLine(this.floorY - 4)
     this.sprite.setTint(WINDUP_TINT) // 預告：要出招了
     this.enter('windup', WINDUP[this.attack])
   }
@@ -322,8 +337,20 @@ export class SnowBear extends BossBase {
         this.enter('jump', 0)
         break
       }
+      case 'slide':
+        this.clearMarks()
+        this.enter('sliding', 0)
+        break
+      case 'volley':
+        // 三波雪球，每一波都瞄準當下的位置、左右各多一顆
+        for (let i = 0; i < 3; i++)
+          this.later(i * 0.5, () => {
+            const x = this.body.center.x + this.playerDx()
+            for (const dx of [-75, 0, 75]) this.lob(x + dx, this.floorY, SNOW_SHOT)
+          })
+        this.enter('recover', RECOVER + 1.2)
+        break
     }
-    this.attack = nextAttack(this.attack)
   }
 
   private throwSnowball(i: number) {

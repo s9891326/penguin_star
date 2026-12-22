@@ -1,8 +1,10 @@
+import type Phaser from 'phaser'
 import { useSessionStore } from '../../../store/sessionStore'
 import { sfx } from '../../systems/audio'
 import { burst } from '../../systems/fx'
 import { Enemy } from '../enemies/Enemy'
 import type { EnemyContext, EnemyDef } from '../enemies/Enemy'
+import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import type { Rect } from '../playerLogic'
 import { bossPhase } from './bossLogic'
 import type { BossPhase } from './bossLogic'
@@ -24,6 +26,18 @@ export interface BossSpec {
   maxHp: number
 }
 
+/** 彈的外觀 */
+export interface ShotLook {
+  radius: number
+  color: number
+  stroke: number
+}
+
+const SHOCK_SPEED = 150
+const LOB_GRAVITY = 520
+/** 落點預告：先在地上閃這麼久才掉下來 */
+const STRIKE_WARN = 0.7
+
 /** 被打中後的無敵時間（避免一發星星連吃兩次傷害）。 */
 const HURT_INVULN = 0.5
 const DYING_TIME = 1.5
@@ -44,6 +58,10 @@ export abstract class BossBase extends Enemy {
   private dying = 0
   private dyingBurst = 0
   private defeated = false
+  /** 排好時間、還沒發生的招式片段（連發、第二波） */
+  private queue: { left: number; run: () => void }[] = []
+  /** 地上 / 空中的預告記號 */
+  private marks: Phaser.GameObjects.Shape[] = []
 
   constructor(ctx: BossContext, x: number, feetY: number, def: EnemyDef, spec: BossSpec) {
     super(ctx, x, feetY, def, [x, x])
@@ -70,6 +88,11 @@ export abstract class BossBase extends Enemy {
     this.invuln = Math.max(0, this.invuln - dt)
     if (this.dying > 0) return this.tickDying(dt)
     this.tick(dt)
+    for (const q of this.queue) q.left -= dt
+    const due = this.queue.filter((q) => q.left <= 0)
+    this.queue = this.queue.filter((q) => q.left > 0)
+    for (const q of due) q.run()
+    for (const m of this.marks) m.setAlpha(Math.floor(this.sway * 5) % 2 ? 0.35 : 0.9)
     this.sway += dt * (2 + Math.abs(this.body.velocity.x) * 0.08)
     this.sprite.setFlipX(this.dir < 0)
   }
@@ -113,6 +136,7 @@ export abstract class BossBase extends Enemy {
     this.dyingBurst = 0
     this.body.velocity.x = 0
     this.bossCtx.shake(600, 0.012)
+    this.cancelMoves()
     this.onDefeat()
   }
 
@@ -140,6 +164,95 @@ export abstract class BossBase extends Enemy {
       this.bossCtx.onDefeated(x, y)
       this.destroy()
     }
+  }
+
+  destroy() {
+    this.cancelMoves()
+    super.destroy()
+  }
+
+  private cancelMoves() {
+    this.queue = []
+    this.clearMarks()
+  }
+
+  // ───────────── 招式共用的零件 ─────────────
+
+  /** seconds 秒後執行；被打倒或重生時自動取消。 */
+  protected later(seconds: number, run: () => void) {
+    this.queue.push({ left: seconds, run })
+  }
+
+  /** 離最近玩家的水平距離（沒有人站著 = 0）。 */
+  protected playerDx() {
+    const p = this.bossCtx.nearestPlayer(this.body.center)
+    return p ? p.x + p.w / 2 - this.body.center.x : 0
+  }
+
+  /** 橫貫場地的預告線（衝撞用）；clearMarks() 收掉。 */
+  protected markLine(y: number) {
+    const { arena, scene } = this.bossCtx
+    this.marks.push(
+      scene.add.rectangle(arena.x + arena.w / 2, y, arena.w - 32, 6, 0xff7a7a, 0.6).setDepth(5),
+    )
+  }
+
+  protected clearMarks() {
+    for (const m of this.marks) m.destroy()
+    this.marks = []
+  }
+
+  /** 朝玩家跳過去，maxVx 是水平速度上限。 */
+  protected leapAtPlayer(velocity: number, maxVx: number) {
+    const airtime = (2 * velocity) / this.bossCtx.scene.physics.world.gravity.y
+    const vx = Math.max(-maxVx, Math.min(maxVx, this.playerDx() / airtime))
+    this.body.setVelocity(vx, -velocity)
+  }
+
+  /** 落地震波：左右各一道貼著地面跑出去，跳過去就躲得開。 */
+  protected shockwaves(floorY: number, look: ShotLook) {
+    for (const dir of [1, -1])
+      this.shoot(this.body.center.x + dir * 20, floorY - look.radius, {
+        vx: dir * SHOCK_SPEED,
+        vy: 0,
+        look,
+      })
+  }
+
+  /** 拋物線丟到 targetX 的地面。 */
+  protected lob(targetX: number, floorY: number, look: ShotLook, airtime = 1) {
+    const x = this.body.center.x + this.dir * 20
+    const y = this.body.top + 6
+    this.shoot(x, y, {
+      vx: (targetX - x) / airtime,
+      vy: (floorY - 8 - y) / airtime - (LOB_GRAVITY * airtime) / 2,
+      gravity: LOB_GRAVITY,
+      look,
+    })
+  }
+
+  /** 落點預告：x 的地上先閃紅圈，再從畫面上緣掉下一顆。 */
+  protected strike(x: number, floorY: number, look: ShotLook) {
+    const { arena, scene } = this.bossCtx
+    const mark = scene.add
+      .ellipse(x, floorY - 1, look.radius * 2 + 10, 6, 0xe2574c)
+      .setStrokeStyle(1.5, 0x3a2a20)
+      .setDepth(5)
+    this.marks.push(mark)
+    this.later(STRIKE_WARN, () => {
+      this.marks = this.marks.filter((m) => m !== mark)
+      mark.destroy()
+      this.shoot(x, arena.y + 6, { vx: 0, vy: 160, gravity: 420, look })
+    })
+  }
+
+  protected shoot(
+    x: number,
+    y: number,
+    shot: { vx: number; vy: number; gravity?: number; look: ShotLook },
+  ) {
+    const { vx, vy, gravity = 0, look } = shot
+    new EnemyProjectile(this.bossCtx, { x, y, vx, vy, gravity, ...look, life: 5 })
   }
 
   protected publish(banner: boolean) {

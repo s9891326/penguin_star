@@ -11,7 +11,7 @@ import { PenguinRig } from '../art/PenguinRig'
 import { DEFAULT_HAT } from '../art/penguinParts'
 import { sfx } from '../systems/audio'
 import type { SfxName } from '../systems/sounds'
-import { burst, dust, transformFx } from '../systems/fx'
+import { burst, dust, shockRing, transformFx } from '../systems/fx'
 import { CHARACTERS } from './characters'
 import type { Character } from './characters'
 import type { CharacterId } from '../../store/progressLogic'
@@ -50,7 +50,7 @@ export class Player implements AbilityHost {
   readonly rig: PenguinRig
   readonly character: Character
   readonly palette: PaletteId
-  /** 事件：hatLost({abilityId,x,y,facing})、abilityChanged(id|null)、hatState(state) */
+  /** 事件：hatLost({abilityId,x,y,facing,kept})（kept = 自己丟的）、abilityChanged(id|null)、hatState(state) */
   readonly events = new Phaser.Events.EventEmitter()
   state: PlayerState = 'idle'
   facing: 1 | -1 = 1
@@ -247,7 +247,12 @@ export class Player implements AbilityHost {
     return this.body.velocity
   }
 
+  /** 踩著地面；在水裡也算（能力在水中照地面的規則用）。 */
   get isOnFloor() {
+    return this.state === 'swim' || this.grounded
+  }
+
+  private get grounded() {
     return this.body.blocked.down || this.body.touching.down
   }
 
@@ -322,14 +327,7 @@ export class Player implements AbilityHost {
     this.cancelActions()
     // 能力帽彈飛：先記下位置再換回牛仔帽
     const { state, lost } = hatState.hurt(this.hat)
-    if (lost) {
-      this.events.emit('hatLost', {
-        abilityId: lost,
-        x: this.x,
-        y: this.body.top,
-        facing: this.facing,
-      })
-    }
+    if (lost) this.loseHat(lost, false)
     this.setHat(state)
     this.sliding = false
     if (this.crouched && this.canStand()) this.setCrouched(false)
@@ -349,7 +347,7 @@ export class Player implements AbilityHost {
     const b = this.body
     const inp = this.input
     const dir = (inp.isDown('right') ? 1 : 0) - (inp.isDown('left') ? 1 : 0)
-    let onFloor = this.isOnFloor
+    let onFloor = this.grounded
     const inWater = pointInRects(b.center.x, b.center.y, this.geo.water)
     this.shieldOn = false
 
@@ -373,8 +371,11 @@ export class Player implements AbilityHost {
 
     // ───────── 游泳 ─────────
     if (inWater) {
-      this.cancelActions()
+      this.swing = null
+      this.climbing = false
+      this.dashTime = 0
       this.updateSwim(dt, dir)
+      this.updateActions(dt)
       this.finish(false)
       return
     }
@@ -563,7 +564,7 @@ export class Player implements AbilityHost {
     this.buffer = 0
     this.dropTimer = 0
 
-    if (dir !== 0) this.facing = dir as 1 | -1
+    if (dir !== 0 && !this.lasso.active) this.facing = dir as 1 | -1
     b.velocity.x = approach(
       b.velocity.x,
       dir * t.swimSpeed * this.character.speedMul,
@@ -578,7 +579,7 @@ export class Player implements AbilityHost {
   private finish(onFloor: boolean) {
     this.wasOnFloor = onFloor
     this.vyLimit = Infinity
-    const override = this.state === 'hurt' || this.state === 'swim' ? undefined : this.overrides[0]
+    const override = this.state === 'hurt' ? undefined : this.overrides[0]
     if (override) this.play(override.name)
     else this.play(this.state === 'idle' && this.hat.kind === 'full' ? 'hatFull' : this.state)
     this.syncRig()
@@ -662,7 +663,7 @@ export class Player implements AbilityHost {
     this.events.emit('hatState', next)
   }
 
-  /** 中斷進行中的套索 / 能力 / 衝刺 / 覆蓋動畫（受傷、入水、重生）。 */
+  /** 中斷進行中的套索 / 能力 / 衝刺 / 覆蓋動畫（受傷、爬藤蔓、重生）。 */
   private cancelActions() {
     this.swing = null
     this.climbing = false
@@ -697,21 +698,48 @@ export class Player implements AbilityHost {
         break
       case 'ability':
         this.updateAbility(dt)
-        if (inp.justPressed('drop')) this.setHat(hatState.discard(this.hat))
+        if (inp.justPressed('drop')) this.discardHat()
         break
     }
   }
 
+  private loseHat(abilityId: AbilityId, kept: boolean) {
+    this.events.emit('hatLost', {
+      abilityId,
+      x: this.x,
+      y: this.body.top,
+      facing: this.facing,
+      kept,
+    })
+  }
+
+  /** C 丟帽：帽子往身後拋出去，留在地上。 */
+  private discardHat() {
+    const color = this.ability!.color
+    const { state, lost } = hatState.discard(this.hat)
+    this.loseHat(lost!, true)
+    this.setHat(state)
+    this.startAnim('throw', ACTIONS.throw.duration / 1000)
+    sfx('lassoThrow')
+    this.stretchV = 2
+    const top = this.body.top
+    shockRing(this.scene, this.x, top, 26, color)
+    burst(this.scene, this.x, top, { count: 10, colors: [color, 0xffffff], star: true, spread: 34 })
+  }
+
   private throwLasso() {
     const t = tuning
-    const ring = ringInReach(
-      this.link.rings(),
-      this.hand(),
-      this.facing,
-      t.ringReachX,
-      t.ringReachUp,
-      t.ringReachDown,
-    )
+    const inWater = this.state === 'swim' // 水裡盪不起來
+    const ring =
+      !inWater &&
+      ringInReach(
+        this.link.rings(),
+        this.hand(),
+        this.facing,
+        t.ringReachX,
+        t.ringReachUp,
+        t.ringReachDown,
+      )
     if (ring) return this.grabRing(ring)
     this.lasso.start()
     sfx('lassoThrow')
@@ -830,7 +858,12 @@ export class Player implements AbilityHost {
     if (up && b.center.y < vine.y + 6) return leave(0, -t.jumpVelocity * t.climbHop) // 爬到頂：翻上去
 
     const vy = ((down ? 1 : 0) - (up ? 1 : 0)) * t.climbSpeed
-    b.velocity.x = Math.max(-120, Math.min(120, (vine.x + vine.w / 2 - b.center.x) * 14))
+    // 身體比一格寬：藤蔓貼著實心台時往空的那邊讓 2px，不然頭會卡在台子底下
+    const mid = vine.x + vine.w / 2
+    const fits = (x: number) =>
+      !this.hitsSolid({ x: x - BODY_W / 2, y: b.position.y - 6, w: BODY_W, h: b.height + 6 })
+    const x = [mid, mid - 2, mid + 2].find(fits) ?? mid
+    b.velocity.x = Math.max(-120, Math.min(120, (x - b.center.x) * 14))
     b.velocity.y = vy
     this.flapsLeft = this.flapCap
     this.state = vy !== 0 ? 'flap' : 'idle'
@@ -886,14 +919,14 @@ export class Player implements AbilityHost {
     return { x: hand.x + this.facing * len, y: hand.y }
   }
 
-  /** 套索抽到抓不動的 BOSS：扣一點血，繩子收回。 */
+  /** 套索抽到抓不動的（BOSS、帶刺的怪）：扣一點血，繩子收回。 */
   private whip(from: number, to: number) {
     const box = this.sweep(from, to)
-    const boss = this.link
+    const foe = this.link
       .grabbables()
       .find((g) => g.alive && g.lassoDamage && overlaps(box, g.bounds()))
-    if (!boss) return
-    boss.damage(boss.lassoDamage!, this.facing)
+    if (!foe) return
+    foe.damage(foe.lassoDamage!, this.facing)
     this.lasso.retract()
   }
 

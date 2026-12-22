@@ -46,7 +46,7 @@ function PlayerPanel({ who, coop }: { who: SeatIndex; coop: boolean }) {
         </span>
         <div className="hud-hp" aria-label={`${coop ? `${who + 1}P ` : ''}血量 ${hp}`}>
           {Array.from({ length: maxHp }, (_, i) => (
-            <span key={i} className={i < hp ? (hp <= 2 ? 'low' : 'on') : ''} />
+            <span key={i} className={i < hp ? (hp <= 1 ? 'low' : 'on') : ''} />
           ))}
         </div>
       </div>

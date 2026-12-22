@@ -11,7 +11,7 @@ import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import { approach } from '../playerLogic'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { dartAngles, mirrored, nextShadowAttack, SHADOW_PHASES } from './bossLogic'
+import { AttackDeck, dartAngles, mirrored, SHADOW_MOVES, SHADOW_PHASES } from './bossLogic'
 import type { Footprint, ShadowAttack } from './bossLogic'
 import { SmallSnowball } from './SnowBear'
 
@@ -36,17 +36,23 @@ const DARK_STAR: EnemyDef = {
   drop: 'star',
 }
 
-const MAX_HP = 16
+const MAX_HP = 34
 const RIG_SCALE = 0.75
 const TINT = 0x8a74e8
 const WINDUP_TINT = 0xff8ad0
 const STAR_TINT = 0x8a5ad8
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { stars: 0.55, lasso: 0.7 }
+const WINDUP = { stars: 0.55, lasso: 0.7, dash: 0.7, slam: 0.6 }
 const RECOVER = 0.6
 const MAX_STARS = 3
 const BOLT_SPEED = 110
+const DASH_SPEED = 430
+const WALL = 28 // 場地邊緣到身體中心
+/** 重壓：起跳速度、重力 */
+const SLAM_VELOCITY = 430
+const SLAM_GRAVITY = 1000
+const SHOCK = { radius: 7, color: 0x9a6ad8, stroke: 0x2b1c3f }
 /** 影子套索：伸出去的長度與速度 */
 const ROPE_RANGE = 190
 const ROPE_SPEED = 420
@@ -97,7 +103,7 @@ class ShadowClone extends Enemy {
   follow(dt: number, to: { x: number; feetY: number }, floorY: number) {
     this.age += dt
     const [dx, dy] = [to.x - this.rig.x, to.feetY - this.rig.y]
-    this.body.reset(to.x, to.feetY - this.sprite.displayHeight / 2)
+    this.place(to.x, to.feetY)
     this.rig.setPosition(to.x, to.feetY).setAlpha(0.55 * Math.min(1, this.age / CLONE_FADE_IN))
     if (Math.abs(dx) > 0.4) this.rig.setFacing(dx > 0 ? 'right' : 'left')
     const action = moveAction(dx, dy, Math.abs(dy) < 0.5 || to.feetY >= floorY - 1)
@@ -114,17 +120,26 @@ class ShadowClone extends Enemy {
   }
 }
 
-type State = 'intro' | 'mirror' | 'windup' | 'rope' | 'recover'
+const WINDUP_POSE: Record<ShadowAttack, ActionName> = {
+  stars: 'hatFull',
+  lasso: 'aim',
+  dash: 'crouch',
+  slam: 'crouch',
+}
+
+type State = 'intro' | 'mirror' | 'windup' | 'rope' | 'dash' | 'slam' | 'recover'
 
 /**
  * 暗影藍企鵝（W7 隱藏 BOSS）。平常在場地另一側左右相反地重演玩家剛才的移動，碰到會受傷；
- * 隔一陣子停下來出招：吐黑星（可以套住吐回去）→ 影子套索（搶走能力帽，打中牠就掉回來）。
- * 血量剩一半：延遲變短、黑星變多並多一組彈，還會叫出一個只會鏡像移動的分身。
+ * 隔一陣子停下來出招：吐黑星（可以套住吐回去）、影子套索（搶走能力帽，打中牠就掉回來）、
+ * 影子衝刺（地上先有預告線，跳過去）。血量剩一半：延遲變短、黑星變多並多一組彈、
+ * 會跳起來重壓震出兩道影子，還會叫出一個只會鏡像移動的分身。
  */
 export class ShadowPenguin extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: ShadowAttack = nextShadowAttack(null)
+  private attack: ShadowAttack = 'stars'
+  private readonly deck = new AttackDeck(SHADOW_MOVES)
   private now = 0
   private history: Footprint[] = []
   private stars: Enemy[] = []
@@ -132,6 +147,9 @@ export class ShadowPenguin extends BossBase {
   private cloneTimer = 0
   private stolen: string | null = null
   private rope = 0
+  /** 重壓時的速度 */
+  private slamVx = 0
+  private slamVy = 0
   private ropeBack = false
   private ropeHit = false
   private x: number
@@ -174,8 +192,10 @@ export class ShadowPenguin extends BossBase {
       case 'mirror':
         this.follow(dt)
         if (this.timer > 0) break
+        this.attack = this.deck.next(this.phase)
         this.rig.setTint(WINDUP_TINT) // 預告：要出招了
-        this.rig.play(this.attack === 'lasso' ? 'aim' : 'hatFull')
+        this.rig.play(WINDUP_POSE[this.attack])
+        if (this.attack === 'dash') this.markLine(this.floorY - 4)
         this.enter('windup', WINDUP[this.attack])
         break
       case 'windup':
@@ -186,12 +206,18 @@ export class ShadowPenguin extends BossBase {
       case 'rope':
         this.tickRope(dt)
         break
+      case 'dash':
+        this.tickDash(dt)
+        break
+      case 'slam':
+        this.tickSlam(dt)
+        break
       case 'recover':
         this.land(dt)
         if (this.timer <= 0) this.enter('mirror', SHADOW_PHASES[this.phase].mirror)
         break
     }
-    this.body.reset(this.x, this.feetY - this.sprite.displayHeight / 2)
+    this.place(this.x, this.feetY)
     this.rig.setPosition(this.x, this.feetY).setFacing(this.dir > 0 ? 'right' : 'left')
   }
 
@@ -302,18 +328,58 @@ export class ShadowPenguin extends BossBase {
 
   private fire() {
     this.rig.setTint(TINT)
-    if (this.attack === 'stars') {
-      this.rig.play('spit')
-      this.spitStars()
-      this.enter('recover', RECOVER)
-    } else {
-      this.rig.play('lasso')
-      sfx('lassoThrow')
-      this.rope = 0
-      this.ropeBack = this.ropeHit = false
-      this.enter('rope', 0)
+    switch (this.attack) {
+      case 'stars':
+        this.rig.play('spit')
+        this.spitStars()
+        this.enter('recover', RECOVER)
+        break
+      case 'lasso':
+        this.rig.play('lasso')
+        sfx('lassoThrow')
+        this.rope = 0
+        this.ropeBack = this.ropeHit = false
+        this.enter('rope', 0)
+        break
+      case 'dash':
+        this.clearMarks()
+        this.rig.play('slide')
+        sfx('slide')
+        this.enter('dash', 0)
+        break
+      case 'slam': {
+        this.rig.play('jump')
+        sfx('jump')
+        this.slamVx = this.playerDx() / ((2 * SLAM_VELOCITY) / SLAM_GRAVITY)
+        this.slamVy = -SLAM_VELOCITY
+        this.enter('slam', 0)
+        break
+      }
     }
-    this.attack = nextShadowAttack(this.attack)
+  }
+
+  /** 影子衝刺：貼著地面一路衝到牆邊。 */
+  private tickDash(dt: number) {
+    const { arena } = this.bossCtx
+    this.feetY = this.floorY
+    const edge = this.dir > 0 ? arena.x + arena.w - WALL : arena.x + WALL
+    this.x = approach(this.x, edge, DASH_SPEED * dt)
+    if (this.x === edge) this.enter('recover', RECOVER)
+  }
+
+  /** 重壓：跳到玩家頭上落下，著地震出兩道貼地的影子。 */
+  private tickSlam(dt: number) {
+    const { arena } = this.bossCtx
+    this.x = Math.max(arena.x + WALL, Math.min(arena.x + arena.w - WALL, this.x + this.slamVx * dt))
+    this.slamVy += SLAM_GRAVITY * dt
+    this.feetY += this.slamVy * dt
+    if (this.feetY < this.floorY) return
+    this.feetY = this.floorY
+    this.rig.play('crouch')
+    sfx('land')
+    this.bossCtx.shake(250, 0.01)
+    this.shockwaves(this.floorY, SHOCK)
+    this.enter('recover', RECOVER + 0.3)
   }
 
   private spitStars() {

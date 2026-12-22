@@ -41,6 +41,14 @@ describe('劇本驗證', () => {
     }
   })
 
+  it('劇本用到的背景插圖都有檔案', () => {
+    const files = Object.keys(import.meta.glob('/public/art/story/*.png'))
+    const used = SCRIPTS.flatMap((s) => s.commands).flatMap((c) =>
+      c.type === 'image' && c.src ? [`/public/art/story/${c.src}.png`] : [],
+    )
+    expect(used.filter((f) => !files.includes(f))).toEqual([])
+  })
+
   it.each([
     [{ type: 'say', speaker: 'blue', expression: 'angry', text: 'x' }, '沒有表情'],
     [{ type: 'say', speaker: 'nobody', text: 'x' }, '未知的說話者'],

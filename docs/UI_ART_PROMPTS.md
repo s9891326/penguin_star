@@ -191,3 +191,48 @@ Flat front view, evenly lit. Background is solid pure magenta #FF00FF everywhere
 No glow, no drop shadow and no soft edges spilling onto the magenta. Wide empty magenta space between
 items, none touching or overlapping. Absolutely no text, no letters, no numbers.
 ```
+
+## 11. 片尾名單背景
+
+存成 `art_src/ui/credits.png`。破關後片尾名單會在畫面**中間**由下往上捲，所以角色放左右兩側、中間留空。
+
+**這張要附三張圖**：`art_src/ui/title_gemini.webp`（畫風）、`art_src/penguin/ref_blue_full.png`（藍企鵝）、`art_src/portraits_1024/black_normal.png`（黑企鵝）。
+
+```
+Image 1 is the STYLE REFERENCE: same polished mobile-game key art, soft painterly shading, crisp friendly
+shapes, warm golden rim light, palette of deep navy, sky blue, snow white, gold and orange.
+Image 2 is the BLUE PENGUIN and image 3 is the BLACK PENGUIN. Draw exactly these two characters: same
+faces, same body proportions, same hats, same badges, same red scarf on the black penguin. Do NOT make them
+chibi: no oversized head, no tiny body, no flat vector or clip-art look. Ignore the magenta backgrounds.
+Scene: the night after the adventure is won. The two penguin sheriffs, reunited, sit side by side on a snowy
+hilltop in the LOWER LEFT, seen from a three-quarter view, smiling and looking up at the sky; the blue one
+raises a wing toward the aurora. In the LOWER RIGHT, far below in the valley, a small snowy town glows with
+warm windows and festival lights. A huge brilliant green, teal and violet aurora fills the upper sky with
+many stars and one golden shooting star at the upper left.
+Composition: characters stay inside the left 28% of the width, the town inside the right 28%. The whole
+central column (from 30% to 70% of the width, from top to bottom) is calm, dark navy and low-contrast, because
+light-colored credits text scrolls over it. Keep the top right corner empty.
+Wide 16:9 landscape, highest resolution available. Absolutely no text, no letters, no numbers, no buttons,
+no panels, no UI, no logo, no watermark.
+```
+
+**檢查**：兩隻企鵝和頭像是同一種畫風、不是大頭 Q 版；黑企鵝有紅領巾和銀徽章；中間那一條夠暗、沒有東西。
+
+## 12. 結局過場背景
+
+存成 `art_src/ui/ending.png`。打倒最終 BOSS 後的對話背景，直接複製成 `public/art/story/ending.png`。兩隻企鵝由程式站在左右兩側，**圖上不要畫角色**，下方 40% 會被對話框蓋住。
+
+附上 `art_src/story_1344/prologue_festival.png`（同一個小鎮）。
+
+```
+Use the attached image as the reference for the SAME snowy village, same art style, same line work and
+same soft painterly shading. Draw that village at the moment the light returns after the adventure is won.
+Scene: the village square at dawn seen from the front, with a round stone fountain in the center, frozen but
+sparkling, cozy snow-roofed wooden houses on both sides with warm windows, colorful bunting and string
+lights. The sky is turning from deep navy to soft pink and gold at the horizon, with a huge bright green and
+violet aurora and countless glittering star fragments gently falling like confetti.
+Keep all important details in the upper 60% of the image. The lower 40% is plain calm snow, because a dialog
+box covers it. Leave open snowy space at the left and right of the fountain for two characters to stand.
+No characters, no animals, no snowmen, no text, no letters, no UI, no watermark.
+Wide 16:9 landscape, highest resolution available.
+```

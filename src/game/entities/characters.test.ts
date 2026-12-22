@@ -11,10 +11,10 @@ describe('角色資料', () => {
     expect(height).toBeGreaterThanOrEqual(7 * TILE_SIZE)
   })
 
-  it('黑企鵝比較快、比較脆、拍翅比較少', () => {
+  it('兩隻都是 3 格血；黑企鵝比較快、拍翅比較少', () => {
     const { blue, black } = CHARACTERS
     expect(black.speedMul).toBeGreaterThan(blue.speedMul)
-    expect(black.maxHp).toBe(5)
+    expect([blue.maxHp, black.maxHp]).toEqual([3, 3])
     expect(t.flapMax + black.flapDelta).toBe(3)
   })
 })

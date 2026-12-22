@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ACTIONS } from '../art/animations'
-import { PALETTES } from '../art/palettes'
-import { getPartArt, hatKeys } from '../art/penguinParts'
+import { HAT_KEYS } from '../art/penguinParts'
 import { Lasso } from '../systems/lasso'
 import type { LassoParams } from '../systems/lasso'
 import { DEFAULT_TUNING } from '../entities/playerTuning'
@@ -63,9 +62,12 @@ describe('帽子狀態機', () => {
   })
 
   it('丟棄只對能力帽有效，而且不會留下可撿的帽子', () => {
-    expect(hat.discard({ kind: 'ability', abilityId: 'fire' })).toEqual(hat.HAT_NONE)
+    expect(hat.discard({ kind: 'ability', abilityId: 'fire' })).toEqual({
+      state: hat.HAT_NONE,
+      lost: 'fire',
+    })
     const full = hat.grab(hat.HAT_NONE, 'fire')
-    expect(hat.discard(full)).toBe(full)
+    expect(hat.discard(full)).toEqual({ state: full, lost: null })
   })
 
   it('撿回彈飛的帽子：鼓帽時撿不了，有別的能力時換成撿到的', () => {
@@ -170,15 +172,8 @@ describe('能力註冊表', () => {
     expect(getAbility(null)).toBeNull()
   })
 
-  it('每個能力的 hatKey 都有帽子造型，兩套調色盤都畫得出來', () => {
-    for (const a of allAbilities()) {
-      expect(hatKeys()).toContain(a.hatKey)
-      for (const p of Object.values(PALETTES)) {
-        const art = getPartArt(p, 'hat', a.hatKey)
-        expect(art, `${p.id}/${a.hatKey}`).not.toBeNull()
-        expect(art!.svg).toContain(`viewBox="0 0 ${art!.w} ${art!.h}"`)
-      }
-    }
+  it('每個能力的 hatKey 都有帽子造型', () => {
+    for (const a of allAbilities()) expect(HAT_KEYS).toContain(a.hatKey)
   })
 
   it('每個能力都有圖鑑說明與操作方式，攻擊動作存在', () => {
@@ -300,6 +295,36 @@ describe('神槍手帽', () => {
     const { host, log } = fakeHost()
     useAbility('sharpshooter', { ...host, facing: -1 }, 0)
     expect(log.launched[0].vx).toBeLessThan(0)
+  })
+})
+
+describe('火焰帽', () => {
+  it('空中只能衝刺一次，再按改成邊落邊噴火；落地恢復', () => {
+    const fire = getAbility('fire')!
+    const target = fakeTarget(130)
+    const { host } = fakeHost({ onFloor: false, targets: [target] })
+    let dashes = 0
+    const air: AbilityHost = { ...host, dash: () => void dashes++ }
+    const rt = newRuntime()
+    const press = () => {
+      fire.onActivate?.(air, rt)
+      for (let i = 0; i < 30; i++) {
+        fire.onHold?.(air, rt, 1 / 60)
+        fire.update?.(air, rt, 1 / 60)
+      }
+      fire.onRelease?.(air, rt, false)
+    }
+    press()
+    expect(dashes).toBe(1)
+    const hits = target.damaged.length
+    press()
+    press()
+    expect(dashes).toBe(1)
+    expect(target.damaged.length).toBeGreaterThan(hits)
+
+    fire.update?.({ ...air, isOnFloor: true }, rt, 1 / 60)
+    press()
+    expect(dashes).toBe(2)
   })
 })
 

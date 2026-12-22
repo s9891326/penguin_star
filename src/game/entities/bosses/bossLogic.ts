@@ -7,23 +7,67 @@ export function bossPhase(hp: number, maxHp: number): BossPhase {
   return hp <= maxHp / 2 ? 2 : 1
 }
 
-/** 滾雪球大熊的三種招式，照順序輪流使用。 */
-export type BearAttack = 'throw' | 'roll' | 'quake'
-export const BEAR_ORDER: readonly BearAttack[] = ['throw', 'roll', 'quake']
+/** 招式表：第一招是「丟出可以套的東西」；第二階段多解鎖幾招。 */
+export type MoveSet<T extends string> = Record<BossPhase, readonly T[]>
 
-/** 下一招（第一次從丟小雪球開始，讓玩家一開場就有東西可以套）。 */
-export function nextAttack(prev: BearAttack | null): BearAttack {
-  if (prev === null) return BEAR_ORDER[0]
-  return BEAR_ORDER[(BEAR_ORDER.indexOf(prev) + 1) % BEAR_ORDER.length]
+/**
+ * 出招順序：每 every 招一定有一次第一招（玩家才一直有東西可以套），
+ * 中間從其餘的招式洗牌輪流，全部出過一遍才會重來，也不會連續出同一招。
+ */
+export class AttackDeck<T extends string> {
+  private readonly moves: MoveSet<T>
+  private readonly every: number
+  private readonly rand: () => number
+  private count = 0
+  private bag: T[] = []
+  private phase: BossPhase = 1
+  private last: T | null = null
+
+  constructor(moves: MoveSet<T>, every = 3, rand: () => number = Math.random) {
+    this.moves = moves
+    this.every = every
+    this.rand = rand
+  }
+
+  next(phase: BossPhase): T {
+    const [first, ...rest] = this.moves[phase]
+    if (this.count++ % this.every === 0) return first
+    if (this.bag.length === 0 || phase !== this.phase) {
+      this.phase = phase
+      this.bag = rest
+        .map((move) => ({ move, at: this.rand() }))
+        .sort((a, b) => a.at - b.at)
+        .map((m) => m.move)
+      if (this.bag[0] === this.last) this.bag.push(this.bag.shift()!)
+    }
+    this.last = this.bag.shift()!
+    return this.last
+  }
 }
+
+const withExtra = <T extends string>(base: readonly T[], ...extra: T[]): MoveSet<T> => ({
+  1: base,
+  2: [...base, ...extra],
+})
+
+/** 滾雪球大熊：丟小雪球、滾大雪球、跳起震地、腹滑衝撞；半血後多了雪球連投。 */
+export type BearAttack = 'throw' | 'roll' | 'quake' | 'slide' | 'volley'
+export const BEAR_MOVES = withExtra<BearAttack>(['throw', 'roll', 'quake', 'slide'], 'volley')
 
 /** 每個階段的數值。 */
 export const BEAR_PHASES: Record<
   BossPhase,
-  { rest: number; ballSpeed: number; balls: number; icicles: number; throws: number }
+  {
+    rest: number
+    ballSpeed: number
+    balls: number
+    icicles: number
+    throws: number
+    slideSpeed: number
+  }
 > = {
-  1: { rest: 1.3, ballSpeed: 120, balls: 1, icicles: 3, throws: 1 },
-  2: { rest: 0.8, ballSpeed: 175, balls: 2, icicles: 5, throws: 2 },
+  1: { rest: 1.3, ballSpeed: 120, balls: 1, icicles: 3, throws: 1, slideSpeed: 200 },
+  2: { rest: 0.8, ballSpeed: 175, balls: 2, icicles: 5, throws: 2, slideSpeed: 260 },
 }
 
 /**
@@ -35,15 +79,9 @@ export function icicleXs(min: number, max: number, count: number, rand: () => nu
   return Array.from({ length: count }, (_, i) => min + slot * (i + 0.15 + rand() * 0.7))
 }
 
-/** 響尾蛇鏢客的三種招式，照順序輪流使用。 */
-export type SnakeAttack = 'dart' | 'dash' | 'spikes'
-export const SNAKE_ORDER: readonly SnakeAttack[] = ['dart', 'dash', 'spikes']
-
-/** 下一招（第一次從射飛鏢開始：同時會丟出可以套的滾草球）。 */
-export function nextSnakeAttack(prev: SnakeAttack | null): SnakeAttack {
-  if (prev === null) return SNAKE_ORDER[0]
-  return SNAKE_ORDER[(SNAKE_ORDER.indexOf(prev) + 1) % SNAKE_ORDER.length]
-}
+/** 響尾蛇鏢客：射飛鏢（丟滾草球）、衝撞、地刺、撲跳震地；半血後多了一圈飛鏢。 */
+export type SnakeAttack = 'dart' | 'dash' | 'spikes' | 'leap' | 'rattle'
+export const SNAKE_MOVES = withExtra<SnakeAttack>(['dart', 'dash', 'spikes', 'leap'], 'rattle')
 
 /** 響尾蛇鏢客每個階段的數值。 */
 export const SNAKE_PHASES: Record<
@@ -54,34 +92,25 @@ export const SNAKE_PHASES: Record<
   2: { rest: 0.75, darts: 5, dashSpeed: 290, spikes: 5, tumbleweeds: 2 },
 }
 
-/** 貓頭鷹魔術師的三種招式，照順序輪流使用。 */
-export type OwlAttack = 'cards' | 'vanish' | 'feathers'
-export const OWL_ORDER: readonly OwlAttack[] = ['cards', 'vanish', 'feathers']
+/** 貓頭鷹魔術師：魔術牌（變魔法球）、消失俯衝、羽毛雨、橫向羽毛；半血後會連續俯衝三次。 */
+export type OwlAttack = 'cards' | 'vanish' | 'feathers' | 'gale' | 'blink'
+export const OWL_MOVES = withExtra<OwlAttack>(['cards', 'vanish', 'feathers', 'gale'], 'blink')
 
-/** 下一招（第一次從魔術牌開始：同時會變出可以套的魔法球）。 */
-export function nextOwlAttack(prev: OwlAttack | null): OwlAttack {
-  if (prev === null) return OWL_ORDER[0]
-  return OWL_ORDER[(OWL_ORDER.indexOf(prev) + 1) % OWL_ORDER.length]
-}
-
-/** 貓頭鷹魔術師每個階段的數值：魔術牌數、消失後落下的速度、羽毛數、魔法球數。 */
+/** 貓頭鷹魔術師每個階段的數值：魔術牌數、消失後落下的速度、羽毛數、魔法球數、橫向羽毛數。 */
 export const OWL_PHASES: Record<
   BossPhase,
-  { rest: number; cards: number; diveSpeed: number; feathers: number; orbs: number }
+  { rest: number; cards: number; diveSpeed: number; feathers: number; orbs: number; gale: number }
 > = {
-  1: { rest: 1.2, cards: 3, diveSpeed: 330, feathers: 5, orbs: 1 },
-  2: { rest: 0.75, cards: 5, diveSpeed: 440, feathers: 8, orbs: 2 },
+  1: { rest: 1.2, cards: 3, diveSpeed: 330, feathers: 5, orbs: 1, gale: 4 },
+  2: { rest: 0.75, cards: 5, diveSpeed: 440, feathers: 8, orbs: 2, gale: 6 },
 }
 
-/** 鮟鱇燈籠王的三種招式，照順序輪流使用。 */
-export type AnglerAttack = 'lights' | 'lunge' | 'geysers'
-export const ANGLER_ORDER: readonly AnglerAttack[] = ['lights', 'lunge', 'geysers']
-
-/** 下一招（第一次從光球開始：同時會變出可以套的河豚球）。 */
-export function nextAnglerAttack(prev: AnglerAttack | null): AnglerAttack {
-  if (prev === null) return ANGLER_ORDER[0]
-  return ANGLER_ORDER[(ANGLER_ORDER.indexOf(prev) + 1) % ANGLER_ORDER.length]
-}
+/** 鮟鱇燈籠王：光球（變河豚球）、衝撞、氣泡柱、由一側掃到另一側的泡泡雨；半血後會來回衝兩次。 */
+export type AnglerAttack = 'lights' | 'lunge' | 'geysers' | 'rain' | 'double'
+export const ANGLER_MOVES = withExtra<AnglerAttack>(
+  ['lights', 'lunge', 'geysers', 'rain'],
+  'double',
+)
 
 /** 鮟鱇燈籠王每個階段的數值：光球數、衝撞速度、氣泡柱數、河豚球數。 */
 export const ANGLER_PHASES: Record<
@@ -92,15 +121,9 @@ export const ANGLER_PHASES: Record<
   2: { rest: 0.75, lights: 5, lungeSpeed: 300, geysers: 5, orbs: 2 },
 }
 
-/** 機械布穀鳥的三種招式，照順序輪流使用。 */
-export type CuckooAttack = 'chime' | 'swoop' | 'gears'
-export const CUCKOO_ORDER: readonly CuckooAttack[] = ['chime', 'swoop', 'gears']
-
-/** 下一招（第一次從報時開始：同時會變出可以套的齒輪球）。 */
-export function nextCuckooAttack(prev: CuckooAttack | null): CuckooAttack {
-  if (prev === null) return CUCKOO_ORDER[0]
-  return CUCKOO_ORDER[(CUCKOO_ORDER.indexOf(prev) + 1) % CUCKOO_ORDER.length]
-}
+/** 機械布穀鳥：報時（變齒輪球）、俯衝、滾齒輪、像時針一樣繞圈的音符；半血後會飛過上空投彈。 */
+export type CuckooAttack = 'chime' | 'swoop' | 'gears' | 'clock' | 'bombs'
+export const CUCKOO_MOVES = withExtra<CuckooAttack>(['chime', 'swoop', 'gears', 'clock'], 'bombs')
 
 /** 機械布穀鳥每個階段的數值：音符數、俯衝速度、每邊滾出來的齒輪數、齒輪球數。 */
 export const CUCKOO_PHASES: Record<
@@ -117,15 +140,9 @@ export function dartAngles(aim: number, count: number, spread: number): number[]
   return Array.from({ length: count }, (_, i) => aim - spread / 2 + (spread * i) / (count - 1))
 }
 
-/** 海象男爵的三種招式，照順序輪流使用。 */
-export type BaronAttack = 'summon' | 'charge' | 'anchor'
-export const BARON_ORDER: readonly BaronAttack[] = ['summon', 'charge', 'anchor']
-
-/** 下一招（第一次從召喚開始：一開場就有小兵可以套）。 */
-export function nextBaronAttack(prev: BaronAttack | null): BaronAttack {
-  if (prev === null) return BARON_ORDER[0]
-  return BARON_ORDER[(BARON_ORDER.indexOf(prev) + 1) % BARON_ORDER.length]
-}
+/** 海象男爵：召喚小兵、衝撞、冰錨、跳起震地；半血後多了追著人打的砲擊。 */
+export type BaronAttack = 'summon' | 'charge' | 'anchor' | 'stomp' | 'cannon'
+export const BARON_MOVES = withExtra<BaronAttack>(['summon', 'charge', 'anchor', 'stomp'], 'cannon')
 
 /** 海象男爵每個階段的數值：召喚的小兵數、衝撞速度、冰錨數。 */
 export const BARON_PHASES: Record<
@@ -136,15 +153,12 @@ export const BARON_PHASES: Record<
   2: { rest: 0.75, pirates: 2, chargeSpeed: 290, anchors: 3 },
 }
 
-/** 暗霧星靈的三種招式，照順序輪流使用。 */
-export type SpiritAttack = 'barrage' | 'clones' | 'tentacle'
-export const SPIRIT_ORDER: readonly SpiritAttack[] = ['barrage', 'clones', 'tentacle']
-
-/** 下一招（第一次從彈幕開始：同時會放出可以套的霧球）。 */
-export function nextSpiritAttack(prev: SpiritAttack | null): SpiritAttack {
-  if (prev === null) return SPIRIT_ORDER[0]
-  return SPIRIT_ORDER[(SPIRIT_ORDER.indexOf(prev) + 1) % SPIRIT_ORDER.length]
-}
+/** 暗霧星靈：彈幕（放霧球）、分身、觸手、螺旋彈；半血後多了黑霧雨。 */
+export type SpiritAttack = 'barrage' | 'clones' | 'tentacle' | 'spiral' | 'rain'
+export const SPIRIT_MOVES = withExtra<SpiritAttack>(
+  ['barrage', 'clones', 'tentacle', 'spiral'],
+  'rain',
+)
 
 /** 暗霧星靈每個階段的數值：彈幕發數、分身數、觸手數、霧球數。 */
 export const SPIRIT_PHASES: Record<
@@ -155,15 +169,13 @@ export const SPIRIT_PHASES: Record<
   2: { rest: 0.8, bullets: 12, clones: 3, tentacles: 3, orbs: 2 },
 }
 
-/** 暗影藍企鵝：平常鏡像移動，中間穿插兩種招式。 */
-export type ShadowAttack = 'stars' | 'lasso'
-export const SHADOW_ORDER: readonly ShadowAttack[] = ['stars', 'lasso']
+/** 暗影藍企鵝：平常鏡像移動，中間穿插吐黑星、影子套索、影子衝刺；半血後多了跳起重壓。 */
+export type ShadowAttack = 'stars' | 'lasso' | 'dash' | 'slam'
+export const SHADOW_MOVES = withExtra<ShadowAttack>(['stars', 'lasso', 'dash'], 'slam')
 
-/** 下一招（第一次從吐黑星開始：一開場就有東西可以套）。 */
-export function nextShadowAttack(prev: ShadowAttack | null): ShadowAttack {
-  if (prev === null) return SHADOW_ORDER[0]
-  return SHADOW_ORDER[(SHADOW_ORDER.indexOf(prev) + 1) % SHADOW_ORDER.length]
-}
+/** 小頭目隊長：丟小球連跳、重壓、散射；半血後多了衝撞。 */
+export type CaptainAttack = 'hops' | 'slam' | 'spray' | 'rush'
+export const CAPTAIN_MOVES = withExtra<CaptainAttack>(['hops', 'slam', 'spray'], 'rush')
 
 /** 暗影藍企鵝每個階段的數值：鏡像延遲（秒）、追上鏡像位置的速度、鏡像幾秒才出招、黑星數、有沒有分身。 */
 export const SHADOW_PHASES: Record<

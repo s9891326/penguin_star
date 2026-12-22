@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  CORE_MAX_HP,
-  coreOpen,
-  moveShip,
-  nextCoreAttack,
-  SHIP_BOUNDS,
-  SHIP_SPEED,
-} from './shooter'
+import { CORE_MAX_HP, coreOpen, moveShip, nextCoreAttack, SHIP_BOUNDS, SHIP_SPEED } from './shooter'
 
 describe('流星射擊戰', () => {
   it('斜飛不會比直飛快，出不了範圍', () => {
@@ -31,7 +24,9 @@ describe('流星射擊戰', () => {
     const a = nextCoreAttack(null)
     const b = nextCoreAttack(a)
     const c = nextCoreAttack(b)
-    expect(new Set([a, b, c]).size).toBe(3)
-    expect(nextCoreAttack(c)).toBe(a)
+    const d = nextCoreAttack(c)
+    const e = nextCoreAttack(d)
+    expect(new Set([a, b, c, d, e]).size).toBe(5)
+    expect(nextCoreAttack(e)).toBe(a)
   })
 })

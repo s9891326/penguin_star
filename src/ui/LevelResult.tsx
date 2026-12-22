@@ -92,7 +92,16 @@ export function LevelResult() {
             alt=""
           />
         )}
-        <h2>{rush === undefined ? '過關！' : rushFailed ? '挑戰結束' : '連戰成功！'}</h2>
+        <h2>
+          {rushFailed ? (
+            '挑戰結束'
+          ) : (
+            <>
+              {rush === undefined ? '過關' : '連戰成功'}
+              <span className="bang">！</span>
+            </>
+          )}
+        </h2>
         <div className="result-row">
           <span>{rush === undefined ? '星星' : '打倒 BOSS'}</span>
           <b>{rush === undefined ? `× ${result.stars}` : `${rush} / ${RUSH_FIGHTS.length}`}</b>

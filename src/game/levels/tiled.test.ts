@@ -134,6 +134,26 @@ const mapsOf = (world: string) =>
     .map((f) => f.split('/').pop()!.replace('.tmj', ''))
     .filter((n) => n.startsWith(`${world}_`))
 
+describe('通道高度', () => {
+  it('每張地圖站得到人的地方，頭上至少有 4 格（企鵝戴帽子快 3.5 格高）', () => {
+    for (const file of Object.keys(files)) {
+      const name = file.split('/').pop()!.replace('.tmj', '')
+      const map = load(name) as TiledMap
+      const { width: w, height: h } = map
+      const layer = (n: string) => map.layers.find((l) => l.name === n)?.data ?? []
+      const [ground, ice, oneWay] = ['ground', 'ice', 'oneway'].map(layer)
+      const solid = (c: number, r: number) => ground[r * w + c] > 0 || ice[r * w + c] > 0
+      const low: string[] = []
+      for (let r = 4; r < h; r++)
+        for (let c = 0; c < w; c++) {
+          if (!(solid(c, r) || oneWay[r * w + c] > 0) || solid(c, r - 1)) continue
+          if ([2, 3, 4].some((up) => solid(c, r - up))) low.push(`${c},${r}`)
+        }
+      expect(low, `${name} 的通道太矮`).toEqual([])
+    }
+  })
+})
+
 describe('W1 關卡（scripts/gen_w1_levels.mjs 產生）', () => {
   const names = mapsOf('w1')
   const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))

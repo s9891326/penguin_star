@@ -43,6 +43,12 @@ const SHOT_SPEED = 430
 const CORE_RADIUS = 40
 const SHIP_RADIUS = 9
 const ROCK_HP = 2
+/** 彈牆：上下間隔、缺口半徑（像素） */
+const WALL_STEP = 26
+const WALL_GAP = 48
+/** 螺旋：幾顆、隔幾毫秒一顆 */
+const SPIRAL_SHOTS = 14
+const SPIRAL_MS = 90
 /** 被擊落到重新開始這一段的毫秒數 */
 const DEATH_MS = 700
 
@@ -244,9 +250,9 @@ export class FinalShooterScene extends Phaser.Scene {
 
   private fire(cfg: { spread: number; ring: number; rocks: number }) {
     const { x, y } = this.core
-    const bullet = (angle: number, speed: number) =>
+    const bullet = (angle: number, speed: number, fromY = y) =>
       this.hazards.push({
-        view: acquireImage(this, x - 30, y, FX.dot)
+        view: acquireImage(this, x - 30, fromY, FX.dot)
           .setScale(11 / FX_SIZE)
           .setTint(0xd070ff)
           .setDepth(4),
@@ -261,6 +267,20 @@ export class FinalShooterScene extends Phaser.Scene {
     } else if (this.attack === 'ring') {
       const offset = Math.random()
       for (let i = 0; i < cfg.ring; i++) bullet(offset + (i / cfg.ring) * Math.PI * 2, 100)
+    } else if (this.attack === 'wall') {
+      // 一整排往左推進，缺口開在現在位置附近
+      const gap = Phaser.Math.Clamp(
+        this.ship!.y + (Math.random() - 0.5) * 160,
+        WALL_GAP,
+        GAME_HEIGHT - WALL_GAP,
+      )
+      for (let wy = 10; wy < GAME_HEIGHT; wy += WALL_STEP)
+        if (Math.abs(wy - gap) > WALL_GAP) bullet(Math.PI, 110, wy)
+    } else if (this.attack === 'spiral') {
+      for (let i = 0; i < SPIRAL_SHOTS; i++)
+        this.time.delayedCall(i * SPIRAL_MS, () => {
+          if (!this.done) bullet(Math.PI / 2 + (i / SPIRAL_SHOTS) * Math.PI, 120, this.core.y)
+        })
     } else {
       for (let i = 0; i < cfg.rocks; i++)
         this.hazards.push({

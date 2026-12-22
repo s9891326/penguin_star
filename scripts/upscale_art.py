@@ -1,5 +1,5 @@
 """
-沒有高解析原圖的美術（視差背景、旗、門、警徽碎片）→ 放大並把邊緣變銳利，給 1080p 畫面用。
+沒有高解析原圖的美術（視差背景、旗、劇情插圖）→ 放大並把邊緣變銳利，給 1080p 畫面用。
 
 用法（在專案根目錄）：python scripts/upscale_art.py
 已經放大過的檔案會略過（看尺寸判斷），可以重複執行。之後若有 Gemini 高解析原圖，直接覆蓋輸出檔即可。
@@ -17,10 +17,12 @@ ART = Path(__file__).resolve().parent.parent / "public" / "art"
 # 檔名 → (原始尺寸, 放大倍率, 去紫邊)。道具的 4 倍要和 src/game/art/artScale.ts 的 ART_SCALE 一致
 TARGETS = {
     **{f"bg/snow_{n}.png": ((1280, 360), 2, True) for n in ("far", "mid", "near")},
-    "items/badge_shard.png": ((24, 24), 4, False),
     "items/checkpoint_flag.png": ((59, 48), 4, False),
     "items/goal_flag.png": ((79, 64), 4, False),
-    "items/door.png": ((30, 32), 4, False),
+    **{
+        f"story/{n}.png": ((640, 360), 3, False)
+        for n in ("prologue_capture", "prologue_depart", "clue_w1", "clue_w2", "clue_w3", "clue_w4", "clue_w5")
+    },
 }
 
 

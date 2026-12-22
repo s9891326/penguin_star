@@ -3,20 +3,20 @@ import { START_LIVES, useSessionStore } from './sessionStore'
 
 const s = () => useSessionStore.getState()
 
-const MAX_HP = 6
+const MAX_HP = 3
 
 describe('sessionStore', () => {
   beforeEach(() => s().reset())
 
-  it('初始：6 格血、3 條命、0 顆星', () => {
+  it('初始：3 格血、3 條命、0 顆星', () => {
     expect(s().hp).toBe(MAX_HP)
     expect(s().lives).toBe(START_LIVES)
     expect(s().stars).toBe(0)
   })
 
-  it('受傷與回血不會超出 0 ~ 6', () => {
+  it('受傷與回血不會超出 0 ~ 3', () => {
     s().takeDamage(1)
-    expect(s().hp).toBe(5)
+    expect(s().hp).toBe(2)
     s().heal(2)
     expect(s().hp).toBe(MAX_HP)
     s().takeDamage(99)
@@ -32,7 +32,7 @@ describe('sessionStore', () => {
   })
 
   it('死亡：殘機 -1、血量回滿；最後一條命用完 = gameOver', () => {
-    s().takeDamage(6)
+    s().takeDamage(MAX_HP)
     s().loseLife()
     expect(s().lives).toBe(START_LIVES - 1)
     expect(s().hp).toBe(MAX_HP)
@@ -46,15 +46,12 @@ describe('sessionStore', () => {
     expect(s().lives).toBe(START_LIVES)
   })
 
-  it('黑企鵝血量上限 5，之後的重置沿用同一個角色', () => {
+  it('重置沿用同一個角色', () => {
     s().reset('black')
-    expect(s().hp).toBe(5)
-    s().heal(3)
-    expect(s().hp).toBe(5)
     s().reset()
     expect(s().character).toBe('black')
     s().reset('blue')
-    expect(s().maxHp).toBe(MAX_HP)
+    expect(s().character).toBe('blue')
   })
 
   it('能力與鼓帽狀態給 HUD 顯示', () => {
@@ -69,10 +66,10 @@ describe('sessionStore', () => {
     expect(s().p2?.character).toBe('blue')
     s().takeDamage(2, 1)
     s().setAbility('fire', '火焰帽', 1)
-    expect([s().hp, s().p2?.hp]).toEqual([5, 4])
+    expect([s().hp, s().p2?.hp]).toEqual([3, 1])
     expect([s().abilityId, s().p2?.abilityId]).toEqual([null, 'fire'])
     s().loseLife(1)
-    expect([s().lives, s().p2?.hp]).toEqual([START_LIVES - 1, 6])
+    expect([s().lives, s().p2?.hp]).toEqual([START_LIVES - 1, MAX_HP])
     s().reset()
     expect(s().p2).not.toBeNull()
     s().reset('blue', false)

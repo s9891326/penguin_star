@@ -22,7 +22,7 @@ export interface HitTarget {
 export interface Grabbable extends HitTarget {
   readonly grabbable: boolean
   readonly abilityId?: AbilityId
-  /** 抓不動、但套索打到會受傷的（BOSS）：傷害值；0 或沒有 = 套索直接穿過去 */
+  /** 抓不動、但套索打到會受傷的（BOSS、帶刺的怪）：傷害值；0 或沒有 = 套索直接穿過去 */
   readonly lassoDamage?: number
   /** 被套索拉著時，每幀把中心移到 (x, y) */
   hold(x: number, y: number): void

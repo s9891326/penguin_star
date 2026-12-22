@@ -58,7 +58,7 @@ const SOLDIER_TINT = 0xffd9b8
 
 type SoldierState = 'patrol' | 'windup' | 'charge'
 
-/** 齒輪兵：身體是轉動的齒輪，平常慢慢巡邏；玩家出現在前方同一層就蓄力一下、猛衝過來。不能套。 */
+/** 齒輪兵：身體是轉動的齒輪，平常慢慢巡邏；玩家出現在前方同一層就蓄力一下、猛衝過來。套不起來，但套索抽得到。 */
 class GearSoldier extends Enemy {
   private state: SoldierState = 'patrol'
   private timer = 0

@@ -2,7 +2,7 @@
 import { bossPhase } from '../entities/bosses/bossLogic'
 import type { BossPhase } from '../entities/bosses/bossLogic'
 
-export const CORE_MAX_HP = 30
+export const CORE_MAX_HP = 45
 export const SHIP_SPEED = 190
 export const SHOT_GAP = 0.22
 /** 流星可以飛的範圍（世界座標）：右邊留給黑霧水晶 */
@@ -35,8 +35,9 @@ export function coreOpen(time: number, hp: number): boolean {
   return time % (closed + open) >= closed
 }
 
-export type CoreAttack = 'spread' | 'ring' | 'rocks'
-export const CORE_ORDER: readonly CoreAttack[] = ['spread', 'rocks', 'ring']
+/** 扇形、一圈、隕石、留一個缺口的彈牆、螺旋 */
+export type CoreAttack = 'spread' | 'ring' | 'rocks' | 'wall' | 'spiral'
+export const CORE_ORDER: readonly CoreAttack[] = ['spread', 'rocks', 'ring', 'wall', 'spiral']
 
 export function nextCoreAttack(prev: CoreAttack | null): CoreAttack {
   if (prev === null) return CORE_ORDER[0]

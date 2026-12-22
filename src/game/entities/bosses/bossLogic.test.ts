@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BEAR_ORDER,
+  ANGLER_MOVES,
+  ANGLER_PHASES,
+  AttackDeck,
+  BARON_MOVES,
+  BEAR_MOVES,
   BEAR_PHASES,
   bossPhase,
-  CUCKOO_ORDER,
+  CAPTAIN_MOVES,
+  CUCKOO_MOVES,
   CUCKOO_PHASES,
   dartAngles,
-  ANGLER_ORDER,
-  ANGLER_PHASES,
   icicleXs,
-  nextAnglerAttack,
-  nextCuckooAttack,
-  nextAttack,
-  nextOwlAttack,
-  nextSnakeAttack,
-  OWL_ORDER,
-  OWL_PHASES,
-  SNAKE_ORDER,
-  SNAKE_PHASES,
   mirrored,
-  nextShadowAttack,
+  OWL_MOVES,
+  OWL_PHASES,
+  SHADOW_MOVES,
   SHADOW_PHASES,
+  SNAKE_MOVES,
+  SNAKE_PHASES,
+  SPIRIT_MOVES,
 } from './bossLogic'
 
 describe('bossLogic', () => {
@@ -31,16 +30,35 @@ describe('bossLogic', () => {
     expect(bossPhase(1, 10)).toBe(2)
   })
 
-  it('招式從丟雪球開始，依序輪流', () => {
-    expect(nextAttack(null)).toBe('throw')
-    const seq: string[] = []
-    let a = nextAttack(null)
-    for (let i = 0; i < 6; i++) {
-      seq.push(a)
-      a = nextAttack(a)
-    }
-    expect(seq).toEqual(['throw', 'roll', 'quake', 'throw', 'roll', 'quake'])
-    expect(new Set(BEAR_ORDER).size).toBe(3)
+  it('每三招一定有一次第一招，中間不連續重複，其餘招式全部輪得到', () => {
+    const deck = new AttackDeck(BEAR_MOVES)
+    const seq = Array.from({ length: 60 }, () => deck.next(1))
+    const others = seq.filter((_, i) => i % 3 !== 0)
+    expect(seq.every((a, i) => (a === 'throw') === (i % 3 === 0))).toBe(true)
+    expect(others.every((a, i) => a !== others[i - 1])).toBe(true)
+    expect(new Set(seq)).toEqual(new Set(BEAR_MOVES[1]))
+  })
+
+  it('進入第二階段後會用到新招式', () => {
+    const deck = new AttackDeck(BEAR_MOVES, 2)
+    for (let i = 0; i < 3; i++) expect(deck.next(1)).not.toBe('volley')
+    const seq = Array.from({ length: 20 }, () => deck.next(2))
+    expect(seq).toContain('volley')
+  })
+
+  it('每隻 BOSS 至少 4 招，半血後再多一招（暗影藍企鵝與小頭目 3 + 1）', () => {
+    const sets = [
+      BEAR_MOVES,
+      SNAKE_MOVES,
+      OWL_MOVES,
+      ANGLER_MOVES,
+      CUCKOO_MOVES,
+      BARON_MOVES,
+      SPIRIT_MOVES,
+    ]
+    for (const m of sets) expect([m[1].length, new Set<string>(m[2]).size]).toEqual([4, 5])
+    for (const m of [SHADOW_MOVES, CAPTAIN_MOVES])
+      expect([m[1].length, new Set<string>(m[2]).size]).toEqual([3, 4])
   })
 
   it('第二階段更快、更多顆、更多冰柱', () => {
@@ -63,18 +81,6 @@ describe('bossLogic', () => {
 })
 
 describe('響尾蛇鏢客', () => {
-  it('招式從射飛鏢開始，依序輪流', () => {
-    expect(nextSnakeAttack(null)).toBe('dart')
-    const seq: string[] = []
-    let a = nextSnakeAttack(null)
-    for (let i = 0; i < 6; i++) {
-      seq.push(a)
-      a = nextSnakeAttack(a)
-    }
-    expect(seq).toEqual(['dart', 'dash', 'spikes', 'dart', 'dash', 'spikes'])
-    expect(new Set(SNAKE_ORDER).size).toBe(3)
-  })
-
   it('第二階段更快、飛鏢更多、衝撞更快、尖刺更密、多丟一顆滾草球', () => {
     expect(SNAKE_PHASES[2].rest).toBeLessThan(SNAKE_PHASES[1].rest)
     expect(SNAKE_PHASES[2].darts).toBeGreaterThan(SNAKE_PHASES[1].darts)
@@ -83,16 +89,7 @@ describe('響尾蛇鏢客', () => {
     expect(SNAKE_PHASES[2].tumbleweeds).toBeGreaterThan(SNAKE_PHASES[1].tumbleweeds)
   })
 
-  it('貓頭鷹魔術師：招式從魔術牌開始輪流，第二階段全面加強', () => {
-    expect(nextOwlAttack(null)).toBe('cards')
-    const seq: string[] = []
-    let a = nextOwlAttack(null)
-    for (let i = 0; i < 6; i++) {
-      seq.push(a)
-      a = nextOwlAttack(a)
-    }
-    expect(seq).toEqual(['cards', 'vanish', 'feathers', 'cards', 'vanish', 'feathers'])
-    expect(new Set(OWL_ORDER).size).toBe(3)
+  it('貓頭鷹魔術師：第二階段全面加強', () => {
     expect(OWL_PHASES[2].rest).toBeLessThan(OWL_PHASES[1].rest)
     expect(OWL_PHASES[2].cards).toBeGreaterThan(OWL_PHASES[1].cards)
     expect(OWL_PHASES[2].diveSpeed).toBeGreaterThan(OWL_PHASES[1].diveSpeed)
@@ -100,16 +97,7 @@ describe('響尾蛇鏢客', () => {
     expect(OWL_PHASES[2].orbs).toBeGreaterThan(OWL_PHASES[1].orbs)
   })
 
-  it('鮟鱇燈籠王：招式從光球開始輪流，第二階段全面加強', () => {
-    expect(nextAnglerAttack(null)).toBe('lights')
-    const seq: string[] = []
-    let a = nextAnglerAttack(null)
-    for (let i = 0; i < 6; i++) {
-      seq.push(a)
-      a = nextAnglerAttack(a)
-    }
-    expect(seq).toEqual(['lights', 'lunge', 'geysers', 'lights', 'lunge', 'geysers'])
-    expect(new Set(ANGLER_ORDER).size).toBe(3)
+  it('鮟鱇燈籠王：第二階段全面加強', () => {
     expect(ANGLER_PHASES[2].rest).toBeLessThan(ANGLER_PHASES[1].rest)
     expect(ANGLER_PHASES[2].lights).toBeGreaterThan(ANGLER_PHASES[1].lights)
     expect(ANGLER_PHASES[2].lungeSpeed).toBeGreaterThan(ANGLER_PHASES[1].lungeSpeed)
@@ -117,16 +105,7 @@ describe('響尾蛇鏢客', () => {
     expect(ANGLER_PHASES[2].orbs).toBeGreaterThan(ANGLER_PHASES[1].orbs)
   })
 
-  it('機械布穀鳥：第一招是報時（會變出可套的齒輪球），三招循環，第二階段更強', () => {
-    expect(nextCuckooAttack(null)).toBe('chime')
-    const seq: string[] = []
-    let a = nextCuckooAttack(null)
-    for (let i = 0; i < 6; i++) {
-      seq.push(a)
-      a = nextCuckooAttack(a)
-    }
-    expect(seq).toEqual(['chime', 'swoop', 'gears', 'chime', 'swoop', 'gears'])
-    expect(new Set(CUCKOO_ORDER).size).toBe(3)
+  it('機械布穀鳥：第二階段更強', () => {
     expect(CUCKOO_PHASES[2].rest).toBeLessThan(CUCKOO_PHASES[1].rest)
     expect(CUCKOO_PHASES[2].notes).toBeGreaterThan(CUCKOO_PHASES[1].notes)
     expect(CUCKOO_PHASES[2].swoopSpeed).toBeGreaterThan(CUCKOO_PHASES[1].swoopSpeed)
@@ -134,10 +113,7 @@ describe('響尾蛇鏢客', () => {
     expect(CUCKOO_PHASES[2].orbs).toBeGreaterThan(CUCKOO_PHASES[1].orbs)
   })
 
-  it('暗影藍企鵝：先吐黑星、再用套索，輪流出招；第二階段延遲更短並有分身', () => {
-    expect(nextShadowAttack(null)).toBe('stars')
-    expect(nextShadowAttack('stars')).toBe('lasso')
-    expect(nextShadowAttack('lasso')).toBe('stars')
+  it('暗影藍企鵝：第二階段延遲更短並有分身', () => {
     expect(SHADOW_PHASES[2].delay).toBeLessThan(SHADOW_PHASES[1].delay)
     expect(SHADOW_PHASES[2].stars).toBeGreaterThan(SHADOW_PHASES[1].stars)
     expect([SHADOW_PHASES[1].clone, SHADOW_PHASES[2].clone]).toEqual([false, true])

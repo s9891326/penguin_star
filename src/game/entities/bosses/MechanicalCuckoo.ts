@@ -5,7 +5,7 @@ import type { Enemy, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { CUCKOO_PHASES, dartAngles, nextCuckooAttack } from './bossLogic'
+import { AttackDeck, CUCKOO_MOVES, CUCKOO_PHASES, dartAngles } from './bossLogic'
 import type { CuckooAttack } from './bossLogic'
 import { SmallSnowball } from './SnowBear'
 
@@ -29,11 +29,11 @@ export const COG: EnemyDef = {
   drop: 'star',
 }
 
-const MAX_HP = 10
+const MAX_HP = 26
 const WALL = 16
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { chime: 0.6, swoop: 0.9, gears: 0.7 }
+const WINDUP = { chime: 0.6, swoop: 0.9, gears: 0.7, clock: 0.7, bombs: 1 }
 const RECOVER = 0.8
 const SWOOP_RECOVER = 1.1
 const MAX_MINIONS = 3
@@ -41,26 +41,37 @@ const NOTE_SPEED = 150
 const NOTE_SPREAD = 0.7
 const GEAR_SPEEDS = [95, 135]
 const GEAR_GAP = 0.8
+const NOTE = { radius: 4, color: 0xffe58a, stroke: 0x7a5230 }
+const BOMB = { radius: 7, color: 0xd9a05b, stroke: 0x3a2a20 }
+/** 繞圈音符：一圈幾顆、隔多久一顆 */
+const CLOCK_NOTES = 14
+const CLOCK_GAP = 0.1
+/** 投彈：飛過上空的速度、隔多久丟一顆 */
+const BOMB_SPEED = 230
+const BOMB_GAP = 0.32
 /** 身體中心離地的高度（懸浮時） */
 const HOVER = 40
 const DESCEND_SPEED = 130
 const WINDUP_TINT = 0xffe7b0
 
-type State = 'intro' | 'rest' | 'windup' | 'swooping' | 'recover'
+type State = 'intro' | 'rest' | 'windup' | 'swooping' | 'bombing' | 'recover'
 
 /**
- * 機械布穀鳥（W5 BOSS）。懸浮在場地裡，三招輪流：報時（扇形音符＋變出可套的齒輪球）
- * → 鎖定玩家的高度、先畫一條預告線再橫衝過場地 → 兩邊的牆縫各滾出齒輪貼地滾過來（跳過去）。
- * 血量剩一半進入第二階段：休息變短、音符變多、俯衝更快、每邊滾兩顆齒輪、一次變兩顆齒輪球。
+ * 機械布穀鳥（W5 BOSS）。懸浮在場地裡：報時（扇形音符＋變出可套的齒輪球）、鎖定玩家的高度先畫一條預告線
+ * 再橫衝過場地、兩邊的牆縫各滾出齒輪貼地滾過來（跳過去）、像時針一樣繞著身體一顆顆射出音符。
+ * 血量剩一半進入第二階段：休息變短、音符變多、俯衝更快、每邊滾兩顆齒輪、一次變兩顆齒輪球，
+ * 還會升空飛過場地沿路投彈。
  * 打倒牠的辦法：套住齒輪球、吐成星星射向牠。
  */
 export class MechanicalCuckoo extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: CuckooAttack = nextCuckooAttack(null)
+  private attack: CuckooAttack = 'chime'
+  private readonly deck = new AttackDeck(CUCKOO_MOVES)
   private minions: Enemy[] = []
   private landed = false
   private swoopY = 0
+  private bombWait = 0
   private bob = 0
   private line?: Phaser.GameObjects.Rectangle
   private readonly floorY: number
@@ -110,7 +121,7 @@ export class MechanicalCuckoo extends BossBase {
         if (this.attack === 'swoop') {
           this.approachY(this.swoopY)
           this.line?.setAlpha(Math.floor(this.timer * 10) % 2 ? 0.35 : 0.9)
-        } else this.hover(hoverY)
+        } else this.hover(this.attack === 'bombs' ? this.bombY : hoverY)
         if (this.timer <= 0) this.fire()
         break
       case 'swooping': {
@@ -120,6 +131,15 @@ export class MechanicalCuckoo extends BossBase {
         if (hitWall) this.endSwoop()
         break
       }
+      case 'bombing':
+        b.velocity.x = this.dir * BOMB_SPEED
+        this.approachY(this.bombY)
+        if ((this.bombWait -= dt) <= 0) {
+          this.bombWait = BOMB_GAP
+          this.shoot(b.center.x, b.bottom, { vx: 0, vy: 0, gravity: 420, look: BOMB })
+        }
+        if (this.dir > 0 ? b.blocked.right : b.blocked.left) this.endSwoop()
+        break
       case 'recover':
         this.hover(hoverY)
         if (this.timer <= 0) this.enter('rest', CUCKOO_PHASES[this.phase].rest)
@@ -149,6 +169,11 @@ export class MechanicalCuckoo extends BossBase {
     this.line = undefined
   }
 
+  /** 投彈時飛的高度 */
+  private get bombY() {
+    return this.bossCtx.arena.y + 70
+  }
+
   private enter(state: State, time: number) {
     this.state = state
     this.timer = time
@@ -172,6 +197,7 @@ export class MechanicalCuckoo extends BossBase {
 
   private startWindup() {
     this.facePlayer()
+    this.attack = this.deck.next(this.phase)
     if (this.attack === 'swoop') this.markSwoop()
     this.sprite.setTint(WINDUP_TINT) // 預告：要出招了
     this.enter('windup', WINDUP[this.attack])
@@ -206,8 +232,15 @@ export class MechanicalCuckoo extends BossBase {
         this.rollGears(cfg.gears)
         this.enter('recover', RECOVER + 0.6 + (cfg.gears - 1) * GEAR_GAP)
         break
+      case 'clock':
+        this.sweepNotes()
+        this.enter('recover', RECOVER + CLOCK_NOTES * CLOCK_GAP)
+        break
+      case 'bombs':
+        this.bombWait = 0
+        this.enter('bombing', 0)
+        break
     }
-    this.attack = nextCuckooAttack(this.attack)
   }
 
   private endSwoop() {
@@ -219,6 +252,22 @@ export class MechanicalCuckoo extends BossBase {
       spread: 30,
     })
     this.enter('recover', SWOOP_RECOVER)
+  }
+
+  /** 從 12 點鐘方向開始順時針轉一圈；第二階段兩根指針一起轉。 */
+  private sweepNotes() {
+    const hands = this.phase === 2 ? 2 : 1
+    for (let i = 0; i < CLOCK_NOTES; i++)
+      this.later(i * CLOCK_GAP, () => {
+        for (let h = 0; h < hands; h++) {
+          const a = (i / CLOCK_NOTES + h / hands) * Math.PI * 2 - Math.PI / 2
+          this.shoot(this.body.center.x, this.body.center.y, {
+            vx: Math.cos(a) * NOTE_SPEED,
+            vy: Math.sin(a) * NOTE_SPEED,
+            look: NOTE,
+          })
+        }
+      })
   }
 
   /** 音符扇形：從嘴巴射出，瞄著玩家、左右各散開一點。 */
@@ -236,9 +285,7 @@ export class MechanicalCuckoo extends BossBase {
         vx: Math.cos(a) * NOTE_SPEED,
         vy: Math.sin(a) * NOTE_SPEED,
         gravity: 0,
-        radius: 4,
-        color: 0xffe58a,
-        stroke: 0x7a5230,
+        ...NOTE,
         life: 3.5,
       })
     }

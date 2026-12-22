@@ -25,17 +25,18 @@ allowed-tools: Edit, Write, Bash(git status:*), Bash(git add:*), Bash(git commit
    - push 失敗（例如遠端有新提交、認證問題）就如實回報，不要自行 pull/rebase 或強推。
 8. 簡短回報：做了什麼、驗證結果、commit hash、push 結果、下一個項目是什麼。
 
-## 美術素材（一律由 Claude Sonnet 5.6 產生，不走 Gemini）
+## 美術素材（由使用者用 Gemini 生成）
 
-所有新增美術圖（角色、敵人、能力帽、地形／背景、道具、UI 圖示、標題圖等）都由 Claude Sonnet 5.6 自己畫，不要停下來請使用者去別處生圖。Sonnet 不能直接輸出點陣圖，做法是**寫 SVG 原稿再轉成 PNG**。目前對話不是 Sonnet 5.6 時，用 Agent 工具（`model: "sonnet"`）畫圖。
+新增美術圖（角色、敵人、能力帽、背景、道具、插圖、介面等）由使用者用 Gemini 生成，Claude 負責寫提示詞、轉檔和接進遊戲。**不要自己用 SVG 或程式畫圖當成品，也不要用這種圖補位。**
 
-1. 在 `docs/ART_PROMPTS.md` 新增（沒有就建立）該項目的條目：用途、存放路徑與檔名、遊戲內尺寸、造型描述、檢查重點。
-2. SVG 原稿放 `art_src/svg/<enemies|bg|…>/<檔名>.svg`，根元素要有整數的 `width`／`height`。
-3. 風格照 `ART_PROMPTS.md`「共用風格前綴」：深棕粗描邊、兩階明暗、左上光源、無漸層。全部原創。
-4. 轉檔：`python scripts/render_svg.py <原稿.svg> art_src/<類別>/<檔名>.png`（不需去背的遠景加 `--opaque`），再跑 `python scripts/process_art.py <名稱>`。
-5. 實際打開圖檢查（輪廓、朝向、縮到遊戲尺寸還看不看得出來），再到瀏覽器載入驗證，通過才勾 `[x]`。
-6. 已經放好的 Gemini 圖照舊使用，不回頭重畫。
-7. SVG 原稿、PNG、`docs/ART_PROMPTS.md` 一起 commit + push。
+**絕對不要 Q 版**：角色一律比照 `art_src/portraits_1024/` 的對話立繪，不要大頭小身體、扁平簡筆畫。過場裡的企鵝用劇本的 `show` 放上舞台，不要畫進背景插圖。
+
+1. 提示詞寫進 `docs/ART_PROMPTS.md`（介面畫面寫進 `docs/UI_ART_PROMPTS.md`）：用途、原圖存放路徑與檔名、遊戲內尺寸、要附哪幾張參考圖、完整提示詞、檢查重點。
+2. 先做不需要圖的部分，再停下來把完整提示詞貼給使用者，等他說「圖放好了」。等圖的項目不要打勾，也不要把還沒有的圖加進載入清單（測試會檢查圖檔齊全）。
+3. 現有的圖能直接用、裁切或換色時優先沿用，不必另外生成。
+4. 圖到了之後：需要去背的放 `art_src/<類別>/`，跑 `python scripts/process_art.py <名稱>`；介面圖跑 `python scripts/ui_art.py`。
+5. 實際打開圖檢查（畫風和立繪一致、朝向、縮到遊戲尺寸還看不看得出來），再到瀏覽器載入驗證，通過才勾 `[x]`。
+6. 原圖、轉好的圖、提示詞文件一起 commit + push。
 
 ## 注意
 

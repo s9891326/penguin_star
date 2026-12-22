@@ -83,11 +83,11 @@ function w1_1_cave() {
   L.plat(45, 47, 30)
   // 走道上的高低差
   L.snow(16, 19, 7, 7)
-  L.snow(28, 32, 6, 7)
+  L.snow(28, 32, 7, 7)
   L.snow(30, 33, 16, 16)
-  L.snow(14, 17, 24, 25)
+  L.snow(14, 17, 25, 25)
   L.snow(28, 30, 25, 25)
-  L.snow(20, 24, 33, 34)
+  L.snow(20, 24, 34, 34)
   // B 天花板上的小洞：碎片 3
   L.clear(20, 25, 9, 11)
   L.shard(3, 22, 10)
@@ -405,13 +405,14 @@ function w1_3_cave() {
   // 高低差
   L.snow(44, 48, 19, 20)
   L.snow(22, 25, 31, 32)
-  L.snow(34, 38, 38, 39)
-  // 密室來的門在 C 層右上的岩架
-  L.snow(44, 50, 29, 29)
+  L.snow(34, 38, 39, 39)
+  // 密室來的門在 C 層右上的岩架（頂上挖高，站著才不會頂到頭）
+  L.clear(42, 52, 24, 26)
+  L.snow(44, 50, 28, 28)
 
   L.link(4, 8, 'w1_3')
   L.door(4, 20, 'w1_3', 'loop', 'to_w1_3_loop', '？')
-  L.link(47, 28, 'w1_3_room')
+  L.link(47, 27, 'w1_3_room')
   L.link(58, 39, 'w1_3_boss', { label: '頭目' })
   L.hint('combo', '冰塊可以站上去，也能從側面撞過去踢飛敵人。', 12, 24, 3, 8)
   for (const [c, r] of [
@@ -500,9 +501,9 @@ function w1_3_end() {
   L.snow(0, 14, 9, 10) // 塔頂出來的高台
   L.plat(19, 23, 12)
   // 冰牆小屋：左側入口是冰牆，裡面有碎片 3
-  L.snow(40, 51, G - 3, G - 1)
-  L.clear(40, 49, G - 2, G - 1)
-  L.iceWall(40, 40, G - 2, G - 1)
+  L.snow(40, 51, G - 5, G - 1)
+  L.clear(40, 49, G - 4, G - 1)
+  L.iceWall(40, 40, G - 4, G - 1)
 
   L.link(4, G - 1, 'w1_3_boss')
   L.link(4, 8, 'w1_3_tower')
@@ -513,7 +514,7 @@ function w1_3_end() {
   L.enemy('seal', 34, G - 1)
   L.shard(3, 46, G - 2)
   L.stars(42, G - 2, 4)
-  L.stars(41, G - 5, 9)
+  L.stars(41, G - 7, 9)
   L.enemy('snowSprite', 60, G - 1)
   L.enemy('seal', 70, G - 1)
   L.stars(56, G - 3, 12)

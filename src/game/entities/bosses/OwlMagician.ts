@@ -5,7 +5,7 @@ import type { Enemy, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { dartAngles, icicleXs, nextOwlAttack, OWL_PHASES } from './bossLogic'
+import { AttackDeck, dartAngles, icicleXs, OWL_MOVES, OWL_PHASES } from './bossLogic'
 import type { OwlAttack } from './bossLogic'
 import { SmallSnowball } from './SnowBear'
 
@@ -29,14 +29,19 @@ export const ORB: EnemyDef = {
   drop: 'star',
 }
 
-const MAX_HP = 10
+const MAX_HP = 24
 const WALL = 16
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { cards: 0.6, vanish: 0.7, feathers: 0.8 }
+const WINDUP = { cards: 0.6, vanish: 0.7, feathers: 0.8, gale: 0.8, blink: 0.7 }
 const RECOVER = 0.8
 const SLAM_RECOVER = 1.1
 const VANISH_TIME = 0.8
+/** 連續俯衝時，第二次起消失得比較短 */
+const BLINK_TIME = 0.6
+const BLINK_DIVES = 3
+const FEATHER = { radius: 4, color: 0xe8dcf5, stroke: 0x6f55a8 }
+const GALE_SPEED = 180
 const MAX_MINIONS = 3
 const CARD_SPEED = 160
 const CARD_SPREAD = 0.7
@@ -45,17 +50,20 @@ const WINDUP_TINT = 0xe0cfff
 type State = 'intro' | 'rest' | 'windup' | 'recover' | 'vanish' | 'dive'
 
 /**
- * 貓頭鷹魔術師（W3 BOSS）。三招輪流：甩魔術牌扇形（同時變出可套的魔法球）→ 消失後從頭頂俯衝砸下（地上先有預告圈）
- * → 羽毛雨從天花板落下。血量剩一半進入第二階段：休息變短、牌更多、俯衝更快、羽毛更密、兩顆魔法球。
+ * 貓頭鷹魔術師（W3 BOSS）。甩魔術牌扇形（同時變出可套的魔法球）、消失後從頭頂俯衝砸下（地上先有預告圈）、
+ * 羽毛雨從天花板落下、羽毛從場地另一頭高低交錯地橫掃過來。血量剩一半進入第二階段：休息變短、
+ * 牌更多、俯衝更快、羽毛更密、兩顆魔法球，還會連續俯衝三次。
  * 打倒牠的辦法：套住魔法球、吐成星星射向牠；消失時打不到牠、也碰不傷人。
  */
 export class OwlMagician extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: OwlAttack = nextOwlAttack(null)
+  private attack: OwlAttack = 'cards'
+  private readonly deck = new AttackDeck(OWL_MOVES)
   private minions: Enemy[] = []
   private mark?: Phaser.GameObjects.Ellipse
   private diveX = 0
+  private divesLeft = 0
   private landed = false
   private readonly floorY: number
 
@@ -153,6 +161,7 @@ export class OwlMagician extends BossBase {
 
   private startWindup() {
     this.facePlayer()
+    this.attack = this.deck.next(this.phase)
     this.sprite.setTint(WINDUP_TINT) // 預告：要出招了
     this.enter('windup', WINDUP[this.attack])
   }
@@ -167,7 +176,13 @@ export class OwlMagician extends BossBase {
         this.enter('recover', RECOVER)
         break
       case 'vanish':
-        this.startVanish()
+      case 'blink':
+        this.divesLeft = this.attack === 'blink' ? BLINK_DIVES : 1
+        this.startVanish(VANISH_TIME)
+        break
+      case 'gale':
+        this.gale(cfg.gale)
+        this.enter('recover', RECOVER + cfg.gale * 0.4)
         break
       case 'feathers': {
         const { arena } = this.bossCtx
@@ -184,20 +199,18 @@ export class OwlMagician extends BossBase {
             vx: 0,
             vy: 80,
             gravity: 240,
-            radius: 4,
-            color: 0xe8dcf5,
-            stroke: 0x6f55a8,
+            ...FEATHER,
             life: 4,
           })
         this.enter('recover', RECOVER + 0.8)
         break
       }
     }
-    this.attack = nextOwlAttack(this.attack)
   }
 
   /** 消失：貓頭鷹隱形，地上先出現預告圈（鎖定當下玩家站的位置）。 */
-  private startVanish() {
+  private startVanish(seconds: number) {
+    this.divesLeft--
     const { arena } = this.bossCtx
     const p = this.bossCtx.nearestPlayer(this.body.center)
     const px = p ? p.x + p.w / 2 : this.body.center.x
@@ -215,7 +228,7 @@ export class OwlMagician extends BossBase {
       .ellipse(this.diveX, this.floorY - 1, 44, 8, 0xb59ae0)
       .setStrokeStyle(1.5, 0x3a2a20)
       .setDepth(5)
-    this.enter('vanish', VANISH_TIME)
+    this.enter('vanish', seconds)
   }
 
   /** 從預告圈正上方現身，一路砸下去。 */
@@ -237,7 +250,24 @@ export class OwlMagician extends BossBase {
       colors: [0xe8dcf5, 0xb59ae0],
       spread: 36,
     })
-    this.enter('recover', SLAM_RECOVER)
+    if (this.divesLeft > 0) this.startVanish(BLINK_TIME)
+    else this.enter('recover', SLAM_RECOVER)
+  }
+
+  /** 橫掃的羽毛：從離玩家比較遠的牆飛過來，一低一高交錯（低的跳過去，高的別跳）。 */
+  private gale(count: number) {
+    const { arena } = this.bossCtx
+    const px = this.body.center.x + this.playerDx()
+    const dir = px > arena.x + arena.w / 2 ? 1 : -1
+    const x = dir > 0 ? arena.x + WALL + 6 : arena.x + arena.w - WALL - 6
+    for (let i = 0; i < count; i++)
+      this.later(i * 0.4, () =>
+        this.shoot(x, this.floorY - (i % 2 ? 58 : 12), {
+          vx: dir * GALE_SPEED,
+          vy: 0,
+          look: FEATHER,
+        }),
+      )
   }
 
   /** 魔術牌扇形：瞄著玩家，左右各散開一點。 */

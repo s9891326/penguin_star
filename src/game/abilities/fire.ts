@@ -37,12 +37,12 @@ function flame(host: AbilityHost) {
     particle(host, { ...at, key: FX.puff, color, radius: 7 * size, grow: 2.6, spin: 90, life })
 }
 
-/** 火焰帽：地面按住 = 前方持續噴火；空中按 = 火焰衝刺（衝刺途中燒傷身旁的敵人）。 */
+/** 火焰帽：地面按住 = 前方持續噴火；空中按 = 火焰衝刺（衝刺途中燒傷身旁的敵人），落地前只能衝一次，再按是邊落邊噴火。 */
 export const fire: Ability = {
   id: 'fire',
   name: '火焰帽',
   description: '前方噴出火焰燒傷敵人，也能燒掉冰牆。空中按下會往前火焰衝刺。',
-  controls: '按住 X 噴火；空中按 X 火焰衝刺',
+  controls: '按住 X 噴火；空中按 X 火焰衝刺（落地才能再衝）',
   hatKey: 'fire',
   color: 0xff8a2e,
   loopSfx: true,
@@ -52,7 +52,8 @@ export const fire: Ability = {
   onActivate(host, rt) {
     rt.data.burn = 0
     rt.data.fx = 0
-    if (!host.isOnFloor) {
+    if (!host.isOnFloor && !rt.data.airDashed) {
+      rt.data.airDashed = 1 // 衝刺不受重力影響，連續衝就能一直飛
       host.dash(host.facing * DASH_SPEED, DASH_TIME)
       rt.data.dash = DASH_TIME
       rt.data.dashBurn = 0
@@ -79,6 +80,7 @@ export const fire: Ability = {
   },
 
   update(host, rt, dt) {
+    if (host.isOnFloor) rt.data.airDashed = 0
     if (!(rt.data.dash > 0)) return
     rt.data.dash -= dt
     flame(host)

@@ -1,7 +1,7 @@
 import type { Ability } from './types'
 
 const BLAST_RADIUS = 64
-const BLAST_DAMAGE = 3
+const BLAST_DAMAGE = 2
 
 /** 炸彈帽：往前丟出拋物線炸彈，落地或碰到敵人就爆炸，炸傷範圍內的敵人、炸開裂牆。 */
 export const bomb: Ability = {

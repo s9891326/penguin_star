@@ -7,7 +7,7 @@ import type { EnemyContext, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { icicleXs, nextSpiritAttack, SPIRIT_PHASES } from './bossLogic'
+import { AttackDeck, icicleXs, SPIRIT_MOVES, SPIRIT_PHASES } from './bossLogic'
 import type { SpiritAttack } from './bossLogic'
 import { SmallSnowball } from './SnowBear'
 
@@ -34,14 +34,20 @@ export const FOG_ORB: EnemyDef = {
 /** 分身：長得像本體但半透明，打一下就散掉（套不住）。 */
 const CLONE: EnemyDef = { ...SPIRIT, hp: 1, drop: 'fish' }
 
-const MAX_HP = 14
+const MAX_HP = 30
 const WALL = 16
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { barrage: 0.7, clones: 0.6, tentacle: 0.5 }
+const WINDUP = { barrage: 0.7, clones: 0.6, tentacle: 0.5, spiral: 0.7, rain: 0.6 }
 const RECOVER = 1.1
 const MAX_MINIONS = 3
 const BULLET_SPEED = 95
+/** 螺旋彈：幾顆、隔多久一顆、每顆轉多少 */
+const SPIRAL_SHOTS = 18
+const SPIRAL_GAP = 0.1
+const SPIRAL_TURN = 0.7
+const RAIN_DROPS = 7
+const FOG_SHOT = { radius: 6, color: 0x9a6ad8, stroke: 0x2b1c3f }
 const HOVER = 70
 const CLONE_LIFE = 5
 const CLONE_SHOT = 1.6
@@ -103,14 +109,15 @@ interface Tentacle {
 type State = 'intro' | 'rest' | 'windup' | 'recover'
 
 /**
- * 暗霧星靈（最終 BOSS 第一階段）。飄在場地上方，三招輪流：黑霧彈幕（一圈彈＋可套的霧球）
- * → 分身（本體換位置，假的打一下就散）→ 觸手（地上先冒紫圈再竄出來；打中戴能力帽的玩家會把帽子搶走，
- * 打中星靈本體就掉回來）。血量剩一半進入第二階段：彈更密、分身與觸手更多。
+ * 暗霧星靈（最終 BOSS 第一階段）。飄在場地上方：黑霧彈幕（一圈彈＋可套的霧球）、分身（本體換位置，假的打一下就散）、
+ * 觸手（地上先冒紫圈再竄出來；打中戴能力帽的玩家會把帽子搶走，打中星靈本體就掉回來）、一顆顆繞出去的螺旋彈。
+ * 血量剩一半進入第二階段：彈更密、分身與觸手更多，還會下黑霧雨（地上先有落點）。
  */
 export class MistSpirit extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: SpiritAttack = nextSpiritAttack(null)
+  private attack: SpiritAttack = 'barrage'
+  private readonly deck = new AttackDeck(SPIRIT_MOVES)
   private minions: Enemy[] = []
   private clones: Enemy[] = []
   private tentacles: Tentacle[] = []
@@ -151,6 +158,7 @@ export class MistSpirit extends BossBase {
         this.enter('rest', SPIRIT_PHASES[this.phase].rest)
         break
       case 'rest':
+        this.attack = this.deck.next(this.phase)
         this.sprite.setTint(WINDUP_TINT) // 預告：要出招了
         this.enter('windup', WINDUP[this.attack])
         break
@@ -220,8 +228,22 @@ export class MistSpirit extends BossBase {
       case 'tentacle':
         this.raise(cfg.tentacles)
         break
+      case 'spiral': {
+        const from = Math.random() * Math.PI * 2
+        for (let i = 0; i < SPIRAL_SHOTS; i++)
+          this.later(i * SPIRAL_GAP, () => {
+            const { x, y } = this.body.center
+            bolt(this.bossCtx, x, y, from + i * SPIRAL_TURN)
+          })
+        return this.enter('recover', RECOVER + SPIRAL_SHOTS * SPIRAL_GAP)
+      }
+      case 'rain': {
+        const { arena } = this.bossCtx
+        for (const x of icicleXs(arena.x + 24, arena.x + arena.w - 24, RAIN_DROPS, Math.random))
+          this.strike(x, this.floorY, FOG_SHOT)
+        break
+      }
     }
-    this.attack = nextSpiritAttack(this.attack)
     this.enter('recover', RECOVER)
   }
 

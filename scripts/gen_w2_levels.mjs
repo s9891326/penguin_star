@@ -536,9 +536,9 @@ function w2_3_end() {
   L.snow(0, 14, 9, 10) // 塔頂出來的高台
   L.plat(19, 23, 12)
   // 裂牆小丘：炸開左側入口，裡面有碎片 3
-  L.snow(38, 49, G - 3, G - 1)
-  L.clear(38, 47, G - 2, G - 1)
-  L.block('cracked_wall', 38, 38, G - 2, G - 1)
+  L.snow(38, 49, G - 5, G - 1)
+  L.clear(38, 47, G - 4, G - 1)
+  L.block('cracked_wall', 38, 38, G - 4, G - 1)
   cartPit(L, 56, 78)
   L.snow(78, 95, G)
 
@@ -551,7 +551,7 @@ function w2_3_end() {
   L.enemy('vulture', 32, G - 8)
   L.shard(3, 45, G - 2)
   L.stars(41, G - 2, 3)
-  L.stars(39, G - 5, 9)
+  L.stars(39, G - 7, 9)
   L.checkpoint(53, G - 1)
   L.arc(61, G - 1, 6, G - 5)
   L.enemy('vulture', 66, G - 9)

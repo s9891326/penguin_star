@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import './abilityHats' // 註冊火焰帽、冰晶帽
 import { ACTION_NAMES, ACTIONS, PART_IDS, normalizeTime, sampleAction } from './animations'
-import { PALETTES } from './palettes'
+import { BOSS_ART } from './bossArt'
+import { ENEMY_ART } from './enemyArt'
+import { PALETTE_IDS } from './palettes'
 import { geminiPartFile, PART_LAYOUT } from './geminiParts'
-import { EYE_KINDS, FX_VARIANTS, getPartArt, paletteVariants } from './penguinParts'
+import { EYE_KINDS, paletteVariants } from './penguinParts'
 
 describe('動作資料', () => {
   it('涵蓋 GDD §7.2 的 18 個動作與 6 個能力攻擊動作', () => {
@@ -67,39 +68,27 @@ describe('取樣', () => {
   })
 })
 
-describe('部件 SVG', () => {
-  it('依調色盤上色，黑企鵝才有領巾', () => {
-    expect(getPartArt(PALETTES.blue, 'body')!.svg).toContain('#3F7FD6')
-    expect(getPartArt(PALETTES.black, 'body')!.svg).toContain('#2B2D3A')
-    expect(getPartArt(PALETTES.blue, 'scarf')).toBeNull()
-    expect(getPartArt(PALETTES.black, 'scarf')!.svg).toContain('#D9383A')
-    expect(getPartArt(PALETTES.black, 'badge')!.svg).toContain('#C9CED6')
-  })
-
-  it('每個要產生的變體都有美術，且 SVG 以 viewBox 描述盒子大小', () => {
-    for (const p of Object.values(PALETTES)) {
-      for (const { part, variant } of paletteVariants(p)) {
-        const art = getPartArt(p, part, variant)
-        expect(art, `${p.id}/${part}/${variant}`).not.toBeNull()
-        expect(art!.svg).toContain(`viewBox="0 0 ${art!.w} ${art!.h}"`)
-      }
-    }
+describe('圖檔齊全（沒有程式畫的備援圖）', () => {
+  it('企鵝部件、敵人、BOSS 的每一張圖都在 public/art 裡', () => {
+    const files = new Set(
+      Object.keys(import.meta.glob('/public/art/**/*.png')).map((f) => f.replace('/public/', '')),
+    )
+    const needed = [
+      ...PALETTE_IDS.flatMap((id) =>
+        paletteVariants(id).map((v) => `art/penguin/${geminiPartFile(id, v.part, v.variant)}.png`),
+      ),
+      ...[...ENEMY_ART, ...BOSS_ART].map(([, path]) => path),
+    ]
+    expect(needed.filter((path) => !files.has(path))).toEqual([])
   })
 })
 
 describe('Gemini 部件圖約定', () => {
-  it('檔名：每個部件都對得到一個檔，只有 belly 與特效沒有', () => {
+  it('檔名：每個部件都對得到一個檔', () => {
     const files = new Set<string>()
-    for (const p of Object.values(PALETTES)) {
-      for (const { part, variant } of paletteVariants(p)) {
-        const file = geminiPartFile(p.id, part, variant)
-        if (part === 'belly') expect(file).toBeNull()
-        else expect(file, `${p.id}/${part}/${variant}`).not.toBeNull()
-        if (file) files.add(file)
-      }
-    }
-    for (const { part, variant } of FX_VARIANTS)
-      expect(geminiPartFile('fx', part, variant)).toBeNull()
+    for (const id of PALETTE_IDS)
+      for (const { part, variant } of paletteVariants(id))
+        files.add(geminiPartFile(id, part, variant))
     expect([...files].sort()).toEqual(
       [
         'black_badge',
@@ -141,10 +130,9 @@ describe('Gemini 部件圖約定', () => {
   })
 
   it('每張部件圖都有指定版位，軸心落在圖內', () => {
-    for (const p of Object.values(PALETTES)) {
-      for (const { part, variant } of paletteVariants(p)) {
-        const file = geminiPartFile(p.id, part, variant)
-        if (!file) continue
+    for (const id of PALETTE_IDS) {
+      for (const { part, variant } of paletteVariants(id)) {
+        const file = geminiPartFile(id, part, variant)
         const l = PART_LAYOUT[file]
         expect(l, file).toBeDefined()
         for (const v of [l.px, l.py]) {

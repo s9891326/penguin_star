@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
+import { LEVEL_NODES, WORLDS } from '../game/levels/worlds'
+import { BOSS_RUSH_ID } from '../game/systems/bossRush'
 import { isTouchDevice } from '../game/systems/touch'
 import { useAppStore } from '../store/appStore'
 import { useSessionStore } from '../store/sessionStore'
@@ -7,6 +9,13 @@ import { AbilityCodex } from './AbilityCodex'
 import { CoopKeys } from './CoopKeys'
 import { FullscreenButton } from './Fullscreen'
 import { SettingsPanel } from './SettingsPanel'
+
+/** 現在玩的關卡，例如「4-1 珊瑚冰宮」；不是從地圖進來的（開發頁）回 null */
+function levelTitle(levelId: string | null) {
+  if (levelId === BOSS_RUSH_ID) return 'BOSS 連戰'
+  const node = LEVEL_NODES.find((n) => n.id === levelId)
+  return node ? `${node.label}\u3000${WORLDS[node.world - 1].name}` : null
+}
 
 /**
  * 暫停選單。Phaser 偵測到暫停鍵（Esc / P / 手把 Start）後會暫停場景並送出 PauseChanged；
@@ -16,7 +25,8 @@ export function PauseMenu() {
   const [paused, setPaused] = useState(false)
   const [view, setView] = useState<'main' | 'settings' | 'codex'>('main')
   const coop = useSessionStore((s) => s.p2 !== null)
-  const inCampaign = useAppStore((s) => s.levelId !== null)
+  const levelId = useAppStore((s) => s.levelId)
+  const inCampaign = levelId !== null
 
   useEffect(() => {
     const onChanged = (p: boolean) => {
@@ -47,6 +57,7 @@ export function PauseMenu() {
         {view === 'main' ? (
           <>
             <h2>暫停</h2>
+            {inCampaign && <p className="pause-level">{levelTitle(levelId)}</p>}
             {coop && <CoopKeys />}
             <button onClick={() => EventBus.emit(Events.ResumeRequest)}>繼續</button>
             <button onClick={() => EventBus.emit(Events.RestartRequest)}>重新開始</button>

@@ -6,7 +6,7 @@ import { PATROL_RANGE } from './w1'
 /** W4 新敵人：刺刺海膽（電電鰻、傘傘水母在 foes.ts）。 */
 export type W4Kind = 'spikyUrchin'
 
-/** 刺刺海膽：全身是刺、貼著海底慢慢滾；套不起來（要用星星子彈或能力打倒）。 */
+/** 刺刺海膽：全身是刺、貼著海底慢慢滾；套不起來，但套索抽得到。 */
 class SpikyUrchin extends Enemy {
   protected behave() {
     this.patrolWalk()

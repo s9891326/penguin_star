@@ -1,8 +1,9 @@
+import type { PaletteId } from './palettes'
 import type { PartKind } from './penguinParts'
 
 /**
  * 企鵝部件的 Gemini 圖約定（提示詞與檔名見 docs/ART_PROMPTS.md §7）。
- * 圖放在 public/art/penguin/<檔名>.png；缺圖時 textureFactory 會改用 penguinParts 的 SVG 版。
+ * 圖放在 public/art/penguin/<檔名>.png，一張都不能少（art.test.ts 會檢查）。
  * 純資料與數學，不碰 Phaser / DOM，方便測試。
  */
 
@@ -12,11 +13,7 @@ export const PENGUIN_ART_DIR = 'art/penguin'
  * 藍企鵝、黑企鵝共用的部件（眼、喙、腮紅、腳）檔名前綴是 shared；
  * 能力帽藍企鵝用 shared，黑企鵝用深色版 black_hat_*（scripts/black_hats.py）。
  */
-export function geminiPartFile(
-  palette: string,
-  part: PartKind,
-  variant = 'default',
-): string | null {
+export function geminiPartFile(palette: PaletteId, part: PartKind, variant = 'default'): string {
   switch (part) {
     case 'body':
     case 'wing':
@@ -30,11 +27,8 @@ export function geminiPartFile(
     case 'foot':
     case 'blush':
       return `shared_${part}`
-    case 'eyes':
-    case 'beak':
-      return `shared_${part}_${variant}`
     default:
-      return null // belly（併入 body 圖）、bulb、sparkle（特效維持程式版）
+      return `shared_${part}_${variant}` // eyes、beak
   }
 }
 

@@ -7,9 +7,9 @@ import { selectActiveSlot, useProgressStore } from '../../store/progressStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
-import { BOSS_ART, BOSS_TEX, createBossTextures } from '../art/bossArt'
+import { BOSS_ART, BOSS_TEX } from '../art/bossArt'
 import { ART_SCALE } from '../art/artScale'
-import { createEnemyTextures, ENEMY_ART } from '../art/enemyArt'
+import { ENEMY_ART } from '../art/enemyArt'
 import { createForestTextures, W3_ITEM_ART } from '../art/forestArt'
 import { createFxTextures, FX, FX_SIZE } from '../art/fxTextures'
 import {
@@ -77,7 +77,7 @@ import { resetRun, respawnPoint, run } from '../systems/levelRun'
 import { levelTrack, playTrack } from '../systems/music'
 import type { InterludeData, LevelResultData } from '../systems/levelRun'
 
-const FISH_HEAL = 2
+const FISH_HEAL = 1
 const DEATH_TIME = 1.3
 const FALL_DEATH_TIME = 0.5
 const FINISH_TIME = 1.6
@@ -389,8 +389,6 @@ export class LevelScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
 
-    createEnemyTextures(this.textures)
-    createBossTextures(this.textures)
     createForestTextures(this.textures)
     createFxTextures(this.textures)
     this.buildBackground()
@@ -1181,7 +1179,8 @@ export class LevelScene extends Phaser.Scene {
     for (const { rect: doorRect, label } of this.level.doors) {
       const rect = doorArea(doorRect)
       const view = marker(FLAG_ART.door, rect, 0x6b4226, this.doorsLocked ? 0.35 : 1)
-      if (view instanceof Phaser.GameObjects.Image) view.setDisplaySize(DOOR_W, DOOR_H)
+      // 圖上門板下緣比兩側雪堆高 2px：往下沉，門才貼地
+      if (view instanceof Phaser.GameObjects.Image) view.setDisplaySize(DOOR_W, DOOR_H).y += 2
       this.doorViews.push({ view, rect })
       if (label) text(rect.x + rect.w / 2, rect.y - 24, label)
     }
@@ -1362,8 +1361,10 @@ export class LevelScene extends Phaser.Scene {
       this.collectPickup(player, img),
     )
 
-    player.events.on('hatLost', (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) =>
-      this.dropHat(e.abilityId, e.x, e.y, -e.facing * 70, player),
+    player.events.on(
+      'hatLost',
+      (e: { abilityId: string; x: number; y: number; facing: 1 | -1; kept: boolean }) =>
+        this.dropHat(e.abilityId, e.x, e.y, -e.facing * (e.kept ? 110 : 70), player, e.kept),
     )
     player.events.on('abilityChanged', (id: string | null) => {
       useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null, index)
@@ -1385,11 +1386,12 @@ export class LevelScene extends Phaser.Scene {
     y: number,
     vx: number,
     owner: Player | undefined = this.seats[0]?.player,
+    kept = false,
   ) {
     const ability = getAbility(abilityId)
     if (!ability || !owner) return
     const key = texKey(owner.palette, 'hat', ability.hatKey)
-    this.pickups.push(new HatPickup(this, x, y, abilityId, key, vx, this.pickupGroup))
+    this.pickups.push(new HatPickup(this, x, y, abilityId, key, vx, this.pickupGroup, kept))
   }
 
   private spawnEnemies() {
@@ -1536,6 +1538,10 @@ export class LevelScene extends Phaser.Scene {
 
   private collectPickup(player: Player, obj: unknown) {
     const pickup = (obj as Phaser.GameObjects.GameObject).getData('pickup') as HatPickup | undefined
-    if (pickup?.ready && player.collectHat(pickup.abilityId)) pickup.destroy()
+    if (!pickup) return
+    pickup.touch()
+    // 自己丟在地上的不會跟頭上的能力互換，空著頭才撿
+    if (pickup.kept && player.ability) return
+    if (pickup.ready && player.collectHat(pickup.abilityId)) pickup.destroy()
   }
 }

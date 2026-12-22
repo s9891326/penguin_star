@@ -5,13 +5,13 @@ import type { Enemy, EnemyDef } from '../enemies/Enemy'
 import { EnemyProjectile } from '../enemies/EnemyProjectile'
 import { BossBase } from './BossBase'
 import type { BossContext } from './BossBase'
-import { BARON_PHASES, nextBaronAttack } from './bossLogic'
+import { AttackDeck, BARON_MOVES, BARON_PHASES } from './bossLogic'
 import type { BaronAttack } from './bossLogic'
 import { SmallSnowball } from './SnowBear'
 
 const BARON: EnemyDef = {
   texture: BOSS_TEX.baronTusk,
-  w: 58,
+  w: 50,
   h: 56,
   hp: 999,
   speed: 0,
@@ -30,33 +30,42 @@ const PIRATE: EnemyDef = {
   drop: 'star',
 }
 
-const MAX_HP = 12
+const MAX_HP = 28
 const WALL = 16
 const INTRO_TIME = 2.2
 const QUICK_INTRO_TIME = 0.5
-const WINDUP = { summon: 0.7, charge: 0.9, anchor: 0.6 }
+const WINDUP = { summon: 0.7, charge: 0.9, anchor: 0.6, stomp: 0.6, cannon: 0.7 }
 const RECOVER = 0.9
 /** 衝撞撞牆後暈一下：玩家反擊的空檔 */
 const STUN = 1.5
 const MAX_MINIONS = 3
+const STOMP_VELOCITY = 340
+const STOMP_VX_MAX = 180
+const SHOCK = { radius: 7, color: 0x9fd4ee, stroke: 0x3a2a20 }
+/** 砲擊：幾發、隔多久一發 */
+const CANNON_SHOTS = 5
+const CANNON_GAP = 0.5
+const CANNONBALL = { radius: 9, color: 0x3a3d4d, stroke: 0x1a1b24 }
 const ANCHOR_GRAVITY = 520
 const ANCHOR_AIRTIME = 1.1
 const ANCHOR_SPREAD = 70
 const WINDUP_TINT = 0xffd0c0
 
-type State = 'intro' | 'rest' | 'windup' | 'charging' | 'recover'
+type State = 'intro' | 'rest' | 'windup' | 'charging' | 'stomping' | 'recover'
 
 /**
- * 海象男爵（W6 第一戰）。三招輪流：吹哨召喚海盜小兵（可套）→ 先畫出衝撞路線再衝過整個場地
- * （跳過去；撞牆後會暈一下）→ 拋出冰錨（拋物線砸向玩家）。血量剩一半進入第二階段：
- * 休息變短、衝得更快、一次叫兩個小兵、丟三個冰錨。
+ * 海象男爵（W6 第一戰）。吹哨召喚海盜小兵（可套）、先畫出衝撞路線再衝過整個場地（跳過去；撞牆後會暈一下）、
+ * 拋出冰錨（拋物線砸向玩家）、跳起來重踩震出兩道冰浪。血量剩一半進入第二階段：
+ * 休息變短、衝得更快、一次叫兩個小兵、丟三個冰錨、冰浪連來兩波，還會叫船砲追著人打。
  */
 export class BaronTusk extends BossBase {
   private state: State = 'intro'
   private timer: number
-  private attack: BaronAttack = nextBaronAttack(null)
+  private attack: BaronAttack = 'summon'
+  private readonly deck = new AttackDeck(BARON_MOVES)
   private minions: Enemy[] = []
   private landed = false
+  private airborne = false
   private line?: Phaser.GameObjects.Rectangle
   private readonly floorY: number
 
@@ -105,6 +114,10 @@ export class BaronTusk extends BossBase {
         b.velocity.x = this.dir * BARON_PHASES[this.phase].chargeSpeed
         if (this.dir > 0 ? b.blocked.right : b.blocked.left) this.crash()
         break
+      case 'stomping':
+        if (!b.blocked.down) this.airborne = true
+        else if (this.airborne) this.stomp()
+        break
       case 'recover':
         b.velocity.x = 0
         if (this.timer <= 0) this.enter('rest', BARON_PHASES[this.phase].rest)
@@ -145,6 +158,7 @@ export class BaronTusk extends BossBase {
 
   private startWindup() {
     this.facePlayer()
+    this.attack = this.deck.next(this.phase)
     if (this.attack === 'charge') {
       const { arena } = this.bossCtx
       this.line = this.bossCtx.scene.add
@@ -172,8 +186,34 @@ export class BaronTusk extends BossBase {
         this.throwAnchors(cfg.anchors)
         this.enter('recover', RECOVER + 0.5)
         break
+      case 'stomp':
+        this.leapAtPlayer(STOMP_VELOCITY, STOMP_VX_MAX)
+        this.airborne = false
+        this.enter('stomping', 0)
+        break
+      case 'cannon':
+        // 每一發都打當下站的位置：一直走就打不到
+        for (let i = 0; i < CANNON_SHOTS; i++)
+          this.later(i * CANNON_GAP, () =>
+            this.strike(this.body.center.x + this.playerDx(), this.floorY, CANNONBALL),
+          )
+        this.enter('recover', RECOVER + CANNON_SHOTS * CANNON_GAP)
+        break
     }
-    this.attack = nextBaronAttack(this.attack)
+  }
+
+  private stomp() {
+    const b = this.body
+    b.velocity.x = 0
+    this.bossCtx.shake(350, 0.014)
+    burst(this.bossCtx.scene, b.center.x, b.bottom, {
+      count: 12,
+      colors: [0xffffff, 0x9fd4ee],
+      spread: 44,
+    })
+    this.shockwaves(this.floorY, SHOCK)
+    if (this.phase === 2) this.later(0.55, () => this.shockwaves(this.floorY, SHOCK))
+    this.enter('recover', RECOVER + 0.3)
   }
 
   private crash() {

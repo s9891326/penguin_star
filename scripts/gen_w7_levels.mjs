@@ -82,11 +82,11 @@ function w7_1_cave() {
   L.link(75, 19, 'w7_1_end')
   L.mirror(14, 34, 12, 19)
   L.snow(20, 21, 16, 19) // 矮牆：跳過去
-  L.snow(27, 28, 12, 16) // 垂岩：從下面鑽過去
+  L.snow(27, 28, 12, 15) // 垂岩：從下面鑽過去
   L.mirror(46, 66, 12, 19)
-  L.snow(51, 52, 15, 19)
+  L.snow(51, 52, 16, 19)
   L.plat(55, 58, 16)
-  L.snow(61, 62, 12, 16)
+  L.snow(61, 62, 12, 15)
   L.stars(8, 18, 4)
   L.shadow('seal', 24, 19)
   L.stars(29, 18, 4)
@@ -129,11 +129,11 @@ function w7_1_end() {
   L.stars(19, 10, 4)
   L.enemy('fireChick', 28, G - 1)
   // 冰牆小屋：碎片 3
-  L.snow(42, 53, G - 4, G - 1)
-  L.clear(42, 51, G - 3, G - 1)
-  L.iceWall(42, 43, G - 3, G - 1)
+  L.snow(42, 53, G - 5, G - 1)
+  L.clear(42, 51, G - 4, G - 1)
+  L.iceWall(42, 43, G - 4, G - 1)
   L.shard(3, 48, G - 2)
-  L.stars(46, G - 6, 6)
+  L.stars(46, G - 7, 6)
   L.checkpoint(58, G - 1)
   // 反轉區裡等齒輪平台
   L.mirror(62, 84, 4, G - 1)
@@ -190,7 +190,7 @@ function w7_2_run() {
   L.stars(9, 18, 5)
   L.snow(18, 19, 16, 19)
   L.shadow('seal', 25, 19)
-  L.snow(31, 32, 12, 16)
+  L.snow(31, 32, 12, 15)
   L.clear(38, 44, 20, 25) // 地上的洞
   L.arc(37, 17, 9, 14)
   L.timeSwitch('run', 50, 19, 8)
@@ -198,7 +198,7 @@ function w7_2_run() {
   L.snow(60, 61, 16, 19)
   L.timeGate('run', 68, 69, 12, 19)
   L.shadow('gearSoldier', 77, 19)
-  L.snow(84, 85, 12, 16)
+  L.snow(84, 85, 12, 15)
   L.fish(88, 19)
   return L
 }
@@ -259,11 +259,11 @@ function w7_2_end() {
   L.stars(9, G - 2, 5)
   L.enemy('beaverForeman', 20, G - 1)
   // 木樁小屋：碎片 3
-  L.snow(30, 41, G - 4, G - 1)
-  L.clear(30, 39, G - 3, G - 1)
-  L.block('stake', 30, 31, G - 3, G - 1)
+  L.snow(30, 41, G - 5, G - 1)
+  L.clear(30, 39, G - 4, G - 1)
+  L.block('stake', 30, 31, G - 4, G - 1)
   L.shard(3, 36, G - 2)
-  L.stars(33, G - 6, 6)
+  L.stars(33, G - 7, 6)
   L.checkpoint(47, G - 1)
   L.mirror(51, 73, 4, G - 1)
   pit(L, 55, 67, G)
@@ -310,12 +310,12 @@ function w7_3_maze() {
   L.link(83, 19, 'w7_3_boss')
   L.mirror(12, 36, 10, 19)
   // 折返的隔板：先爬左邊、再回頭往右
-  L.snow(28, 29, 13, 19)
+  L.snow(28, 29, 14, 19)
   L.plat(23, 27, 17)
   L.plat(17, 21, 14)
   L.mirror(50, 74, 10, 19)
   L.snow(56, 57, 15, 19)
-  L.snow(64, 65, 10, 16)
+  L.snow(64, 65, 10, 15)
   L.lantern(9, 16)
   L.lantern(24, 13)
   L.lantern(43, 16)
@@ -363,11 +363,11 @@ function w7_3_end() {
   L.stars(19, 10, 4)
   L.enemy('bombCrab', 28, G - 1)
   // 裂牆小屋：碎片 3
-  L.snow(42, 53, G - 4, G - 1)
-  L.clear(42, 51, G - 3, G - 1)
-  L.block('cracked_wall', 42, 43, G - 3, G - 1)
+  L.snow(42, 53, G - 5, G - 1)
+  L.clear(42, 51, G - 4, G - 1)
+  L.block('cracked_wall', 42, 43, G - 4, G - 1)
   L.shard(3, 48, G - 2)
-  L.stars(46, G - 6, 6)
+  L.stars(46, G - 7, 6)
   L.checkpoint(58, G - 1)
   // 最後的反轉區：浮島接力
   L.mirror(62, 92, 2, G - 1)

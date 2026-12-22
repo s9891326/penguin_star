@@ -1,7 +1,7 @@
 import { ACTION_NAMES } from '../game/art/animations'
 import type { ActionName } from '../game/art/animations'
 import { PALETTE_IDS } from '../game/art/palettes'
-import { hatKeys } from '../game/art/penguinParts'
+import { HAT_KEYS } from '../game/art/penguinParts'
 import { PhaserGame } from '../game/PhaserGame'
 import { useCharacterPreview } from './characterPreviewStore'
 import { DevCharacterScene } from './DevCharacterScene'
@@ -77,7 +77,7 @@ export default function CharacterPreview() {
         <label>
           帽子
           <select value={s.hat} onChange={(e) => set({ hat: e.target.value })}>
-            {hatKeys().map((k) => (
+            {HAT_KEYS.map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>

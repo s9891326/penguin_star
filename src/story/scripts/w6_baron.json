@@ -1,17 +1,20 @@
 {
   "id": "w6_baron",
   "commands": [
-    {"type": "image", "src": "w6_baron"},
+    {"type": "image", "src": "w6_fortress"},
+    {"type": "show", "character": "blue", "side": "left"},
     {"type": "say", "speaker": "narrator", "text": "黑霧從海象男爵身上一絲絲飄走了。"},
     {"type": "say", "speaker": "baron", "expression": "normal", "text": "唔……我的頭好痛。咦？我怎麼會在這裡？"},
     {"type": "say", "speaker": "blue", "expression": "worried", "text": "是你搶走了極光星核，還抓走黑企鵝！"},
     {"type": "say", "speaker": "baron", "expression": "normal", "text": "不、不是我想的！撿到星核的那天，裡面有個聲音一直對我說話……"},
     {"type": "say", "speaker": "baron", "expression": "normal", "text": "它叫暗霧星靈。是它在操控我！"},
-    {"type": "image", "src": "w6_seal"},
     {"type": "say", "speaker": "spirit", "expression": "normal", "text": "多嘴的海象。不過沒關係，我已經不需要你了。"},
+    {"type": "show", "character": "black", "side": "right", "anim": "jump"},
     {"type": "say", "speaker": "black", "expression": "surprised", "text": "小心——別管我，快退後！"},
     {"type": "say", "speaker": "spirit", "expression": "normal", "text": "這隻企鵝的勇氣很亮，正好拿來當我的鑰匙。"},
+    {"type": "playAnim", "character": "black", "anim": "hurt"},
     {"type": "say", "speaker": "narrator", "text": "黑霧捲住黑企鵝，凝結成一顆漆黑的水晶！"},
+    {"type": "hide", "character": "black"},
     {"type": "say", "speaker": "blue", "expression": "surprised", "text": "把我的搭檔還來！"},
     {"type": "say", "speaker": "spirit", "expression": "normal", "text": "想要？那就追上來吧，小警長。"}
   ]

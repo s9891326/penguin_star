@@ -16,4 +16,4 @@ export const RUSH_FIGHTS: readonly (string | null)[] = [
 ]
 
 /** 每打贏一場補幾格血 */
-export const RUSH_HEAL = 2
+export const RUSH_HEAL = 1

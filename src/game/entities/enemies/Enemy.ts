@@ -48,7 +48,7 @@ export interface EnemyDef {
   h: number
   hp: number
   speed: number
-  /** false = 不能套（大型 / 帶刺） */
+  /** false = 不能套（大型 / 帶刺），套索打到扣 1 血 */
   grabbable: boolean
   abilityId?: AbilityId
   /** 被打倒時掉落什麼 */
@@ -135,6 +135,11 @@ export abstract class Enemy implements Grabbable {
     return this.def.grabbable && !this.held
   }
 
+  /** 帶刺 / 大型的套不走，但套索抽得到。 */
+  get lassoDamage() {
+    return this.def.grabbable ? 0 : 1
+  }
+
   /** 碰到玩家會造成傷害嗎？ */
   get harmful() {
     return this.alive && !this.held
@@ -204,6 +209,15 @@ export abstract class Enemy implements Grabbable {
     this.ctx.scene.time.delayedCall(80, () => this.alive && this.sprite.clearTint())
     this.ctx.impact(this.sprite.x, this.sprite.y, 'small')
     if (this.hp <= 0) this.die()
+  }
+
+  /** 直接擺到 (x, 腳底 feetY)：body.reset 不會算碰撞盒的偏移，要從圖片重新對齊。 */
+  protected place(x: number, feetY: number) {
+    const b = this.body
+    b.reset(x, feetY - this.sprite.displayHeight / 2)
+    b.updateFromGameObject()
+    b.prev.copy(b.position)
+    b.prevFrame.copy(b.position)
   }
 
   /** 冰凍：原地變成冰塊（不掉落東西）。 */
