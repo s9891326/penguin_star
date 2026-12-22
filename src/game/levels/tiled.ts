@@ -61,6 +61,7 @@ export type BossKind =
   | 'owlMagician'
   | 'anglerKing'
   | 'mechanicalCuckoo'
+  | 'baronTusk'
   | MidBossKind
 /** 小頭目：關卡中途的房間，打倒後打開房裡的門（不掉極光碎片、不過關）。每個世界一種外型。 */
 export type MidBossKind =
@@ -75,6 +76,7 @@ const BOSS_KINDS: Record<BossKind, true> = {
   owlMagician: true,
   anglerKing: true,
   mechanicalCuckoo: true,
+  baronTusk: true,
   spriteCaptain: true,
   cactusCaptain: true,
   beaverCaptain: true,
@@ -100,7 +102,7 @@ export interface LevelData {
   geometry: Geometry
   /** 玩家出生點（腳底中央），依 player_start 的名稱索引，預設叫 start */
   spawns: Record<string, { x: number; y: number }>
-  enemies: { kind: EnemyKind; x: number; feetY: number }[]
+  enemies: { kind: EnemyKind; x: number; feetY: number; elite?: true }[]
   items: LevelItem[]
   /** label = 門上方的標示（可空） */
   doors: { rect: Rect; target: string; spawn: string; label: string }[]
@@ -333,7 +335,12 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
       case 'enemy': {
         const enemy = requireString(name, o, 'kind')
         if (!(enemy in ENEMY_KINDS)) throw new Error(`${where(name, o)} 的 kind「${enemy}」不存在`)
-        level.enemies.push({ kind: enemy as EnemyKind, x: o.x, feetY: o.y })
+        level.enemies.push({
+          kind: enemy as EnemyKind,
+          x: o.x,
+          feetY: o.y,
+          ...(prop(o, 'elite') === 1 ? { elite: true as const } : {}),
+        })
         break
       }
       case 'star':

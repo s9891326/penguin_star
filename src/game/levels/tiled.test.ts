@@ -977,3 +977,78 @@ describe('W2–W5 多房間關卡', () => {
         expect(levels[`${id}_boss`].boss, id).toMatchObject({ kind, mid: true })
   })
 })
+
+describe('W6 暴風要塞（P11）', () => {
+  const names = mapsOf('w6').filter((n) => n !== 'w6_boss' && n !== 'w6_final')
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  const hits = (l: (typeof levels)[string], r: { x: number; y: number; w: number; h: number }) =>
+    l.geometry.solids.some((s) => overlaps(r, s))
+  const FLOATERS = new Set(['clockGull', 'whirlBat', 'umbrellaJelly', 'electricEel'])
+
+  it('要塞圖塊集與背景；精英敵人', () => {
+    for (const l of Object.values(levels)) {
+      expect(l.tileset).toBe('fortress')
+      expect(l.background).toBe('fortress')
+    }
+    expect(Object.values(levels).some((l) => l.enemies.some((e) => e.elite))).toBe(true)
+  })
+
+  it('收集品、敵人都不嵌在地形裡；地面敵人腳下有地面', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      for (const i of l.items)
+        expect(
+          hits(l, { x: i.x - 6, y: i.y - 6, w: 12, h: 12 }),
+          `${n} ${i.kind}@${i.x},${i.y}`,
+        ).toBe(false)
+      for (const e of l.enemies) {
+        expect(hits(l, { x: e.x - 8, y: e.feetY - 18, w: 16, h: 16 }), `${n} ${e.kind}`).toBe(false)
+        if (!FLOATERS.has(e.kind))
+          expect(
+            [...l.geometry.solids, ...l.geometry.oneWays].some((s) =>
+              overlaps({ x: e.x - 1, y: e.feetY, w: 2, h: 3 }, s),
+            ),
+            `${n} 的 ${e.kind}@${e.x} 懸空`,
+          ).toBe(true)
+      }
+    }
+  })
+
+  it('能力機關與時間閘門把通道塞滿：上下都是地形', () => {
+    for (const [n, l] of Object.entries(levels))
+      for (const { rect } of [...l.barriers, ...l.gates, ...l.iceWalls, ...l.timeGates])
+        for (let x = rect.x; x < rect.x + rect.w; x += 16) {
+          expect(hits(l, { x: x + 2, y: rect.y - 4, w: 12, h: 2 }), `${n} 上方有縫`).toBe(true)
+          expect(hits(l, { x: x + 2, y: rect.y + rect.h + 2, w: 12, h: 2 }), `${n} 下方有縫`).toBe(
+            true,
+          )
+        }
+  })
+
+  it('開關和閘門成對；齒輪平台走過的路徑沒有地形', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      for (const g of l.gates)
+        expect(
+          l.switches.some((s) => s.id === g.id),
+          `${n} ${g.id}`,
+        ).toBe(true)
+      for (const g of l.timeGates) expect(l.timeSwitches.some((s) => s.id === g.id)).toBe(true)
+      for (const g of l.gears)
+        for (let i = 0; i <= 10; i++)
+          expect(
+            hits(l, {
+              x: g.rect.x + (g.dx * i) / 10 + 1,
+              y: g.rect.y + (g.dy * i) / 10 - 31,
+              w: g.rect.w - 2,
+              h: 32,
+            }),
+            `${n} 齒輪路徑被地形擋住`,
+          ).toBe(false)
+    }
+  })
+
+  it('每道門的目標地圖與落點都存在', () => {
+    for (const l of Object.values(levels))
+      for (const d of l.doors)
+        expect(levels[d.target]?.spawns[d.spawn], `${d.target}:${d.spawn}`).toBeDefined()
+  })
+})

@@ -46,6 +46,9 @@ export interface EnemyDef {
 
 const KNOCK_TIME = 0.25
 const KNOCK_SPEED = 90
+const ELITE_HP = 2
+const ELITE_SPEED = 1.4
+const ELITE_TINT = 0xd9b0ff
 
 /**
  * 敵人基底類別：巡邏（碰牆 / 懸崖 / 範圍邊界轉向）、受擊、死亡掉落、被套索抓住。
@@ -56,7 +59,7 @@ export abstract class Enemy implements Grabbable {
   readonly abilityId?: AbilityId
 
   protected readonly ctx: EnemyContext
-  protected readonly def: EnemyDef
+  protected def: EnemyDef
   protected readonly sprite: Phaser.Physics.Arcade.Sprite
   protected readonly body: Phaser.Physics.Arcade.Body
   protected dir: 1 | -1 = -1
@@ -65,6 +68,7 @@ export abstract class Enemy implements Grabbable {
   /** 貼圖像素 / 世界單位 */
   private readonly texel: number
   private hp: number
+  private elite = false
   private knock = 0
   /** 擺動動畫的相位（走越快擺越快）；每隻錯開 */
   protected sway = Math.random() * Math.PI * 2
@@ -97,6 +101,13 @@ export abstract class Enemy implements Grabbable {
     this.body.reset(x, feetY - this.sprite.displayHeight / 2) // 腳底對齊 feetY
   }
 
+  /** 精英版（W6）：血量兩倍、走比較快、泛紫色。 */
+  makeElite() {
+    this.elite = true
+    this.hp *= ELITE_HP
+    this.def = { ...this.def, speed: this.def.speed * ELITE_SPEED }
+  }
+
   get grabbable() {
     return this.def.grabbable && !this.held
   }
@@ -126,6 +137,8 @@ export abstract class Enemy implements Grabbable {
   beginPose() {
     if (!this.alive) return
     const s = this.sprite
+    // 受擊閃白、蓄力變色之後會清掉色調，這裡每幀補回精英的紫色
+    if (this.elite && !s.isTinted) s.setTint(ELITE_TINT)
     const moving = Math.min(1, Math.abs(this.body.velocity.x) / 20)
     const hit = this.knock / KNOCK_TIME
     const squash = Math.sin(this.sway * 2) * 0.035 - hit * 0.22

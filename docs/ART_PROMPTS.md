@@ -591,3 +591,16 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 
 - 外觀在 `entities/clockObjects.ts`（黃銅板 + 轉動的小齒輪、紅／綠按鈕 + 倒數圓環、黃銅欄杆 + 小鐘面）。要換成 Gemini 圖時再補提示詞（比照 §12 的做法：程式端先寫好載入路徑與缺圖後備）。
 - **對應 ROADMAP**：P10 W5 的「圖塊配色／背景」在 §20 的圖放好並載入驗證前不打勾。
+
+---
+
+## §21 W6 暴風要塞與海象男爵（P11，Claude Sonnet 5.6：SVG → PNG）
+
+原稿在 `art_src/svg/`，用 `scripts/render_svg.py` 轉檔、`scripts/process_art.py` 去背縮圖。風格照「共用風格前綴」。
+
+| 名稱 | 存放路徑 | 遊戲內尺寸 | 造型 | 檢查重點 |
+|---|---|---|---|---|
+| fortress_far／mid／near | `public/art/bg/` | 高 360、左右無縫 | 暴風雲與閃電／城牆與亮窗塔樓、紅旗／礁石與鐵鏈 | 兩張接起來看不出接縫；不搶前景 |
+| baron_tusk | `public/art/enemies/` | 72×68 | 大海象：船長帽（骷髏徽）、眼罩、雙獠牙、紫色海盜大衣，朝右 | 獠牙與帽子縮小後看得出 |
+| anchor | `public/art/enemies/` | 20×20 | 冰藍色船錨、深棕描邊 | 飛行中認得出是錨 |
+| pirate | `public/art/enemies/` | 18×18 | 灰藍色小海鳥海盜：紅頭巾、眼罩、橘喙 | 比男爵小很多、像可以套的東西 |

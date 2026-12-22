@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { ART_SCALE } from '../art/artScale'
 import { FX, FX_SIZE } from '../art/fxTextures'
 import { spriteFx } from '../systems/fx'
 
@@ -14,7 +15,14 @@ export class BallView {
 
   constructor(
     scene: Phaser.Scene,
-    spec: { x: number; y: number; radius: number; color: number; stroke: number },
+    spec: {
+      x: number
+      y: number
+      radius: number
+      color: number
+      stroke: number
+      texture?: string
+    },
   ) {
     this.scene = scene
     this.radius = spec.radius
@@ -26,13 +34,14 @@ export class BallView {
         .setTint(color)
         .setAlpha(alpha)
     const r = spec.radius
-    this.root = scene.add
-      .container(spec.x, spec.y, [
-        ball(0, 0, r + 1.6, spec.stroke),
-        ball(0, 0, r, spec.color),
-        ball(-r * 0.3, -r * 0.35, r * 0.35, 0xffffff, 0.85),
-      ])
-      .setDepth(6)
+    const parts = spec.texture
+      ? [scene.add.image(0, 0, spec.texture).setScale(1 / ART_SCALE)]
+      : [
+          ball(0, 0, r + 1.6, spec.stroke),
+          ball(0, 0, r, spec.color),
+          ball(-r * 0.3, -r * 0.35, r * 0.35, 0xffffff, 0.85),
+        ]
+    this.root = scene.add.container(spec.x, spec.y, parts).setDepth(6)
   }
 
   get x() {

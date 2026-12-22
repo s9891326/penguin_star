@@ -1,5 +1,6 @@
 import type { BossKind } from '../../levels/tiled'
 import { AnglerKing } from './AnglerKing'
+import { BaronTusk } from './BaronTusk'
 import type { BossBase, BossContext } from './BossBase'
 import { MechanicalCuckoo } from './MechanicalCuckoo'
 import { OwlMagician } from './OwlMagician'
@@ -26,6 +27,8 @@ export function createBoss(
       return new AnglerKing(ctx, x, feetY, quick)
     case 'mechanicalCuckoo':
       return new MechanicalCuckoo(ctx, x, feetY, quick)
+    case 'baronTusk':
+      return new BaronTusk(ctx, x, feetY, quick)
     case 'spriteCaptain':
     case 'cactusCaptain':
     case 'beaverCaptain':

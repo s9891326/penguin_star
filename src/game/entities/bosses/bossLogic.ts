@@ -116,3 +116,22 @@ export function dartAngles(aim: number, count: number, spread: number): number[]
   if (count <= 1) return [aim]
   return Array.from({ length: count }, (_, i) => aim - spread / 2 + (spread * i) / (count - 1))
 }
+
+/** 海象男爵的三種招式，照順序輪流使用。 */
+export type BaronAttack = 'summon' | 'charge' | 'anchor'
+export const BARON_ORDER: readonly BaronAttack[] = ['summon', 'charge', 'anchor']
+
+/** 下一招（第一次從召喚開始：一開場就有小兵可以套）。 */
+export function nextBaronAttack(prev: BaronAttack | null): BaronAttack {
+  if (prev === null) return BARON_ORDER[0]
+  return BARON_ORDER[(BARON_ORDER.indexOf(prev) + 1) % BARON_ORDER.length]
+}
+
+/** 海象男爵每個階段的數值：召喚的小兵數、衝撞速度、冰錨數。 */
+export const BARON_PHASES: Record<
+  BossPhase,
+  { rest: number; pirates: number; chargeSpeed: number; anchors: number }
+> = {
+  1: { rest: 1.2, pirates: 1, chargeSpeed: 210, anchors: 1 },
+  2: { rest: 0.75, pirates: 2, chargeSpeed: 290, anchors: 3 },
+}

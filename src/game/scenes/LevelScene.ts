@@ -88,6 +88,18 @@ const doorArea = (r: Rect): Rect => ({
   w: DOOR_W,
   h: DOOR_H,
 })
+/** 各背景的天空漸層（缺視差圖時看得到）、右上角陽光與底部薄霧的顏色。 */
+const SKY: Record<
+  string,
+  { top: string; mid?: string; bottom: string; sun: number; haze: number }
+> = {
+  snow: { top: '#8fc7ee', bottom: '#eaf5fc', sun: 0xfffaea, haze: 0xe8f5ff },
+  desert: { top: '#6cc0e8', mid: '#ffe3b0', bottom: '#f7b27a', sun: 0xfffaea, haze: 0xffe2b8 },
+  forest: { top: '#2e5f7a', mid: '#6fc9a4', bottom: '#d3f2cf', sun: 0xc8ffe6, haze: 0xcdf5df },
+  reef: { top: '#1f6fa8', mid: '#4fb3c9', bottom: '#bfeef0', sun: 0xd8f4ff, haze: 0xbfeef0 },
+  tower: { top: '#5a4f9a', mid: '#a98fd6', bottom: '#f6dff0', sun: 0xfff0c8, haze: 0xf6dff0 },
+  fortress: { top: '#1f2440', mid: '#4a4f78', bottom: '#8d86a8', sun: 0xbfd0ff, haze: 0x9a96bc },
+}
 const mapKey = (level: string) => `level-${level}`
 
 export interface LevelInit {
@@ -691,10 +703,7 @@ export class LevelScene extends Phaser.Scene {
         .setDepth(-20)
       return
     }
-    const desert = this.level.background === 'desert'
-    const forest = this.level.background === 'forest'
-    const reef = this.level.background === 'reef'
-    const tower = this.level.background === 'tower'
+    const sky = SKY[this.level.background] ?? SKY.snow
     const gradient = `${GRADIENT_KEY}-${this.level.background}`
     const height = GAME_HEIGHT
     if (!this.textures.exists(gradient)) {
@@ -702,18 +711,9 @@ export class LevelScene extends Phaser.Scene {
       const canvas = this.textures.createCanvas(gradient, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)
-      fill.addColorStop(
-        0,
-        desert ? '#6cc0e8' : forest ? '#2e5f7a' : reef ? '#1f6fa8' : tower ? '#5a4f9a' : '#8fc7ee',
-      )
-      if (desert) fill.addColorStop(0.55, '#ffe3b0')
-      if (forest) fill.addColorStop(0.55, '#6fc9a4')
-      if (reef) fill.addColorStop(0.55, '#4fb3c9')
-      if (tower) fill.addColorStop(0.55, '#a98fd6')
-      fill.addColorStop(
-        1,
-        desert ? '#f7b27a' : forest ? '#d3f2cf' : reef ? '#bfeef0' : tower ? '#f6dff0' : '#eaf5fc',
-      )
+      fill.addColorStop(0, sky.top)
+      if (sky.mid) fill.addColorStop(0.55, sky.mid)
+      fill.addColorStop(1, sky.bottom)
       ctx.fillStyle = fill
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
@@ -744,21 +744,8 @@ export class LevelScene extends Phaser.Scene {
         .setAlpha(alpha)
         .setScrollFactor(0)
         .setDepth(-6)
-    glow(
-      GAME_WIDTH * 0.86,
-      10,
-      620,
-      forest ? 0xc8ffe6 : reef ? 0xd8f4ff : tower ? 0xfff0c8 : 0xfffaea,
-      0.6,
-    )
-    glow(
-      GAME_WIDTH / 2,
-      GAME_HEIGHT,
-      1300,
-      desert ? 0xffe2b8 : forest ? 0xcdf5df : reef ? 0xbfeef0 : tower ? 0xf6dff0 : 0xe8f5ff,
-      0.7,
-      0.32,
-    )
+    glow(GAME_WIDTH * 0.86, 10, 620, sky.sun, 0.6)
+    glow(GAME_WIDTH / 2, GAME_HEIGHT, 1300, sky.haze, 0.7, 0.32)
   }
 
   /** 黑暗的關卡：每幀重畫遮罩，光圈跟著玩家（火焰帽更亮）與亮著的燈籠。 */
@@ -1079,9 +1066,11 @@ export class LevelScene extends Phaser.Scene {
 
   private spawnEnemies() {
     for (const e of this.enemies) e.destroy()
-    this.enemies = this.level.enemies.map(({ kind, x, feetY }) =>
-      createEnemy(kind, this.enemyCtx, x, feetY),
-    )
+    this.enemies = this.level.enemies.map(({ kind, x, feetY, elite }) => {
+      const enemy = createEnemy(kind, this.enemyCtx, x, feetY)
+      if (elite) enemy.makeElite()
+      return enemy
+    })
     const spec = this.level.boss
     if (spec && !this.bossDefeated) {
       this.boss = createBoss(spec.kind, this.enemyCtx, spec.x, spec.feetY, this.bossAttempts++ > 0)

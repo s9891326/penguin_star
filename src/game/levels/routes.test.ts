@@ -8,7 +8,7 @@ import type { LevelData, TiledMap } from './tiled'
  * 找出從某個出生點真的走得到哪些門、碎片、終點，再沿著門一路走遍整關。
  */
 
-const files = import.meta.glob('../../../public/levels/w[1-5]_*.tmj', {
+const files = import.meta.glob('../../../public/levels/w[1-6]_*.tmj', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -155,6 +155,9 @@ const LEVELS: [id: string, a: string, b: string][] = [
   ['w5_1', 'w5_1_gears', 'w5_1_climb'],
   ['w5_2', 'w5_2_vault', 'w5_2_wheel'],
   ['w5_3', 'w5_3_boss', 'w5_3_belfry'],
+  ['w6_1', 'w6_1_yard', 'w6_1_wall'],
+  ['w6_2', 'w6_2_sewer', 'w6_2_tower'],
+  ['w6_3', 'w6_3_hold', 'w6_3_spire'],
 ]
 const roomsOf = (id: string) =>
   Object.keys(files)
@@ -197,17 +200,19 @@ describe.each(LEVELS)('多房間路線 %s', (id, a, b) => {
     expect(explore(id, { open: true, avoid: [b] }).goal, `避開 ${b}`).toBe(true)
   })
 
-  it('不用任何能力也能通關，而且擋路機關需要的敵人都在走得到的房間', () => {
+  it('擋路機關需要的敵人都在走得到的房間；W1–W5 不用能力也能通關，W6 一定要解能力謎題', () => {
     const r = explore(id, { open: false })
-    expect(r.goal).toBe(true)
+    expect(r.goal).toBe(!id.startsWith('w6'))
     const kinds = new Set([...r.rooms].flatMap((n) => room(n).level.enemies.map((e) => e.kind)))
     for (const { level } of roomsOf(id).map(room)) {
+      // 來源敵人在走得到的房間，或就在機關所在的房間（W6 的謎題房）
+      const here = new Set([...kinds, ...level.enemies.map((e) => e.kind)])
       const needs = [
         ...(level.iceWalls.length ? [SOURCE.ice_wall] : []),
         ...level.barriers.map((x) => SOURCE[x.kind]),
         ...level.switches.map((x) => SOURCE[x.needs]),
       ]
-      for (const k of needs) expect(kinds, k).toContain(k)
+      for (const k of needs) expect(here, k).toContain(k)
     }
   })
 })
@@ -218,7 +223,7 @@ describe('岔路細節', () => {
     expect(explore('w1_2', { open: false, avoid: ['w1_2_boss'] }).goal).toBe(false)
   })
 
-  it('W1-2 與 W2–W5 的碎片 3 都要能力才拿得到（不能從別的門繞進去）', () => {
+  it('W1-2 與 W2–W6 的碎片 3 都要能力才拿得到（不能從別的門繞進去）', () => {
     for (const [id] of LEVELS.filter(([n]) => n === 'w1_2' || !n.startsWith('w1')))
       expect(explore(id, { open: false }).shards, id).not.toContain(3)
   })

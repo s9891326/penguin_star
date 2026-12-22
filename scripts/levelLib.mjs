@@ -110,6 +110,10 @@ export class Level {
   enemy(kind, col, row) {
     this.add('enemy', ...this.feet(col, row), 0, 0, { kind }, kind)
   }
+  /** 精英版敵人（W6）：血量兩倍、走比較快、泛紫色 */
+  elite(kind, col, row) {
+    this.add('enemy', ...this.feet(col, row), 0, 0, { kind, elite: 1 }, kind)
+  }
   boss(kind, col, row) {
     this.add('boss', ...this.feet(col, row), 0, 0, { kind }, kind)
   }

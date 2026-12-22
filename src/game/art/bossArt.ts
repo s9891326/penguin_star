@@ -14,6 +14,9 @@ export const BOSS_TEX = {
   mechanicalCuckoo: 'boss-mechanicalcuckoo',
   cogOrb: 'boss-cogorb',
   aurora: 'item-aurora-shard',
+  baronTusk: 'boss-barontusk',
+  anchor: 'boss-anchor',
+  pirate: 'boss-pirate',
 } as const
 
 /**
@@ -32,6 +35,9 @@ export const BOSS_ART: [key: string, path: string][] = [
   [BOSS_TEX.mechanicalCuckoo, 'art/enemies/mechanical_cuckoo.png'],
   [BOSS_TEX.cogOrb, 'art/enemies/cog_orb.png'],
   [BOSS_TEX.aurora, 'art/items/aurora_shard.png'],
+  [BOSS_TEX.baronTusk, 'art/enemies/baron_tusk.png'],
+  [BOSS_TEX.anchor, 'art/enemies/anchor.png'],
+  [BOSS_TEX.pirate, 'art/enemies/pirate.png'],
 ]
 
 const OUTLINE = '#3a2a20'

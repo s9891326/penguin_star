@@ -15,6 +15,8 @@ export interface ProjectileSpec {
   color: number
   stroke: number
   life: number
+  /** 有給就用這張圖取代圓球（冰錨等） */
+  texture?: string
 }
 
 /** 敵人射出的彈（火球、雪球）：碰到玩家造成傷害，撞牆 / 落地消失。不用物理引擎，自己積分。 */

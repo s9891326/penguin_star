@@ -69,6 +69,18 @@ const THEMES: Record<string, Theme> = {
     ice: '#c9b8ee',
     iceDeep: '#8f7ac4',
   },
+  fortress: {
+    top: '#c9cfe6',
+    topShade: '#8d92b8',
+    body: '#5c5a78',
+    deep: '20,18,38',
+    patch: '#4c4a66',
+    patchLight: '#77759a',
+    line: '#231f36',
+    iceTop: '#dfe6ff',
+    ice: '#9aaade',
+    iceDeep: '#5c6aa8',
+  },
   forest: {
     top: '#b8f09a',
     topShade: '#6fbf6a',
