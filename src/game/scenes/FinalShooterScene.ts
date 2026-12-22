@@ -12,6 +12,7 @@ import { burst } from '../systems/fx'
 import { DamageSystem } from '../systems/damage'
 import { GameInput } from '../systems/input'
 import { run } from '../systems/levelRun'
+import { playTrack } from '../systems/music'
 import type { LevelResultData } from '../systems/levelRun'
 import {
   CORE_MAX_HP,
@@ -102,6 +103,7 @@ export class FinalShooterScene extends Phaser.Scene {
   create() {
     setupCamera(this.cameras.main).setBackgroundColor('#141b3c')
     createFxTextures(this.textures)
+    playTrack('final')
     this.gameInput = new GameInput(this)
     useSessionStore.getState().setHatFull(false)
     useSessionStore.getState().setAbility(null, null)

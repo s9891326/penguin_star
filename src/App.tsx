@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { EventBus, Events } from './bridge/EventBus'
 import { PhaserGame } from './game/PhaserGame'
+import { playTrack } from './game/systems/music'
 import { useAppStore } from './store/appStore'
 import { LevelScreen } from './ui/LevelScreen'
 import { SaveSlots } from './ui/SaveSlots'
@@ -37,6 +38,10 @@ export default function App() {
 /** 正式流程：標題 → 選存檔 → 世界地圖 → 關卡 → 結算 → 世界地圖 */
 function Screens() {
   const screen = useAppStore((s) => s.screen)
+  // 地圖和關卡各自選曲
+  useEffect(() => {
+    if (screen === 'title' || screen === 'slots') playTrack('title')
+  }, [screen])
   switch (screen) {
     case 'slots':
       return <SaveSlots />

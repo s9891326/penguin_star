@@ -59,6 +59,7 @@ import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
 import { LIGHT, playerLight, WIND_SPEED } from '../systems/forest'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
+import { levelTrack, playTrack } from '../systems/music'
 import type { InterludeData, LevelResultData } from '../systems/levelRun'
 
 const FISH_HEAL = 2
@@ -291,6 +292,8 @@ export class LevelScene extends Phaser.Scene {
       this.level.spawns[this.spawnName] ??
       this.level.spawns[DEFAULT_SPAWN] ??
       Object.values(this.level.spawns)[0]
+
+    playTrack(levelTrack(this.levelName, this.level.boss?.mid === false))
 
     const session = useSessionStore.getState()
     if (this.carry) {

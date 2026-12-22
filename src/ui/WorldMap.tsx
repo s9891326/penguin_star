@@ -11,6 +11,7 @@ import {
 } from '../game/levels/worlds'
 import { sfx } from '../game/systems/audio'
 import { formatTime } from '../game/systems/levelRun'
+import { playTrack } from '../game/systems/music'
 import { useAppStore } from '../store/appStore'
 import { CHARACTERS } from '../game/entities/characters'
 import { characterOf, clearedBy, hasShard, isCleared, shardCount } from '../store/progressLogic'
@@ -66,6 +67,10 @@ export function WorldMap() {
     setPendingLevel(id)
     setStory(lines)
   }
+
+  // 結局過場與片尾放結局曲，其餘是地圖曲
+  const finale = story === 'ending' || ending
+  useEffect(() => playTrack(finale ? 'ending' : 'map'), [finale])
 
   // 企鵝朝選取的節點走
   useEffect(() => {

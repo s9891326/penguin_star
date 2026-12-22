@@ -463,7 +463,8 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
 - `systems/audio.ts`：`AudioManager`（Web Audio）。第一次按鍵 / 點擊後才建立 AudioContext；主音量跟著設定的「音量」，底下分 SFX、BGM 兩條匯流排
 - 同一音效最多同時 3 個，且有最短間隔（持續型技能每幀呼叫，靠間隔排節奏）
 - `systems/sounds.ts`：所有音效的 jsfxr 參數。能力音效名稱 = ability id（`loopSfx` 持續播、`releaseSfx` 放開時播）
-- `playBgm(url)`：1 秒交叉淡入淡出、循環。曲目尚未挑選，劇本的 `bgm` 指令目前不出聲
+- `playBgm(url)`：1 秒交叉淡入淡出、循環
+- `systems/music.ts`：曲目對照。標題 / 選存檔、世界地圖、各世界（W4 沿用 W1、W5 沿用 W2）、大 BOSS 房、最終射擊戰、結局過場與片尾各自選曲；劇本裡的 `bgm` 指令目前不使用
 
 ---
 
