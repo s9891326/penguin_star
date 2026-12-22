@@ -159,6 +159,8 @@ const LEVELS: [id: string, a: string, b: string][] = [
   ['w6_2', 'w6_2_sewer', 'w6_2_tower'],
   ['w6_3', 'w6_3_hold', 'w6_3_spire'],
   ['w7_1', 'w7_1_cave', 'w7_1_ridge'],
+  ['w7_2', 'w7_2_run', 'w7_2_dark'],
+  ['w7_3', 'w7_3_boss', 'w7_3_spire'],
 ]
 const roomsOf = (id: string) =>
   Object.keys(files)

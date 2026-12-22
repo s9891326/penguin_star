@@ -66,7 +66,12 @@ export type BossKind =
   | MidBossKind
 /** 小頭目：關卡中途的房間，打倒後打開房裡的門（不掉極光碎片、不過關）。每個世界一種外型。 */
 export type MidBossKind =
-  'spriteCaptain' | 'cactusCaptain' | 'beaverCaptain' | 'urchinCaptain' | 'clockCaptain'
+  | 'spriteCaptain'
+  | 'cactusCaptain'
+  | 'beaverCaptain'
+  | 'urchinCaptain'
+  | 'clockCaptain'
+  | 'shadowCaptain'
 const BOSS_KINDS: Record<BossKind, true> = {
   snowBear: true,
   rattlesnake: true,
@@ -80,6 +85,7 @@ const BOSS_KINDS: Record<BossKind, true> = {
   beaverCaptain: true,
   urchinCaptain: true,
   clockCaptain: true,
+  shadowCaptain: true,
 }
 const MID_BOSSES = new Set<BossKind>([
   'spriteCaptain',
@@ -87,6 +93,7 @@ const MID_BOSSES = new Set<BossKind>([
   'beaverCaptain',
   'urchinCaptain',
   'clockCaptain',
+  'shadowCaptain',
 ])
 
 /** P9 機關（entities/mechanisms.ts） */

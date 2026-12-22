@@ -22,7 +22,7 @@ const SPIRIT: EnemyDef = {
   drop: 'star',
 }
 
-const FOG_ORB: EnemyDef = {
+export const FOG_ORB: EnemyDef = {
   texture: BOSS_TEX.fogOrb,
   w: 14,
   h: 14,
@@ -259,7 +259,12 @@ export class MistSpirit extends BossBase {
     const { arena } = this.bossCtx
     const p = this.bossCtx.playerBounds()
     const first = p ? p.x + p.w / 2 : arena.x + arena.w / 2
-    const rest = icicleXs(arena.x + WALL + 20, arena.x + arena.w - WALL - 20, count - 1, Math.random)
+    const rest = icicleXs(
+      arena.x + WALL + 20,
+      arena.x + arena.w - WALL - 20,
+      count - 1,
+      Math.random,
+    )
     for (const x of count > 1 ? [first, ...rest] : [first]) {
       const mark = this.bossCtx.scene.add
         .rectangle(x, this.floorY - 2, TENTACLE_W + 8, 5, 0xb060ff, 0.8)

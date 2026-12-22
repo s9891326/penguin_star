@@ -37,6 +37,7 @@ export function createBoss(
     case 'beaverCaptain':
     case 'urchinCaptain':
     case 'clockCaptain':
+    case 'shadowCaptain':
       return new SpriteCaptain(ctx, kind, x, feetY, quick)
   }
 }

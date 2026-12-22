@@ -8,6 +8,7 @@ import type { BossPhase } from './bossLogic'
 import type { MidBossKind } from '../../levels/tiled'
 import { PUFFER } from './AnglerKing'
 import { COG } from './MechanicalCuckoo'
+import { FOG_ORB } from './MistSpirit'
 import { ORB } from './OwlMagician'
 import { TUMBLEWEED } from './Rattlesnake'
 import { SmallSnowball, SNOWBALL } from './SnowBear'
@@ -20,6 +21,8 @@ interface Skin {
   ball: EnemyDef
   /** 落地揚起的塵土 */
   dust: number[]
+  /** 染色（暗影隊長沿用別的敵人圖） */
+  tint?: number
 }
 
 /** 每個世界一種外型，招式都一樣。 */
@@ -54,6 +57,13 @@ const SKINS: Record<MidBossKind, Skin> = {
     ball: COG,
     dust: [0xfff3b0, 0xd9a05b],
   },
+  shadowCaptain: {
+    name: '暗影隊長',
+    body: { texture: ENEMY_TEX.snowSprite, scale: 2.2, w: 44, h: 46 },
+    ball: FOG_ORB,
+    dust: [0x9a6ad8, 0xd9b0ff],
+    tint: 0x9a80f0,
+  },
 }
 
 const MAX_HP = 6
@@ -66,6 +76,7 @@ const HOP_VELOCITY = 300
 const HOP_VX_MAX = 120
 const MAX_MINIONS = 2
 const WINDUP_TINT = 0xffd9b8
+const SHADOW_WINDUP_TINT = 0xff8ad0
 
 type State = 'intro' | 'rest' | 'windup' | 'hop'
 
@@ -92,6 +103,7 @@ export class SpriteCaptain extends BossBase {
   protected tick(dt: number) {
     this.timer -= dt
     this.minions = this.minions.filter((m) => m.alive)
+    if (this.skin.tint && !this.sprite.isTinted) this.sprite.setTint(this.skin.tint)
     const b = this.body
     if (this.state !== 'hop') b.velocity.x = 0
 
@@ -104,7 +116,7 @@ export class SpriteCaptain extends BossBase {
       case 'rest':
         this.facePlayer()
         if (this.timer > 0) break
-        this.sprite.setTint(WINDUP_TINT) // 預告：要出招了
+        this.sprite.setTint(this.skin.tint ? SHADOW_WINDUP_TINT : WINDUP_TINT) // 預告：要出招了
         this.enter('windup', WINDUP)
         break
       case 'windup':
