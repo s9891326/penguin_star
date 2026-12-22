@@ -1,6 +1,6 @@
-# Gemini 美術提示詞
+# 美術提示詞與素材清單
 
-所有新增美術圖由 Gemini 生成；流程與規範見 [GAME_DESIGN.md §7.6](GAME_DESIGN.md)。程式端已照下面的**路徑與檔名**寫好載入邏輯，圖還沒放時會用單色佔位（console 會出現「Failed to process file」，屬預期）。
+新增美術圖一律由 Claude Sonnet 5.6 產生（SVG → `scripts/render_svg.py` → `scripts/process_art.py`，見 `.claude/skills/next/SKILL.md`「美術素材」），下面的提示詞當作造型規格；文中提到 Gemini 的段落是先前做法的紀錄。流程與規範見 [GAME_DESIGN.md §7.6](GAME_DESIGN.md)。程式端已照下面的**路徑與檔名**寫好載入邏輯，圖還沒放時會用單色佔位（console 會出現「Failed to process file」，屬預期）。
 
 ## 共用風格前綴（每張圖的提示詞都要完整貼上）
 

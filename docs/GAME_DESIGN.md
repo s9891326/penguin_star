@@ -25,7 +25,7 @@
 - https://chp851125.github.io/penguin-puzzle-house/art/hero/0-idea.webp （舉手有靈感，旁邊燈泡）
 - https://chp851125.github.io/penguin-puzzle-house/art/hero/0-cheer.webp （雙手張開歡呼、單腳抬起）
 
-外型規格（P1 以向量部件重繪以做骨架動畫；之後新增的美術圖由 Gemini 生成，這張表同時是提示詞的設定依據，見 §7.6）：
+外型規格（P1 以向量部件重繪以做骨架動畫；之後新增的美術圖由 Claude Sonnet 5.6 產生，這張表同時是提示詞的設定依據，見 §7.6）：
 
 | 部位 | 描述 | 參考色 |
 |---|---|---|
@@ -195,7 +195,7 @@
 | React ↔ Phaser | EventBus（事件匯流排） | 參考 Phaser 官方 React 模板做法 |
 | 狀態管理 | Zustand（含 persist 存到 localStorage） | 輕量，React 和 Phaser 兩邊都能讀 |
 | 關卡編輯 | Tiled（輸出 .tmj JSON） | 免費、Phaser 原生支援 |
-| 角色美術 | P1–P4：**程式向量部件骨架（SVG parts rig）**；之後新增美術：**Gemini 生成圖**（見 §7.6） | rig 一套部件可做所有動作、換調色盤即得黑企鵝；新增的帽子、敵人、BOSS、圖塊、背景、頭像、插圖都由 Gemini 生成 |
+| 角色美術 | P1–P4：**程式向量部件骨架（SVG parts rig）**；之後新增美術：**Claude Sonnet 5.6 畫 SVG 再轉 PNG**（見 §7.6） | rig 一套部件可做所有動作、換調色盤即得黑企鵝；新增的帽子、敵人、BOSS、圖塊、背景、頭像、插圖都由 Sonnet 5.6 產生（先前的 Gemini 圖照舊使用） |
 | 音效 | jsfxr 生成音效 + 免授權 BGM | 先求有，再求好 |
 | 測試 | Vitest（邏輯）、Playwright（冒煙測試） | |
 | 部署 | GitHub Pages + GitHub Actions | 免費 |
@@ -219,8 +219,8 @@ src/
     levels/                   # Tiled .tmj + 關卡 metadata
   story/                      # 劇情腳本 JSON
   dev/                        # 角色動作預覽頁、關卡快速跳轉
-public/art/                   # Gemini 生成的美術圖（角色、敵人、圖塊、背景、頭像、插圖）
-docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + 每張圖一個條目）
+public/art/                   # 美術圖（角色、敵人、圖塊、背景、頭像、插圖）
+docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一個條目）
 ```
 
 ### 7.2 角色動畫做法
@@ -323,12 +323,12 @@ docs/ART_PROMPTS.md           # 給 Gemini 的提示詞（共用風格前綴 + �
 - **開發頁** `?dev=abilities`：能力測試場 `public/levels/ability_test.tmj`（`scripts/gen_w1_levels.mjs` 產生），由左到右六站各有來源敵人 + 該能力的機關，面板可一鍵換上任何能力。
 - **美術**：6 頂帽子（§10）與 6 隻敵人（§11）的 Gemini 提示詞已寫好、`process_art.py` 已收；缺圖用補位形狀。**帽子造型要等圖放好並載入驗證才打勾。**
 
-### 7.6 美術資源流程（Gemini）
+### 7.6 美術資源流程（Claude Sonnet 5.6）
 
-- **範圍**：P4 之後新增的所有美術圖（角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖）一律由使用者用 Gemini 生成。P1–P4 已完成的程式繪製素材（`PenguinRig` 部件、`art/tiles.ts`、`art/enemyArt.ts`）維持現狀，是否替換為 Gemini 圖列在 ROADMAP「待決定事項」。企鵝與 W1 敵人已決定換：企鵝**逐部件**換圖（`art/geminiParts.ts` 的 `PART_LAYOUT` 指定每張圖的寬度與軸心，缺圖用 SVG 版；肚子併入身體圖），敵人與掉落物每個一張（`enemyArt.ts` 的 `ENEMY_ART`，缺圖用 canvas 版）；原圖放 `art_src/`，`scripts/process_art.py` 去背裁邊。
-- **分工**：Claude 在 `docs/ART_PROMPTS.md` 產出提示詞並寫好載入邏輯，不自己用程式畫成品；使用者生成後把圖放到約定路徑（`public/art/…`）。
+- **範圍**：P4 之後新增的所有美術圖（角色、敵人、BOSS、能力帽、圖塊、背景視差、頭像、過場插圖、UI 圖示、標題圖）一律由 Claude Sonnet 5.6 寫 SVG 原稿（`art_src/svg/`），用 `scripts/render_svg.py` 轉 PNG；先前的 Gemini 圖照舊使用。P1–P4 已完成的程式繪製素材（`PenguinRig` 部件、`art/tiles.ts`、`art/enemyArt.ts`）維持現狀，是否替換為 Gemini 圖列在 ROADMAP「待決定事項」。企鵝與 W1 敵人已決定換：企鵝**逐部件**換圖（`art/geminiParts.ts` 的 `PART_LAYOUT` 指定每張圖的寬度與軸心，缺圖用 SVG 版；肚子併入身體圖），敵人與掉落物每個一張（`enemyArt.ts` 的 `ENEMY_ART`，缺圖用 canvas 版）；原圖放 `art_src/`，`scripts/process_art.py` 去背裁邊。
+- **分工**：Claude 在 `docs/ART_PROMPTS.md` 寫條目、畫 SVG、轉檔並寫好載入邏輯，使用者不需要另外生圖。
 - **提示詞檔結構**：最上方是「共用風格前綴」（畫風、線條、配色、光源、視角，沿用 §2 的外型規格與 `#3A2A20` 深棕描邊風格），每張圖的提示詞都完整帶入以維持一致；之後每張圖一個條目（名稱與用途、路徑與檔名、尺寸、是否透明、提示詞、生成後檢查重點）。
-- **技術限制**：Gemini 不保證輸出真透明背景與精準像素尺寸，所以提示詞要求純洋紅底（`#FF00FF`）、無陰影，去背與縮放對齊（例如圖塊 16px 網格）由使用者後處理。
+- **技術限制**：Sonnet 不能直接輸出點陣圖，所以走 SVG；轉出的 PNG 鋪純洋紅底（`#FF00FF`），由 `scripts/process_art.py` 去背裁邊。
 - **原創性**：提示詞不得提到現有商業遊戲或角色的名稱，也不模仿其特定造型。
 - **驗收**：圖沒放進去並實際載入驗證前，對應的 ROADMAP 項目不打勾；圖到之前程式端可用單色幾何形狀佔位並標 `TODO`。
 
