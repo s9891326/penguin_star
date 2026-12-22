@@ -24,6 +24,7 @@ export function LevelResult() {
         useProgressStore.getState().recordClear(levelId, r, useSessionStore.getState().character)
         const world = LEVEL_NODES.find((n) => n.id === levelId)?.world
         if (r.aurora && world) useProgressStore.getState().addAuroraShard(world)
+        if (r.darkBadge) useProgressStore.getState().setFlag('darkBadge')
         if (r.final) {
           useProgressStore.getState().setFlag('blackPenguinUnlocked')
           useProgressStore.getState().unlockCharacter('black')
@@ -46,7 +47,12 @@ export function LevelResult() {
           <span>星星</span>
           <b>× {result.stars}</b>
         </div>
-        {result.final ? null : result.aurora ? (
+        {result.final ? null : result.darkBadge ? (
+          <div className="result-row">
+            <span>暗星徽章</span>
+            <b className="result-aurora">✦ 取得！</b>
+          </div>
+        ) : result.aurora ? (
           <div className="result-row">
             <span>極光碎片</span>
             <b className="result-aurora">✦ 取得！</b>

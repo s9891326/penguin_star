@@ -382,6 +382,22 @@ function w7_3_end() {
   return L
 }
 
+// ═════════════════════════ W7-BOSS：暗影藍企鵝（鏡像戰，場地左右對稱） ═════════════════════════
+function w7_boss() {
+  const L = W7('w7_boss', 40, 24)
+  L.snow(0, 39, 20)
+  L.snow(0, 0, 0, 19)
+  L.snow(39, 39, 0, 19)
+  L.plat(6, 11, 16)
+  L.plat(28, 33, 16)
+  L.plat(17, 22, 13)
+  L.start(4, 19)
+  L.boss('shadowPenguin', 35, 19)
+  L.fish(19, 12)
+  L.fish(20, 12)
+  return L
+}
+
 saveAll([
   w7_1,
   w7_1_cave,
@@ -397,4 +413,5 @@ saveAll([
   () => captainRoom(W7('w7_3_boss', 40, 24), 'shadowCaptain', 'w7_3_maze', 'w7_3_end'),
   w7_3_spire,
   w7_3_end,
+  w7_boss,
 ])

@@ -1126,4 +1126,14 @@ describe('W7 暗面星（P15）', () => {
     const ids = Object.values(levels).flatMap((l) => l.hints.map((h) => h.id))
     expect(new Set(ids).size).toBe(ids.length)
   })
+
+  it('世界地圖的 W7 節點都指到存在的地圖檔；BOSS 場地左右對稱', async () => {
+    const { LEVEL_NODES } = await import('./worlds')
+    for (const node of LEVEL_NODES.filter((n) => n.world === 7))
+      expect(levels[node.file!], node.id).toBeDefined()
+    const { boss, geometry, width } = levels.w7_boss
+    expect(boss).toMatchObject({ kind: 'shadowPenguin', mid: false })
+    const flip = (o: { x: number; w: number }) => width - o.x - o.w
+    expect(geometry.oneWays.map(flip).sort()).toEqual(geometry.oneWays.map((o) => o.x).sort())
+  })
 })

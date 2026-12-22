@@ -1,0 +1,40 @@
+{
+  "id": "w7_clear",
+  "commands": [
+    {
+      "type": "image",
+      "src": "w7_clear"
+    },
+    {
+      "type": "say",
+      "speaker": "shadow",
+      "text": "……你每一步，我都記得。極光被搶走那天，我就被留在這裡了。"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "原來你是我的影子。難怪我這一路，總覺得身後空空的。"
+    },
+    {
+      "type": "say",
+      "speaker": "shadow",
+      "text": "我只是想知道，沒有光的地方，還算不算這顆星球。"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "happy",
+      "text": "算啊。這裡也歸我管——也歸你管。"
+    },
+    {
+      "type": "sfx",
+      "name": "get_shard"
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "影子別上了「暗星徽章」。極光第一次，照到了星球的背面。"
+    }
+  ]
+}

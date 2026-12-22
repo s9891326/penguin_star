@@ -53,8 +53,8 @@ export function WorldMap() {
   const mapTo = useAppStore((s) => s.mapTo)
   const [selected, setSelected] = useState(mapTo)
   const [walker, setWalker] = useState<Walker>({ p: mapAt, facing: 'right' })
-  /** 正在播的劇情（新遊戲的序章、打倒 BOSS 後的通關劇情），進地圖時檢查一次 */
-  const [story, setStory] = useState<string | null>(() => pendingStory(slot))
+  /** 正在播的劇情（新遊戲的序章、打倒 BOSS 後的通關劇情、暗面星開場），進地圖時檢查一次 */
+  const [story, setStory] = useState<string | null>(() => pendingStory(slot, darkSideOpen(slot)))
   const [replaying, setReplaying] = useState(false)
   /** 結局過場播完，接片尾名單 */
   const [ending, setEnding] = useState(false)

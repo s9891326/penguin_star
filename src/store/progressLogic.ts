@@ -95,12 +95,9 @@ export const MAX_SHARDS = MAIN_LEVELS.length * 3
 export const totalShards = (slot: SaveSlot): number =>
   MAIN_LEVELS.reduce((n, l) => n + shardCount(slot, l.id), 0)
 
-/** 隱藏世界還沒做完，先只在開發模式開放 */
-const DARK_SIDE_READY = import.meta.env.DEV
-
 /** 隱藏世界 W7 開放了嗎：救出黑企鵝，而且收齊 W1–W6 的警徽碎片。 */
 export const darkSideOpen = (slot: SaveSlot | null): boolean =>
-  DARK_SIDE_READY && !!slot && isCleared(slot, 'w6-boss') && totalShards(slot) >= MAX_SHARDS
+  !!slot && isCleared(slot, 'w6-boss') && totalShards(slot) >= MAX_SHARDS
 
 /** 最近玩過的存檔欄位（沒有存檔回傳 null）。 */
 export function latestSlotIndex(slots: (SaveSlot | null)[]): number | null {

@@ -1,0 +1,60 @@
+{
+  "id": "w7_open",
+  "commands": [
+    {
+      "type": "show",
+      "character": "blue",
+      "side": "left",
+      "anim": "idle"
+    },
+    {
+      "type": "show",
+      "character": "black",
+      "side": "right",
+      "anim": "idle"
+    },
+    {
+      "type": "sfx",
+      "name": "get_shard"
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "五十四塊警徽碎片拼在一起，亮了起來。光照不到的那一面，浮出了一條路。"
+    },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "serious",
+      "text": "企鵝之星的背面……我被關在水晶裡的時候，看過那裡。"
+    },
+    {
+      "type": "playAnim",
+      "character": "blue",
+      "anim": "idea"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "surprised",
+      "text": "那裡有什麼？"
+    },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "serious",
+      "text": "有一個影子，走路的樣子跟你一模一樣。"
+    },
+    {
+      "type": "playAnim",
+      "character": "blue",
+      "anim": "idle"
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "normal",
+      "text": "那我得去跟他打聲招呼。"
+    }
+  ]
+}

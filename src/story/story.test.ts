@@ -22,6 +22,8 @@ describe('劇本驗證', () => {
       'w6_baron',
       'w6_ride',
       'ending',
+      'w7_open',
+      'w7_clear',
       'black_w1',
       'black_w4',
       'black_w6',
@@ -143,6 +145,14 @@ describe('劇情觸發', () => {
   it('打倒最終 BOSS 後播結局，看過就不再播', () => {
     expect(pendingStory(slot(['w6-boss'], ['prologue']))).toBe('ending')
     expect(pendingStory(slot(['w6-boss'], ['prologue', 'ending']))).toBeNull()
+  })
+
+  it('隱藏世界：結局之後、開放了才播開場；打倒暗影藍企鵝播通關劇情', () => {
+    expect(pendingStory(slot(['w6-boss'], ['prologue']), true)).toBe('ending')
+    const seen = ['prologue', 'ending']
+    expect(pendingStory(slot(['w6-boss'], seen), true)).toBe('w7_open')
+    const done = slot(['w6-boss', 'w7-boss'], [...seen, 'w7_open'])
+    expect(pendingStory(done, true)).toBe('w7_clear')
   })
 
   it('只列出看過的劇情，依劇本順序', () => {

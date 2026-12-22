@@ -8,6 +8,8 @@ import w5_clear from './scripts/w5_clear.json'
 import w6_baron from './scripts/w6_baron.json'
 import w6_ride from './scripts/w6_ride.json'
 import ending from './scripts/ending.json'
+import w7_open from './scripts/w7_open.json'
+import w7_clear from './scripts/w7_clear.json'
 import black_w1 from './scripts/black_w1.json'
 import black_w4 from './scripts/black_w4.json'
 import black_w6 from './scripts/black_w6.json'
@@ -24,6 +26,8 @@ const RAW = [
   w6_baron,
   w6_ride,
   ending,
+  w7_open,
+  w7_clear,
   black_w1,
   black_w4,
   black_w6,
@@ -45,6 +49,8 @@ export const SCRIPT_TITLES: Record<string, string> = {
   w6_baron: 'W6 男爵清醒',
   w6_ride: 'W6 流星出擊',
   ending: '結局：歡迎回來',
+  w7_open: 'W7 暗面星',
+  w7_clear: 'W7 影子的名字',
   black_w1: '黑企鵝：雪松小鎮',
   black_w4: '黑企鵝：珊瑚冰宮',
   black_w6: '黑企鵝：再訪要塞',
@@ -63,9 +69,9 @@ export const hasSeen = (slot: SlotLike | null, id: string): boolean =>
 
 /**
  * 現在該播哪一段劇情（沒有就 null）：新遊戲先播序章；打倒 W1–W5 的 BOSS 後播該世界的通關劇情。
- * 一次只回一段，播完寫入旗標後再問一次就會是下一段。
+ * 破關後隱藏世界開放（darkOpen）時播暗面星的開場。一次只回一段，播完寫入旗標後再問一次就會是下一段。
  */
-export function pendingStory(slot: SlotLike | null): string | null {
+export function pendingStory(slot: SlotLike | null, darkOpen = false): string | null {
   if (!slot) return null
   if (!hasSeen(slot, 'prologue')) return 'prologue'
   for (let w = 1; w <= 5; w++) {
@@ -74,6 +80,8 @@ export function pendingStory(slot: SlotLike | null): string | null {
   }
   // W6 的男爵清醒、流星出擊是在關卡中途播的；打倒最終 BOSS 回到地圖才播結局
   if ('w6-boss' in slot.levels && !hasSeen(slot, 'ending')) return 'ending'
+  if (darkOpen && !hasSeen(slot, 'w7_open')) return 'w7_open'
+  if ('w7-boss' in slot.levels && !hasSeen(slot, 'w7_clear')) return 'w7_clear'
   return null
 }
 

@@ -16,6 +16,8 @@ export interface LevelResultData {
   time: number
   /** 這一關是 BOSS 關，且拿到了極光碎片 */
   aurora?: boolean
+  /** 打倒了隱藏 BOSS：拿到暗星徽章 */
+  darkBadge?: boolean
   /** 打倒了最終 BOSS：黑企鵝得救 */
   final?: boolean
 }

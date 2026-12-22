@@ -73,7 +73,7 @@ export abstract class Enemy implements Grabbable {
   private readonly texel: number
   private hp: number
   /** 精英 / 暗影版的底色；null = 原色 */
-  private tint: number | null = null
+  protected tint: number | null = null
   private shadow = false
   private knock = 0
   /** 擺動動畫的相位（走越快擺越快）；每隻錯開 */

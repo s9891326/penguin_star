@@ -154,3 +154,44 @@ export const SPIRIT_PHASES: Record<
   1: { rest: 1.2, bullets: 8, clones: 2, tentacles: 1, orbs: 1 },
   2: { rest: 0.8, bullets: 12, clones: 3, tentacles: 3, orbs: 2 },
 }
+
+/** 暗影藍企鵝：平常鏡像移動，中間穿插兩種招式。 */
+export type ShadowAttack = 'stars' | 'lasso'
+export const SHADOW_ORDER: readonly ShadowAttack[] = ['stars', 'lasso']
+
+/** 下一招（第一次從吐黑星開始：一開場就有東西可以套）。 */
+export function nextShadowAttack(prev: ShadowAttack | null): ShadowAttack {
+  if (prev === null) return SHADOW_ORDER[0]
+  return SHADOW_ORDER[(SHADOW_ORDER.indexOf(prev) + 1) % SHADOW_ORDER.length]
+}
+
+/** 暗影藍企鵝每個階段的數值：鏡像延遲（秒）、追上鏡像位置的速度、鏡像幾秒才出招、黑星數、有沒有分身。 */
+export const SHADOW_PHASES: Record<
+  BossPhase,
+  { delay: number; speed: number; mirror: number; stars: number; clone: boolean }
+> = {
+  1: { delay: 0.6, speed: 280, mirror: 3.2, stars: 1, clone: false },
+  2: { delay: 0.4, speed: 360, mirror: 2.4, stars: 2, clone: true },
+}
+
+/** 玩家某一刻的位置（腳底中央）。 */
+export interface Footprint {
+  t: number
+  x: number
+  feetY: number
+}
+
+/** delay 秒前的玩家位置，對場地中線左右翻面；history 依時間由舊到新，不能是空的。 */
+export function mirrored(
+  history: readonly Footprint[],
+  now: number,
+  delay: number,
+  arena: { x: number; w: number },
+): { x: number; feetY: number } {
+  let at = history[0]
+  for (const f of history) {
+    if (f.t > now - delay) break
+    at = f
+  }
+  return { x: arena.x * 2 + arena.w - at.x, feetY: at.feetY }
+}

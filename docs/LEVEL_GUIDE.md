@@ -35,6 +35,7 @@
 | 圖塊集 | **嵌入地圖**（`Embed Tileset`，不要用外部 `.tsx/.tsj`，Phaser 讀不到）。圖片是 `public/art/tilesets/snow.png`，圖塊集名稱隨意（程式取地圖裡第一個圖塊集）。圖塊集圖片只供 Tiled 編輯時看，遊戲裡的地形由 `src/game/art/terrain.ts` 依圖塊種類重畫 |
 | 地圖屬性 `tileset` | 字串，圖塊集名稱，預設 `snow`（讀 `public/art/tilesets/<名稱>.png`，順序與 `snow` 相同）。W2 用 `desert`、W3 用 `forest`、W4 用 `coral`、W5 用 `clock`（背景 `tower`）、W6 用 `fortress` |
 | 地圖屬性 `dark` | 整數 0–100，預設 0 | 黑暗程度（百分比）：遮罩只在玩家與亮著的 `lantern` 周圍挖洞。W3 的 `w3_2` 用 78、`w3_3` 用 55，洞穴房間多在 25–60；BOSS 場地不要設 |
+| 地圖屬性 `time` | 整數秒，選填 | 限時房間（W7）：進門倒數，時間到少一條命並回到入口；房間裡不要放檢查點。用 `L.time = 秒數` |
 | 地圖屬性 `indoor` | 布林，預設 false | 洞穴 / 室內：背景換成洞壁、不下雪 |
 | 地圖屬性 `background` | 字串，視差背景圖組名稱，預設 `snow`（讀 `public/art/bg/<名稱>_far/mid/near.png`，沒圖就用漸層） |
 
@@ -72,7 +73,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | 類別 | 形狀 | 位置 | 自訂屬性 | 說明 |
 |---|---|---|---|---|
 | `player_start` | 點 | 玩家**腳底中央** | — | **名稱**＝出生點名稱；沒填名稱就叫 `start`。至少要有一個，從標題進入用 `start`，門用 `spawn` 屬性指到名稱 |
-| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；W3 的 `spikyCaterpillar`（刺刺毛蟲：慢爬、不能套）；W4 的 `spikyUrchin`（刺刺海膽：貼地慢滾、不能套）；W5 的 `clockGull`（發條海鷗：空中來回飛、套得住；位置＝身體底部）、`gearSoldier`（齒輪兵：會衝鋒、不能套）；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） 。可加 `elite`（整數 1）＝精英版：血量 2 倍、速度 1.4 倍、紫色 | 死亡 / 重生時會重新擺放 |
+| `enemy` | 點 | 敵人腳底中央（跳跳魚＝水中潛伏點） | `kind`（字串，必填）：`seal`、`jumpFish`、`fireChick`、`snowSprite`；W3 的 `spikyCaterpillar`（刺刺毛蟲：慢爬、不能套）；W4 的 `spikyUrchin`（刺刺海膽：貼地慢滾、不能套）；W5 的 `clockGull`（發條海鷗：空中來回飛、套得住；位置＝身體底部）、`gearSoldier`（齒輪兵：會衝鋒、不能套）；能力來源：`electricEel`、`cactusGunner`、`whirlBat`、`beaverForeman`、`bombCrab`、`umbrellaJelly`、W2 的 `vulture`（禿鷹：空中巡邏，玩家走到下方就俯衝；位置＝身體底部）（飄浮的兩種位置＝身體底部） 。可加 `shadow`（整數 1）＝暗影版（W7）：精英數值、死亡放出霧球；可加 `elite`（整數 1）＝精英版：血量 2 倍、速度 1.4 倍、紫色 | 死亡 / 重生時會重新擺放 |
 | `star` | 點 | 中心 | — | 星星，收走後同一輪不再出現 |
 | `fish` | 點 | 中心 | — | 魚乾（回 2 格血） |
 | `badge_shard` | 點 | 中心 | `index`（整數 1–3，必填） | 警徽碎片，每關 3 個（一個簡單、一個要探索、一個要特定能力）；跨地圖加起來要有 1、2、3 各一個 |
@@ -98,6 +99,7 @@ Tiled 裡的圖塊 ID 就是這個編號，程式只認 **7、8 是斜坡**（�
 | `gear_platform` | 矩形 | 齒輪平台的起點：x、y = 平台左上角、寬 = 板長、高固定 8px（單向板，只擋上方） | `dx`、`dy`（整數，至少一個不是 0）：走到另一端的格數，可為負（`dy` 負 = 往上）；`phase`（整數秒，選填）：錯開週期 | 齒輪平台（W5）：每秒 48px、兩端各停 1.2 秒來回走，站上去被載著走。起點終點都要貼著地面或平台邊，路徑與上方 2 格不能有地形；用 `L.gear(col1,col2,row,dx,dy,phase)`（row = 板面所在列） |
 | `time_switch` | 矩形 | 1×1 格的按鈕，放在地面上（下面一列要有地面） | `id`（字串，必填）：要打開的時間閘門；`secs`（正數，選填，預設 8）：開幾秒 | 時間開關（W5）：玩家踩到就開閘門、重新倒數；不需要能力。兩邊各放一個同 id 的開關，從哪邊來都開得了；用 `L.timeSwitch(id,col,row,secs)` |
 | `time_gate` | 矩形 | 閘門範圍 | `id`（字串，必填）：同 id 的 `time_switch` 開著時打開 | 時間閘門（W5）：平常是實心牆，開關倒數期間打開（最後 2 秒閃爍），門裡有人不會關。**一定要把通道塞滿：上面有天花板、下面有地面**，不然玩家飛得過去；用 `L.timeGate(id,col1,col2,row1,row2)` |
+| `mirror_zone` | 矩形 | 反轉區範圍 | — | 左右反轉區（W7）：裡面 ←→ 對調；用 `L.mirror(col1,col2,row1,row2)` |
 
 範例對照：`test.tmj` 的 `door_to_room` ↔ `test_room.tmj` 的 `door_back`，兩邊各有一個 `player_start`（`from_room`、`from_test`）當落點。
 

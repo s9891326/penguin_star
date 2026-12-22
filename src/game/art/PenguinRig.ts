@@ -150,6 +150,15 @@ export class PenguinRig extends Phaser.GameObjects.Container {
     return this
   }
 
+  /** 整隻染色（暗影企鵝）；眼睛保持原色，看起來像在發光。fill = 整片塗滿（受擊閃白）。 */
+  setTint(color: number, fill = false) {
+    for (const [id, img] of Object.entries(this.imgs))
+      if (fill) img.setTintFill(color)
+      else if (id === 'eyes') img.clearTint()
+      else img.setTint(color)
+    return this
+  }
+
   setPalette(id: PaletteId) {
     this.paletteId = id
     this.applyTextures()

@@ -26,6 +26,7 @@ function SlotSummary({ slot }: { slot: SaveSlot }) {
       {darkSideOpen(slot) && (
         <span>
           暗面星 {count(dark)} / {dark.length}
+          {slot.flags.darkBadge && ' · 暗星徽章 ✦'}
         </span>
       )}
       <small>{new Date(slot.updatedAt).toLocaleString('zh-TW')}</small>

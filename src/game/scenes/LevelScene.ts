@@ -676,12 +676,18 @@ export class LevelScene extends Phaser.Scene {
     this.player?.celebrate()
   }
 
+  /** 隱藏 BOSS 的房間：獎勵是暗星徽章，不是極光碎片 */
+  private get hiddenBoss() {
+    return this.level.boss?.kind === 'shadowPenguin'
+  }
+
   private emitResult() {
     const result: LevelResultData = {
       stars: run.stars,
       shards: [...useSessionStore.getState().shards].sort(),
       time: run.elapsed,
-      aurora: this.level.boss?.mid === false,
+      aurora: this.level.boss?.mid === false && !this.hiddenBoss,
+      darkBadge: this.hiddenBoss,
     }
     EventBus.emit(Events.LevelComplete, result)
   }
@@ -1166,7 +1172,7 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  /** BOSS 演出結束：掉出極光碎片，撿起來就過關。 */
+  /** BOSS 演出結束：掉出極光碎片（隱藏 BOSS 是暗星徽章），撿起來就過關。 */
   private onBossDefeated(x: number) {
     this.bossDefeated = true
     this.boss = undefined
@@ -1184,7 +1190,7 @@ export class LevelScene extends Phaser.Scene {
     // 掉在地面上（站著就撿得到）
     const y = (this.level.boss?.feetY ?? 0) - 18
     const view = this.add
-      .image(x, y, BOSS_TEX.aurora)
+      .image(x, y, this.hiddenBoss ? BOSS_TEX.darkBadge : BOSS_TEX.aurora)
       .setDepth(5)
       .setScale(1 / ART_SCALE)
     this.tweens.add({

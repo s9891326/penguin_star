@@ -18,6 +18,9 @@ import {
   OWL_PHASES,
   SNAKE_ORDER,
   SNAKE_PHASES,
+  mirrored,
+  nextShadowAttack,
+  SHADOW_PHASES,
 } from './bossLogic'
 
 describe('bossLogic', () => {
@@ -129,6 +132,27 @@ describe('響尾蛇鏢客', () => {
     expect(CUCKOO_PHASES[2].swoopSpeed).toBeGreaterThan(CUCKOO_PHASES[1].swoopSpeed)
     expect(CUCKOO_PHASES[2].gears).toBeGreaterThan(CUCKOO_PHASES[1].gears)
     expect(CUCKOO_PHASES[2].orbs).toBeGreaterThan(CUCKOO_PHASES[1].orbs)
+  })
+
+  it('暗影藍企鵝：先吐黑星、再用套索，輪流出招；第二階段延遲更短並有分身', () => {
+    expect(nextShadowAttack(null)).toBe('stars')
+    expect(nextShadowAttack('stars')).toBe('lasso')
+    expect(nextShadowAttack('lasso')).toBe('stars')
+    expect(SHADOW_PHASES[2].delay).toBeLessThan(SHADOW_PHASES[1].delay)
+    expect(SHADOW_PHASES[2].stars).toBeGreaterThan(SHADOW_PHASES[1].stars)
+    expect([SHADOW_PHASES[1].clone, SHADOW_PHASES[2].clone]).toEqual([false, true])
+  })
+
+  it('鏡像：重演 delay 秒前的位置，左右以場地中線翻面、高度不變', () => {
+    const arena = { x: 0, w: 640 }
+    const history = [
+      { t: 0, x: 100, feetY: 320 },
+      { t: 0.5, x: 200, feetY: 300 },
+      { t: 1, x: 320, feetY: 280 },
+    ]
+    expect(mirrored(history, 1.1, 0.6, arena)).toEqual({ x: 440, feetY: 300 })
+    expect(mirrored(history, 1.1, 0, arena)).toEqual({ x: 320, feetY: 280 })
+    expect(mirrored(history, 0.1, 0.6, arena)).toEqual({ x: 540, feetY: 320 }) // 還沒有夠舊的紀錄
   })
 
   it('飛鏢扇形以瞄準角為中心、平均散開', () => {
