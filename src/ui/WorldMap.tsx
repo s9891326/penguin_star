@@ -280,6 +280,11 @@ export function WorldMap() {
                 計時挑戰：{timeTrial ? '開' : '關'}
               </button>
             )}
+            {cleared('w6-boss') && (
+              <button onClick={() => useAppStore.getState().startBossRush(selected)}>
+                BOSS 連戰
+              </button>
+            )}
             {darkOpen && (
               <button onClick={() => setSelected(darkSide ? MAIN_NODE_COUNT - 1 : MAIN_NODE_COUNT)}>
                 {darkSide ? '回到星球正面' : '前往暗面星'}

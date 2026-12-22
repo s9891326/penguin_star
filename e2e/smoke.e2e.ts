@@ -130,6 +130,117 @@ test('計時挑戰：只能挑通關過的關卡、碼錶、名次寫進排行�
   expect(errors).toEqual([])
 })
 
+/** 開發模式下 LevelScene 掛在 window 上的東西（只列測試用到的） */
+type DevWindow = {
+  __scene: {
+    boss?: { damage(n: number): void }
+    game: { scene: { getScene(key: string): { win(): void } } }
+  }
+  __session: {
+    getState(): { boss: { name: string; hp: number } | null }
+    setState(state: object): void
+  }
+}
+
+/** 放一份破關存檔，從世界地圖進入 BOSS 連戰 */
+async function enterBossRush(page: Page) {
+  await page.addInitScript(() => {
+    const slot = {
+      levels: { 'w6-boss': { shards: [], bestStars: 0, bestTime: { blue: 99 } } },
+      flags: { 'story:prologue': true, 'story:ending': true },
+    }
+    localStorage.setItem(
+      'penguin-star-progress',
+      JSON.stringify({ state: { slots: [slot, null, null] }, version: 2 }),
+    )
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '繼續' }).click()
+  const rush = page.getByRole('button', { name: 'BOSS 連戰' })
+  await expect(rush).toBeVisible()
+  // 還沒看過的通關劇情會先播，略過
+  const skip = page.getByRole('button', { name: /跳過/ })
+  while (await skip.isVisible()) await skip.click()
+  await rush.click()
+  await expect(page.locator('.hud-trial span')).toHaveText(/^第 1 \/ 8 場 0:0/)
+}
+
+/** 等入場演出結束，一擊打倒 BOSS（流程是真的，只省掉打的過程） */
+const beatBoss = (page: Page, name: string) =>
+  page.waitForFunction(
+    (bossName) => {
+      const { __scene, __session } = globalThis as unknown as DevWindow
+      if (__session?.getState().boss?.name !== bossName) return false
+      __scene.boss?.damage(999)
+      return __session.getState().boss?.hp === 0
+    },
+    name,
+    { timeout: 20_000 },
+  )
+
+const setSession = (page: Page, state: object) =>
+  page.evaluate((s) => (globalThis as unknown as DevWindow).__session.setState(s), state)
+
+const savedLevels = (page: Page) =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem('penguin-star-progress')!).state.slots[0].levels,
+  )
+
+test('BOSS 連戰：8 場接著打、每場補血、全勝上榜', async ({ page }) => {
+  const errors = watchErrors(page)
+  await enterBossRush(page)
+  const before = await savedLevels(page)
+  const clock = page.locator('.hud-trial span')
+  await setSession(page, { hp: 2 })
+  await beatBoss(page, '滾雪球大熊')
+  await expect(clock).toHaveText(/^第 2 \/ 8 場/)
+  await expect(page.getByLabel('血量 4', { exact: true })).toBeVisible()
+  await setSession(page, { lives: 99 }) // 企鵝站著不動，不要讓 BOSS 的攻擊中斷流程
+  const rest = ['響尾蛇鏢客', '貓頭鷹魔術師', '鮟鱇燈籠王', '機械布穀鳥', '海象男爵', '暗霧星靈']
+  for (const [i, name] of rest.entries()) {
+    await beatBoss(page, name)
+    await expect(clock).toHaveText(new RegExp(`^第 ${i + 3} / 8 場`))
+  }
+  await expect(page.locator('.boss-name')).toHaveText('黑霧水晶')
+  await page.evaluate(() =>
+    (globalThis as unknown as DevWindow).__scene.game.scene.getScene('FinalShooterScene').win(),
+  )
+  await expect(page.getByRole('heading', { name: '連戰成功！' })).toBeVisible()
+  await expect(page.getByText('8 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('第 1 名')).toBeVisible()
+  await expect(page.locator('.trial-board li')).toHaveCount(1)
+  await page.getByRole('button', { name: '再挑戰一次' }).click()
+  await expect(clock).toHaveText(/^第 1 \/ 8 場 0:0/)
+  await expect(page.getByLabel('殘機 3')).toBeVisible()
+  expect(await savedLevels(page)).toEqual(before)
+  expect(errors).toEqual([])
+})
+
+test('BOSS 連戰：倒下重打同一隻，命用完就結算、不上榜', async ({ page }) => {
+  const errors = watchErrors(page)
+  await enterBossRush(page)
+  const before = await savedLevels(page)
+  const clock = page.locator('.hud-trial span')
+  await beatBoss(page, '滾雪球大熊')
+  await expect(page.locator('.boss-name')).toHaveText('響尾蛇鏢客')
+  await setSession(page, { lives: 2, hp: 1 })
+  await page.keyboard.press('h', { delay: 150 }) // H = 受傷
+  await expect(page.getByLabel('殘機 1')).toBeVisible()
+  await expect(page.getByLabel('血量 6', { exact: true })).toBeVisible()
+  await expect(clock).toHaveText(/^第 2 \/ 8 場/)
+  await page.waitForTimeout(2500) // 等死亡演出播完、重生
+  await expect(page.locator('.boss-name')).toHaveText('響尾蛇鏢客')
+  await setSession(page, { hp: 1 })
+  await page.keyboard.press('h', { delay: 150 })
+  await expect(page.getByRole('heading', { name: '挑戰結束' })).toBeVisible()
+  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('還沒有紀錄')).toBeVisible()
+  await page.getByRole('button', { name: '回地圖' }).click()
+  await expect(page.getByRole('button', { name: 'BOSS 連戰' })).toBeVisible()
+  expect(await savedLevels(page)).toEqual(before)
+  expect(errors).toEqual([])
+})
+
 test.describe('手機', () => {
   test.use({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true })
 

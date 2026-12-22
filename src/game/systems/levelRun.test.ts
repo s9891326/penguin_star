@@ -25,6 +25,12 @@ describe('resetRun', () => {
     expect(run).toMatchObject({ entryLevel: 'w1', checkpoint: null, stars: 0, elapsed: 0 })
     expect(run.collected.size).toBe(0)
   })
+  it('BOSS 連戰從第一場開始，換回一般關卡就清掉', () => {
+    resetRun('w1_boss', false, true, true)
+    expect(run.rush).toBe(0)
+    resetRun('w1_1')
+    expect(run.rush).toBeNull()
+  })
 })
 
 describe('formatTime', () => {

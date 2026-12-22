@@ -71,6 +71,7 @@ import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
 import { isTouchDevice } from '../systems/touch'
 import { LIGHT, playerLight, WIND_SPEED } from '../systems/forest'
+import { BOSS_RUSH_ID, RUSH_FIGHTS, RUSH_HEAL } from '../systems/bossRush'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
 import { levelTrack, playTrack } from '../systems/music'
 import type { InterludeData, LevelResultData } from '../systems/levelRun'
@@ -345,8 +346,10 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.fadeIn(FADE_MS, 0, 0, 0)
     } else {
       const slot = selectActiveSlot(useProgressStore.getState())
-      const { coop, timeTrial } = useAppStore.getState()
-      resetRun(this.levelName, coop && canCoop(slot), timeTrial)
+      const { coop, timeTrial, levelId } = useAppStore.getState()
+      const rush = levelId === BOSS_RUSH_ID
+      // 連戰只限單人，計時規則和計時挑戰相同
+      resetRun(this.levelName, coop && canCoop(slot) && !rush, timeTrial || rush, rush)
       session.reset(characterOf(slot), run.coop)
     }
     // 打倒過的小頭目，這一輪再進房間不會重來
@@ -471,6 +474,7 @@ export class LevelScene extends Phaser.Scene {
     }
 
     this.updateWorld(dt)
+    if (this.transitioning) return // 連戰：剛打倒 BOSS，等著換場
     this.updateMirror(dt)
     this.updateTimer(dt)
     this.updateCombat()
@@ -689,6 +693,12 @@ export class LevelScene extends Phaser.Scene {
 
   private finishDeath() {
     const session = useSessionStore.getState()
+    if (session.gameOver && run.rush !== null) {
+      // 連戰的命用完：停在這裡結算
+      session.reset()
+      this.finishing = true
+      return this.emitResult()
+    }
     if (session.gameOver) {
       // 殘機用完：數值重來，但留在檢查點
       session.reset()
@@ -833,6 +843,7 @@ export class LevelScene extends Phaser.Scene {
       darkBadge: this.hiddenBoss,
       coop: run.coop,
       timeTrial: run.timeTrial,
+      rush: run.rush ?? undefined,
     }
     EventBus.emit(Events.LevelComplete, result)
   }
@@ -1360,6 +1371,7 @@ export class LevelScene extends Phaser.Scene {
     this.boss = undefined
     useSessionStore.getState().setBoss(null)
     if (this.level.boss?.mid) return this.unlockDoors(this.level.boss.key)
+    if (run.rush !== null) return this.nextFight(run.rush + 1)
     const interlude = this.level.boss && INTERLUDES[this.level.boss.kind]
     if (interlude) {
       // 中途劇情是藍企鵝的故事；用黑企鵝重玩、或計時挑戰時直接接下一段
@@ -1385,6 +1397,22 @@ export class LevelScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     })
     this.aurora = { x, y, view }
+  }
+
+  /** BOSS 連戰：補一點血，淡出後接下一場。 */
+  private nextFight(index: number) {
+    if (useSessionStore.getState().gameOver) return // 同一幀用完最後一條命
+    run.rush = index
+    useSessionStore.getState().heal(RUSH_HEAL)
+    const level = RUSH_FIGHTS[index]
+    this.transitioning = true
+    const cam = this.cameras.main
+    cam.fadeOut(FADE_MS, 0, 0, 0)
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      if (this.gone) return
+      if (level) this.scene.restart({ level, carry: true })
+      else this.scene.start('FinalShooterScene')
+    })
   }
 
   /** 小頭目倒下：記進這一輪的進度，房裡的門打開。 */

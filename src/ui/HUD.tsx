@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { SeatIndex } from '../game/systems/coop'
+import { BOSS_RUSH_ID, RUSH_FIGHTS } from '../game/systems/bossRush'
 import { formatTime, run } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
 import { boardKey, useLeaderboardStore } from '../store/leaderboardStore'
@@ -53,7 +54,7 @@ function PlayerPanel({ who, coop }: { who: SeatIndex; coop: boolean }) {
   )
 }
 
-/** 計時挑戰的碼錶：每一幀直接寫文字，不觸發 React 重繪。 */
+/** 計時挑戰與 BOSS 連戰（多顯示第幾場）的碼錶：每一幀直接寫文字，不觸發 React 重繪。 */
 function TrialClock({ levelId }: { levelId: string }) {
   const character = useSessionStore((s) => s.character)
   const best = useLeaderboardStore((s) => s.boards[boardKey(levelId, character)]?.[0])
@@ -62,7 +63,8 @@ function TrialClock({ levelId }: { levelId: string }) {
   useEffect(() => {
     let raf = 0
     const tick = () => {
-      if (text.current) text.current.textContent = formatTime(run.elapsed)
+      const fight = run.rush === null ? '' : `第 ${run.rush + 1} / ${RUSH_FIGHTS.length} 場 `
+      if (text.current) text.current.textContent = fight + formatTime(run.elapsed)
       raf = requestAnimationFrame(tick)
     }
     tick()
@@ -87,7 +89,9 @@ export function HUD() {
   const boss = useSessionStore((s) => s.boss)
   const hint = useSessionStore((s) => s.hint)
   const timeLeft = useSessionStore((s) => s.timeLeft)
-  const trialLevel = useAppStore((s) => (s.timeTrial ? s.levelId : null))
+  const trialLevel = useAppStore((s) =>
+    s.timeTrial || s.levelId === BOSS_RUSH_ID ? s.levelId : null,
+  )
 
   return (
     <div className="hud">

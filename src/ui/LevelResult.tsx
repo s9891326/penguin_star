@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
+import { RUSH_FIGHTS } from '../game/systems/bossRush'
 import { formatTime } from '../game/systems/levelRun'
 import type { LevelResultData } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
@@ -26,7 +27,12 @@ export function LevelResult() {
       setResult(r)
       // 從世界地圖進來的關卡才寫進存檔
       const { levelId } = useAppStore.getState()
-      if (levelId) {
+      if (levelId && r.rush !== undefined) {
+        // BOSS 連戰只記排行榜，而且要全部打倒
+        const { character } = useSessionStore.getState()
+        const won = r.rush === RUSH_FIGHTS.length
+        setRank(won ? useLeaderboardStore.getState().add(levelId, character, r.time) : null)
+      } else if (levelId) {
         if (r.timeTrial)
           setRank(
             useLeaderboardStore
@@ -56,17 +62,19 @@ export function LevelResult() {
   }, [])
 
   if (!result) return null
+  const { rush } = result
+  const rushFailed = rush !== undefined && rush < RUSH_FIGHTS.length
   const toEnding = result.final && inCampaign && !result.timeTrial
 
   return (
     <div className="pause-menu">
       <div className="pause-card result-card">
-        <h2>過關！</h2>
+        <h2>{rush === undefined ? '過關！' : rushFailed ? '挑戰結束' : '連戰成功！'}</h2>
         <div className="result-row">
-          <span>星星</span>
-          <b>× {result.stars}</b>
+          <span>{rush === undefined ? '星星' : '打倒 BOSS'}</span>
+          <b>{rush === undefined ? `× ${result.stars}` : `${rush} / ${RUSH_FIGHTS.length}`}</b>
         </div>
-        {result.final ? null : result.darkBadge ? (
+        {result.final || rush !== undefined ? null : result.darkBadge ? (
           <div className="result-row">
             <span>暗星徽章</span>
             <b className="result-aurora">✦ 取得！</b>
@@ -96,7 +104,9 @@ export function LevelResult() {
           <>
             <div className="result-row">
               <span>名次</span>
-              <b>{rank === null ? '沒進前 5 名' : `第 ${rank} 名`}</b>
+              <b>
+                {rushFailed ? '全部打倒才列入' : rank === null ? '沒進前 5 名' : `第 ${rank} 名`}
+              </b>
             </div>
             <TrialBoard levelId={playing} character={character} highlight={rank} />
           </>
@@ -109,7 +119,7 @@ export function LevelResult() {
               EventBus.emit(Events.RestartRequest)
             }}
           >
-            再玩一次
+            {rush === undefined ? '再玩一次' : '再挑戰一次'}
           </button>
         )}
         <button

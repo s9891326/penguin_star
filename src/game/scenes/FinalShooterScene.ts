@@ -12,6 +12,7 @@ import { burst } from '../systems/fx'
 import { DamageSystem } from '../systems/damage'
 import { GameInput } from '../systems/input'
 import { acquireImage, releaseImage } from '../systems/pool'
+import { RUSH_FIGHTS } from '../systems/bossRush'
 import { run } from '../systems/levelRun'
 import { playTrack } from '../systems/music'
 import type { LevelResultData } from '../systems/levelRun'
@@ -334,12 +335,16 @@ export class FinalShooterScene extends Phaser.Scene {
       this.cameras.main.shake(120, 0.004 / RENDER_SCALE ** 2)
     if (useSessionStore.getState().hp > 0) return
     session.loseLife()
-    // 殘機用完：數值重來；不管哪一種都從這一段重打
-    if (useSessionStore.getState().gameOver) session.reset()
+    // 殘機用完：數值重來；不管哪一種都從這一段重打（BOSS 連戰則直接結算）
+    const { gameOver } = useSessionStore.getState()
+    if (gameOver) session.reset()
     this.done = true
     if (run.timeTrial) run.elapsed += DEATH_MS / 1000 // 計時挑戰：死亡演出也算時間
     this.cameras.main.fadeOut(600, 0, 0, 0)
-    this.time.delayedCall(DEATH_MS, () => this.scene.restart())
+    this.time.delayedCall(DEATH_MS, () => {
+      if (gameOver && run.rush !== null) this.emitResult(run.rush)
+      else this.scene.restart()
+    })
   }
 
   private win() {
@@ -358,17 +363,23 @@ export class FinalShooterScene extends Phaser.Scene {
           { count: 14, colors: [0x9ff0d0, 0xffd96b, 0xd9b0ff], spread: 60, star: true, life: 0.7 },
         ),
       )
-    this.time.delayedCall(1800, () => {
-      const result: LevelResultData = {
-        stars: run.stars,
-        shards: [],
-        time: run.elapsed,
-        final: true,
-        coop: run.coop,
-        timeTrial: run.timeTrial,
-      }
-      EventBus.emit(Events.LevelComplete, result)
-    })
+    this.time.delayedCall(1800, () =>
+      this.emitResult(run.rush === null ? undefined : RUSH_FIGHTS.length),
+    )
+  }
+
+  /** rush = BOSS 連戰打倒了幾隻；不是連戰就不給 */
+  private emitResult(rush?: number) {
+    const result: LevelResultData = {
+      stars: run.stars,
+      shards: [],
+      time: run.elapsed,
+      final: rush === undefined,
+      coop: run.coop,
+      timeTrial: run.timeTrial,
+      rush,
+    }
+    EventBus.emit(Events.LevelComplete, result)
   }
 
   private publish(banner: boolean) {
