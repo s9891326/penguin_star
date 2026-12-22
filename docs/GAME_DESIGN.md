@@ -239,7 +239,7 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
 2. 每個部件是一段參數化 SVG，讀取調色盤上色 → 轉成 Phaser 貼圖
 3. 用 Container 組合部件，以「關鍵影格資料」驅動各部件位移/旋轉/縮放
 4. 動作清單：`idle` `walk` `run` `jump` `fall` `flap` `slide` `crouch` `lasso` `hatFull` `swallow` `spit` `hurt` `swim` `cheer` `idea` `victory` `dead`，再加各能力的攻擊動作
-5. 之後如需效能，可在建置時把動作烘焙成 spritesheet
+5. 維持執行時組裝，不烘焙成 spritesheet（rig 每幀 CPU 約 0.005ms，烘焙反而多吃貼圖記憶體）
 
 實作位置（P1）：部件在 `src/game/art/penguinParts.ts`、調色盤 `palettes.ts`、關鍵影格 `animations.ts`、組裝與播放 `PenguinRig.ts`。
 新帽子用 `registerHat(key, art)` 註冊（需在 `loadPenguinTextures` 之前）。開發預覽頁：`?dev=character`。

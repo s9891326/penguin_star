@@ -440,7 +440,7 @@
 
 - [x] 觸控操作（虛擬搖桿 + 按鈕，可調透明度/位置）— `ui/TouchControls.tsx`；用 Chrome 模擬手機驗證多指操作，**尚未在實機試玩**
 - [x] 直式畫面提示旋轉、全螢幕 — iPhone Safari 不支援網頁全螢幕，按鈕會自動隱藏
-- [ ] 效能：物件池、貼圖烘焙成 spritesheet、低階裝置模式 — 物件池（`systems/pool.ts`）與低特效模式已完成；**spritesheet 烘焙未做，待決定是否要做**
+- [x] 效能：物件池、低階裝置模式 — `systems/pool.ts` 與低特效模式；**spritesheet 烘焙決定不做**（2026-12-22：電腦上實測 rig 每幀 CPU 約 0.005ms，不是瓶頸；烘焙估計每種角色＋帽子約 70MB 貼圖記憶體。手機實機未測）
 - [x] 載入畫面與資源預載
 - [x] Playwright 冒煙測試（開始遊戲 → 進入 W1-1 → 移動）— `npm run e2e`（用本機的 Chrome，不在 CI 裡跑）
 - [x] GitHub Actions 部署到 GitHub Pages — push 到 `master` 自動部署到 https://s9891326.github.io/penguin_star/
