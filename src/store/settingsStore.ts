@@ -5,8 +5,10 @@ import { DEFAULT_KEYS, rebind, sanitizeKeys } from '../game/systems/keyBindings'
 import type { KeyMap } from '../game/systems/keyBindings'
 
 interface SettingsState {
-  /** 主音量 0–1（P13 音訊系統才會真的使用） */
+  /** 音效音量 0–1 */
   volume: number
+  /** 音樂音量 0–1 */
+  musicVolume: number
   screenShake: boolean
   /** 減少閃爍：受傷無敵期間不再閃爍 */
   reduceFlash: boolean
@@ -22,6 +24,7 @@ interface SettingsState {
   setLowFx(on: boolean): void
   setTouch(patch: Partial<Record<keyof typeof TOUCH_RANGE, number>>): void
   setVolume(v: number): void
+  setMusicVolume(v: number): void
   setScreenShake(on: boolean): void
   setReduceFlash(on: boolean): void
   setTutorialHints(on: boolean): void
@@ -44,6 +47,7 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
       volume: 0.8,
+      musicVolume: 0.1,
       screenShake: true,
       reduceFlash: false,
       tutorialHints: true,
@@ -55,6 +59,7 @@ export const useSettingsStore = create<SettingsState>()(
       setLowFx: (lowFx) => set({ lowFx }),
       setTouch: (patch) => set(patch),
       setVolume: (volume) => set({ volume }),
+      setMusicVolume: (musicVolume) => set({ musicVolume }),
       setScreenShake: (screenShake) => set({ screenShake }),
       setReduceFlash: (reduceFlash) => set({ reduceFlash }),
       setTutorialHints: (tutorialHints) => set({ tutorialHints }),
@@ -71,6 +76,7 @@ export const useSettingsStore = create<SettingsState>()(
       version: 1,
       partialize: (s) => ({
         volume: s.volume,
+        musicVolume: s.musicVolume,
         screenShake: s.screenShake,
         reduceFlash: s.reduceFlash,
         tutorialHints: s.tutorialHints,
@@ -86,6 +92,7 @@ export const useSettingsStore = create<SettingsState>()(
         return {
           ...current,
           volume: clamp(p.volume, [0, 1], current.volume),
+          musicVolume: clamp(p.musicVolume, [0, 1], current.musicVolume),
           lowFx: typeof p.lowFx === 'boolean' ? p.lowFx : current.lowFx,
           touchOpacity: clamp(p.touchOpacity, TOUCH_RANGE.touchOpacity, current.touchOpacity),
           touchScale: clamp(p.touchScale, TOUCH_RANGE.touchScale, current.touchScale),

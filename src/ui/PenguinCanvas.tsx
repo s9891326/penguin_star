@@ -18,7 +18,7 @@ export function PenguinCanvas({
     const scene = new PenguinShowcaseScene(lookRef.current)
     sceneRef.current = scene
     const game = new Phaser.Game({
-      type: Phaser.AUTO,
+      type: Phaser.CANVAS, // 只畫一隻企鵝，不占用瀏覽器有限的 WebGL 畫布
       parent: hostRef.current!,
       width: 400,
       height: 400,

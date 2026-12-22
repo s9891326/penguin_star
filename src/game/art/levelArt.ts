@@ -22,6 +22,16 @@ export const BG_LAYERS = [
   { name: 'near', factor: 0.55 },
 ] as const
 
+/**
+ * 這一關的背景圖組：同一個世界同主題、每關不同圖。
+ * x-1 用 <主題>，x-2、x-3 用 <主題>2／<主題>3，BOSS 關（含 w6_final）用 <主題>4；關卡裡的小房間跟著所屬的關。
+ */
+export function bgSet(level: string, theme: string): string {
+  const stage = /^w\d_([123]|boss|final)(?=_|$)/.exec(level)?.[1]
+  if (!stage || stage === '1') return theme
+  return theme + (stage === '2' || stage === '3' ? stage : '4')
+}
+
 export const bgKey = (set: string, layer: string) => `bg-${set}-${layer}`
 export const bgPath = (set: string, layer: string) => `art/bg/${set}_${layer}.png`
 

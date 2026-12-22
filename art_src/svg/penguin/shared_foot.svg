@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="110" viewBox="-130 -24 260 110">
+<!-- 座標 = art_src/portraits_1024/blue_normal.png 的像素（對話立繪），和立繪裁下來的部件對得上 -->
+<path d="M-35,-14 C10,-22 70,-10 100,20 C125,45 118,72 92,70 C78,69 68,60 62,56 C58,76 34,82 14,70 C6,66 2,58 -2,54 C-12,74 -42,82 -62,70 C-72,64 -74,56 -76,52 C-100,66 -122,52 -116,30 C-108,6 -75,-8 -35,-14 Z" fill="#fca429" stroke="#3b2a22" stroke-width="14" stroke-linejoin="round"/>
+<path d="M-70,30 C-50,10 -10,2 30,6" fill="none" stroke="#ffc457" stroke-width="13" stroke-linecap="round"/>
+</svg>

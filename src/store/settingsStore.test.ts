@@ -20,6 +20,7 @@ describe('settingsStore：持久化', () => {
   it('預設值', async () => {
     const s = (await load()).getState()
     expect(s.volume).toBe(0.8)
+    expect(s.musicVolume).toBe(0.1)
     expect(s.screenShake).toBe(true)
     expect(s.reduceFlash).toBe(false)
     expect(s.tutorialHints).toBe(true)
@@ -29,6 +30,7 @@ describe('settingsStore：持久化', () => {
   it('音量、開關、按鍵改了之後，重新載入還在', async () => {
     const store = await load()
     store.getState().setVolume(0.3)
+    store.getState().setMusicVolume(0.45)
     store.getState().setScreenShake(false)
     store.getState().setReduceFlash(true)
     store.getState().setTutorialHints(false)
@@ -37,6 +39,7 @@ describe('settingsStore：持久化', () => {
     vi.resetModules()
     const s = (await load()).getState()
     expect(s.volume).toBe(0.3)
+    expect(s.musicVolume).toBe(0.45)
     expect(s.screenShake).toBe(false)
     expect(s.reduceFlash).toBe(true)
     expect(s.tutorialHints).toBe(false)

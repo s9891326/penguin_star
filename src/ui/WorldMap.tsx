@@ -169,16 +169,6 @@ export function WorldMap() {
               const r = worldRegion(w.id)
               return (
                 <g key={w.id}>
-                  <rect
-                    x={r.x * 1.6 + 1}
-                    y={r.y * 0.9}
-                    width={r.w * 1.6 - 2}
-                    height={r.h * 0.9}
-                    rx="3"
-                    fill={w.color}
-                    stroke="#3a2a20"
-                    strokeWidth="0.5"
-                  />
                   <text x={r.x * 1.6 + 4} y={r.y * 0.9 + 5} className="map-world-name">
                     W{w.id} {w.name}
                   </text>
@@ -298,8 +288,8 @@ export function WorldMap() {
                 警徽碎片 {totalShards(slot)} / {MAX_SHARDS}
               </span>
             )}
-            <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
+          <span className="map-hint">←→ 選擇 · Enter 進入 · Esc 返回</span>
           {coop && <CoopKeys className="map-coop" />}
           {timeTrial && (
             <TrialBoard levelId={node.id} character={character} className="map-trial" />

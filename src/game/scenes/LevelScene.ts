@@ -16,6 +16,7 @@ import {
   BG_LAYERS,
   bgKey,
   bgPath,
+  bgSet,
   FLAG_ART,
   SHARD_PATH,
   SHARD_TEX,
@@ -299,10 +300,10 @@ export class LevelScene extends Phaser.Scene {
       const tilesetName = mapTileset(data)
       if (!this.textures.exists(tilesetKey(tilesetName)))
         this.load.image(tilesetKey(tilesetName), `${BASE}${tilesetPath(tilesetName)}`)
+      const set = bgSet(this.levelName, mapBackground(data))
       for (const { name } of BG_LAYERS) {
-        const k = bgKey(mapBackground(data), name)
-        if (!this.textures.exists(k))
-          this.load.image(k, `${BASE}${bgPath(mapBackground(data), name)}`)
+        const k = bgKey(set, name)
+        if (!this.textures.exists(k)) this.load.image(k, `${BASE}${bgPath(set, name)}`)
       }
     }
 
@@ -987,7 +988,7 @@ export class LevelScene extends Phaser.Scene {
       .setDepth(-20)
 
     BG_LAYERS.forEach(({ name, factor }, i) => {
-      const key = bgKey(this.level.background, name)
+      const key = bgKey(bgSet(this.levelName, this.level.background), name)
       if (!this.textures.exists(key)) return
       // 兩張接著放、循環使用（圖左右可無縫相接）
       const sprites = [0, 1].map(() => {

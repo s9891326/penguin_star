@@ -5,7 +5,7 @@
     python scripts/process_art.py          # 處理 art_src/ 下找得到的全部圖，並列出還缺哪些
     python scripts/process_art.py seal     # 只處理名稱含 "seal" 的
 
-輸入  art_src/penguin/*.png   企鵝部件（單張或表格，見 docs/ART_PROMPTS.md §7）
+輸入  art_src/penguin/*.png   企鵝部件（drawn_* 由 art_src/svg/penguin 輸出；藍企鵝另從對話立繪裁；其餘見 docs/ART_PROMPTS.md §7）
       art_src/enemies/*.png   怪物與道具（見 §8、§9、§11）
       art_src/bg/{desert,forest,reef,tower}_{far,mid,near}.png   沙漠／森林／珊瑚礁／鐘塔視差背景（far 不去背）
 輸出  public/art/penguin/*.png            去背＋裁邊（尺寸由遊戲載入時對齊部件框）
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art_src"
@@ -28,12 +28,50 @@ MAX_SIDE = 512  # 企鵝部件最長邊上限（遊戲內最大的部件只需�
 
 # ── 企鵝部件 ────────────────────────────────────────────────
 PENGUIN_SINGLES = [
-    "shared_blush", "shared_hat_ice",
+    "shared_hat_ice",
     # P9 的 6 頂能力帽
     "shared_hat_thunder",
     "shared_hat_hardhat",  # 單張圖優先於合輯
-    "blue_hat_cowboy",
 ]  # fmt: skip
+
+# 藍企鵝照對話立繪（art_src/portraits_1024/，洋紅底 1024×1024）的畫法做，兩邊才像同一隻。
+# 有的直接從立繪裁（PORTRAIT_PARTS），立繪上沒有的照著畫成 SVG（DRAWN_PARTS，render_svg.py 輸出成 drawn_<名稱>.png）。
+# 座標一律是立繪像素，畫布大小換算成 geminiParts.ts 的 PART_LAYOUT（1px = 0.06 rig 單位）。
+# 黑企鵝的身體與翅膀沒有自己的原稿，由藍色版換色。
+DRAWN_PARTS = [
+    "blue_body", "blue_wing", "shared_foot", "shared_blush",
+    "shared_eyes_closed", "shared_eyes_hurt", "shared_eyes_determined",
+]  # fmt: skip
+DRAWN_RECOLOR = {"black_body": "blue_body", "black_wing": "blue_wing"}
+
+# 名稱 → (立繪, 畫布框, 遮罩圖形)。圖形：多邊形是點的清單，橢圓是 (cx, cy, rx, ry)
+PORTRAIT_PARTS = {
+    # 帽子上半靠去背，多邊形只要沿著帽沿下緣切開頭部
+    "blue_hat_cowboy": ("blue_normal", (130, 105, 895, 535), [[
+        (130, 105), (130, 480), (220, 525), (252, 512), (268, 470), (283, 440), (298, 420), (320, 408),
+        (355, 399), (430, 396), (530, 401), (630, 412), (680, 417), (750, 413), (768, 418), (775, 440),
+        (782, 449), (830, 421), (895, 390), (895, 105),
+    ]]),
+    "blue_badge": ("blue_normal", (641, 783, 777, 923), [
+        (705, 795, 13, 13), (656, 842, 13, 13), (763, 833, 13, 13), (682, 908, 13, 13), (751, 903, 13, 13),
+        [(705, 795), (730, 824), (763, 833), (742, 864), (751, 903), (716, 887), (682, 908), (684, 868),
+         (656, 842), (688, 828)],
+    ]),
+    "shared_eyes_open": ("blue_normal", (400, 470, 790, 620), [(474.5, 545, 45, 51), (716, 539, 35.5, 47.5)]),
+    "shared_beak_closed": ("blue_normal", (534, 544, 690, 679), [[
+        (546, 600), (553, 587), (570, 571), (590, 559), (615, 548), (640, 551), (659, 562), (676, 579),
+        (685, 595), (682, 603), (669, 616), (651, 634), (631, 644), (615, 647), (595, 643), (574, 631),
+        (557, 615),
+    ]]),
+    "shared_beak_open": ("blue_happy", (534, 544, 690, 679), [[
+        (539, 597), (547, 581), (565, 571), (590, 556), (617, 548), (643, 554), (666, 569), (685, 596),
+        (682, 603), (672, 611), (666, 636), (648, 661), (625, 675), (604, 672), (580, 661), (559, 641),
+        (543, 616),
+    ]]),
+}  # fmt: skip
+# 笑眼是白底上的深色線條，依明暗去背（左右各一個框）
+HAPPY_EYES = ("blue_happy", (400, 470, 790, 620), [(424, 518, 526, 572), (682, 516, 758, 567)])
+EYE_INK = (59, 42, 34)
 
 # 一張圖放 6 頂帽子（洋紅底、互不相連）：依「由上到下、由左到右」對應的輸出名稱
 HAT_SHEET = "hats_sheet2"
@@ -43,43 +81,21 @@ HAT_SHEET_NAMES = [
     "shared_hat_umbrella", "shared_hat_fire",
 ]  # fmt: skip
 
-# 表格：由上到下依序是哪些變體；anchor 是每列在共同畫布裡的垂直對齊
-PENGUIN_SHEETS = {
-    "shared_beak": (["closed", "open"], "top"),
-}
-
 # 從合輯圖裁出的部件：輸出檔名 → (合輯, 裁切框)；框只圈住單一部件。
 # 尺寸與軸心寫在 src/game/art/geminiParts.ts 的 PART_LAYOUT，換圖時兩邊要一起看。
-SHEET_BODY = "blue_body"  # 單張原圖：微側面的頭＋身體
-SHEET_PARTS_A = "565aa156-ec13-437b-b541-889de9a784f8"
 SHEET_PARTS_B = "c04444dc-71f9-4e5c-9023-66a786fe9cc0"
 SHEET_HATS = "578099e3-0fe3-440d-aff5-7ae697115620"
 PENGUIN_CROPS = {
-    "blue_body": (SHEET_BODY, (0, 0, 1024, 1536)),
-    "black_body": (SHEET_BODY, (0, 0, 1024, 1536)),  # 同一張換色，兩隻的臉部位置才會完全相同
-    "blue_wing": (SHEET_PARTS_A, (30, 425, 270, 690)),
-    "black_wing": (SHEET_PARTS_A, (320, 425, 560, 690)),
-    "shared_foot": (SHEET_PARTS_A, (40, 790, 275, 935)),
-    "blue_badge": (SHEET_PARTS_B, (650, 430, 885, 650)),
     "black_badge": (SHEET_PARTS_B, (935, 430, 1165, 650)),
     "black_scarf": (SHEET_PARTS_B, (1217, 125, 1512, 300)),
     "black_hat_cowboy": (SHEET_HATS, (980, 155, 1520, 410)),
 }
 
-# 眼睛（SHEET_HATS 右下的白底面板）：表情 → (左眼框, 右眼框, 上下翻轉, 往下移 px)
-EYES = {
-    "open": ((665, 658, 748, 752), (786, 658, 870, 752), False, 0),
-    "closed": ((1368, 672, 1472, 742), (1368, 672, 1472, 742), True, 12),
-    "happy": ((1368, 672, 1472, 742), (1368, 672, 1472, 742), False, 0),
-    "hurt": ((670, 815, 750, 912), (783, 815, 862, 912), False, 0),
-    "determined": ((910, 670, 993, 758), (1018, 665, 1100, 758), False, 0),
-}
-EYES_CANVAS = (346, 173)  # 所有表情共用的畫布
-EYES_HALF_GAP = 76  # 左右眼中心到畫布中線的距離
-
 # ── 怪物與道具：(輸出資料夾, 檔名) → 遊戲內尺寸 (w, h)、對齊；實際輸出是 ART_SCALE 倍 ─────────
 BG_LAYERS = ("far", "mid", "near")
-BG_SETS = ("desert", "forest", "reef", "tower", "fortress", "shadow")
+BG_THEMES = ("snow", "desert", "forest", "reef", "tower", "fortress", "shadow")
+# 每個世界 4 組：x-1 用 <主題>，x-2、x-3、BOSS 用 <主題>2／3／4（snow 沒有原始大圖，直接放在 public/）
+BG_SETS = BG_THEMES[1:] + tuple(f"{t}{n}" for t in BG_THEMES for n in (2, 3, 4))
 BG_HEIGHT = 720  # 和 public/art/bg/snow_*.png 一致
 ART_SCALE = 4  # 和 src/game/art/artScale.ts 一致
 ENEMIES = {
@@ -188,42 +204,6 @@ def cap_side(im: Image.Image) -> Image.Image:
     return resize(im, (max(1, round(w * s)), max(1, round(h * s)))) if s < 1 else im
 
 
-def split_rows(im: Image.Image, n: int, name: str) -> list[Image.Image]:
-    """依水平方向的空白帶把表格切成 n 列（表格要由上到下排成單欄）。"""
-    a = np.asarray(im.getchannel("A")) > 10
-    rows = np.where(a.any(axis=1))[0]
-    if len(rows) == 0:
-        raise ValueError(f"{name}：整張都是透明")
-    gap_tol = max(3, int(im.height * 0.03))  # 同一列內的小縫（例如眉毛與眼睛）不算分隔
-    bands, start, prev = [], rows[0], rows[0]
-    for y in rows[1:]:
-        if y - prev > gap_tol:
-            bands.append((start, prev))
-            start = y
-        prev = y
-    bands.append((start, prev))
-    if len(bands) != n:
-        sizes = [int(e - s + 1) for s, e in bands]
-        raise ValueError(
-            f"{name}：預期由上到下 {n} 列，實際切出 {len(bands)} 列（高度 {sizes}）。"
-            "請重生成，並要求「每列之間留很寬的純洋紅空白」。"
-        )
-    return [trim(im.crop((0, int(s), im.width, int(e) + 1))) for s, e in bands]
-
-
-def unify(rows: list[Image.Image], anchor: str) -> list[Image.Image]:
-    """每列貼到同一張大小的畫布（保持各列原有比例），變體之間的相對大小才一致。"""
-    w = max(r.width for r in rows)
-    h = max(r.height for r in rows)
-    out = []
-    for r in rows:
-        canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        y = 0 if anchor == "top" else (h - r.height) // 2
-        canvas.paste(r, ((w - r.width) // 2, y))
-        out.append(canvas)
-    return out
-
-
 def load_keyed(path: Path, check: bool = True) -> Image.Image:
     raw = Image.open(path)
     if check:
@@ -238,35 +218,76 @@ def save(im: Image.Image, dest: Path) -> None:
 
 
 def blue_to_black(im: Image.Image) -> Image.Image:
-    """藍企鵝身體 → 黑企鵝身體：只換藍色羽毛，保留描邊、白肚子與肚子的淡藍陰影。"""
+    """藍企鵝 → 黑企鵝：只換藍色羽毛（底色／暗面／亮邊），保留描邊、白肚子與肚子的淡藍陰影。"""
     px = np.asarray(im, dtype=np.float32)
     rgb = px[..., :3]
-    t = np.clip((rgb[..., 2] - rgb[..., 0] - 40) / 110, 0, 1)[..., None]
-    v = np.clip(rgb[..., 1:2] * 0.62, 44, 80)
-    dark = np.concatenate([v, v, v + 8], axis=-1)
-    return Image.fromarray(np.dstack([rgb * (1 - t) + dark * t, px[..., 3]]).astype(np.uint8), "RGBA")
+    # 藍色濃度（邊緣的混色像素按比例換），以 G 值分辨是哪一個色階
+    t = np.clip((rgb[..., 2] - rgb[..., 0] - 48) / 82, 0, 1)[..., None]
+    g = rgb[..., 1]
+    stops = [105, 127, 151]  # #3769B8、#437FD6、#5F97E4 的 G
+    blue = np.array([[55, 105, 184], [67, 127, 214], [95, 151, 228]], dtype=np.float32)
+    dark = np.array([[44, 45, 55], [58, 60, 72], [82, 85, 100]], dtype=np.float32)
+    delta = np.dstack([np.interp(g, stops, (dark - blue)[:, c]) for c in range(3)])
+    out = np.clip(rgb + t * delta, 0, 255)
+    return Image.fromarray(np.dstack([out, px[..., 3]]).astype(np.uint8), "RGBA")
 
 
-def match_body_blue(im: Image.Image) -> Image.Image:
-    """藍企鵝翅膀：藍色壓深到和身體同色，描邊不動。"""
-    px = np.array(im, dtype=np.float32)
-    t = np.clip((px[..., 2] - px[..., 0] - 40) / 110, 0, 1)[..., None]
-    px[..., :3] = np.clip(px[..., :3] - t * np.array([37, 25, 17]), 0, 255)
-    return Image.fromarray(px.astype(np.uint8), "RGBA")
+def process_drawn(only: str | None) -> list[str]:
+    missing = []
+    for name in DRAWN_PARTS + list(DRAWN_RECOLOR):
+        if only and only not in name:
+            continue
+        src = SRC / "penguin" / f"drawn_{DRAWN_RECOLOR.get(name, name)}.png"
+        if not src.exists():
+            missing.append(str(src.relative_to(ROOT)))
+            continue
+        im = cap_side(load_keyed(src))
+        if name in DRAWN_RECOLOR:
+            im = blue_to_black(im)
+        save(im, OUT / "penguin" / f"{name}.png")
+    return missing
 
 
-def key_white_outside(im: Image.Image) -> Image.Image:
-    """白底的眼睛 → 透明；只去掉外圍的白，眼睛裡的反光保留。"""
-    lum = np.asarray(im.convert("L"), dtype=np.float32)
-    light = Image.fromarray(np.where(lum > 110, 255, 0).astype(np.uint8)).convert("L")
-    padded = Image.new("L", (im.width + 2, im.height + 2), 255)
-    padded.paste(light, (1, 1))
-    ImageDraw.floodfill(padded, (0, 0), 128)
-    outside = np.asarray(padded)[1:-1, 1:-1] == 128
-    ink = np.array([52, 33, 23], dtype=np.float32)
-    alpha = np.where(outside, np.clip((245 - lum) / (245 - 40), 0, 1), 1)
-    rgb = np.where(outside[..., None], ink, np.asarray(im.convert("RGB"), dtype=np.float32))
-    return Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), "RGBA")
+def shape_mask(box, shapes) -> Image.Image:
+    """畫布框內、圖形聯集的遮罩（4 倍超取樣，邊緣才平滑）。"""
+    x0, y0, x1, y1 = box
+    k = 4
+    mask = Image.new("L", ((x1 - x0) * k, (y1 - y0) * k), 0)
+    d = ImageDraw.Draw(mask)
+    for s in shapes:
+        if isinstance(s, list):
+            d.polygon([((x - x0) * k, (y - y0) * k) for x, y in s], fill=255)
+        else:
+            cx, cy, rx, ry = s
+            d.ellipse([(cx - rx - x0) * k, (cy - ry - y0) * k, (cx + rx - x0) * k, (cy + ry - y0) * k], fill=255)
+    return mask.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+
+
+def process_portrait(only: str | None) -> list[str]:
+    missing = set()
+
+    def portrait(name: str) -> Image.Image | None:
+        src = SRC / "portraits_1024" / f"{name}.png"
+        if src.exists():
+            return Image.open(src).convert("RGB")
+        missing.add(str(src.relative_to(ROOT)))
+        return None
+
+    for name, (source, box, shapes) in PORTRAIT_PARTS.items():
+        if (only and only not in name) or not (raw := portrait(source)):
+            continue
+        im = key_magenta(raw.crop(box))
+        im.putalpha(ImageChops.multiply(im.getchannel("A"), shape_mask(box, shapes)))
+        save(cap_side(im), OUT / "penguin" / f"{name}.png")
+
+    source, box, eyes = HAPPY_EYES
+    if (not only or only in "shared_eyes_happy") and (raw := portrait(source)):
+        lum = np.asarray(raw.crop(box).convert("L"), dtype=np.float32)
+        alpha = np.clip((225 - lum) / (225 - 70), 0, 1) * (np.asarray(shape_mask(
+            box, [[(a, b), (c, b), (c, d), (a, d)] for a, b, c, d in eyes]), dtype=np.float32) / 255)
+        rgba = np.dstack([np.full((*lum.shape, 3), EYE_INK), alpha * 255])
+        save(Image.fromarray(rgba.astype(np.uint8), "RGBA"), OUT / "penguin" / "shared_eyes_happy.png")
+    return sorted(missing)
 
 
 def process_crops(only: str | None) -> list[str]:
@@ -283,28 +304,7 @@ def process_crops(only: str | None) -> list[str]:
         if (only and only not in name) or not (raw := sheet(sheet_name)):
             continue
         im = trim(key_magenta(raw.crop(box)))
-        if name == "black_body":
-            im = blue_to_black(im)
-        elif name.endswith("_wing"):
-            # 原圖斜放（肩膀在右上、翅尖在左下），轉成直直垂下
-            im = trim(im.convert("RGBa").rotate(40, Image.BICUBIC, expand=True).convert("RGBA"))
-            if name == "blue_wing":
-                im = match_body_blue(im)
-        elif name == "shared_foot":
-            im = im.transpose(Image.FLIP_LEFT_RIGHT)  # 基準是左腳，腳趾朝外
         save(cap_side(im), OUT / "penguin" / f"{name}.png")
-
-    if (not only or only in "shared_eyes") and (raw := sheet(SHEET_HATS)):
-        w, h = EYES_CANVAS
-        for kind, (left, right, flip, dy) in EYES.items():
-            canvas = Image.new("RGBA", EYES_CANVAS, (0, 0, 0, 0))
-            for box, side in ((left, -1), (right, 1)):
-                eye = trim(key_white_outside(raw.crop(box)))
-                if flip:
-                    eye = eye.transpose(Image.FLIP_TOP_BOTTOM)
-                x = w // 2 + side * EYES_HALF_GAP - eye.width // 2
-                canvas.paste(eye, (x, (h - eye.height) // 2 + dy))
-            save(canvas, OUT / "penguin" / f"shared_eyes_{kind}.png")
     return sorted(missing)
 
 
@@ -350,7 +350,7 @@ def split_objects(im: Image.Image, n: int, name: str) -> list[Image.Image]:
 
 
 def process_penguin(only: str | None) -> list[str]:
-    missing = process_crops(only)
+    missing = process_drawn(only) + process_portrait(only) + process_crops(only)
     for name in PENGUIN_SINGLES:
         if only and only not in name:
             continue
@@ -369,16 +369,6 @@ def process_penguin(only: str | None) -> list[str]:
                 save(cap_side(hat), OUT / "penguin" / f"{name}.png")
     else:
         missing.append(str(hat_src.relative_to(ROOT)))
-    for name, (variants, anchor) in PENGUIN_SHEETS.items():
-        if only and only not in name:
-            continue
-        src = SRC / "penguin" / f"{name}.png"
-        if not src.exists():
-            missing.append(str(src.relative_to(ROOT)))
-            continue
-        rows = unify(split_rows(load_keyed(src), len(variants), name), anchor)
-        for variant, row in zip(variants, rows):
-            save(cap_side(row), OUT / "penguin" / f"{name}_{variant}.png")
     return missing
 
 

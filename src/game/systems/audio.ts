@@ -5,7 +5,7 @@ import type { SfxName, SoundParams } from './sounds'
 
 /** 同一個音效最多同時幾個 */
 export const MAX_VOICES = 3
-/** 分類音量（再乘上設定裡的主音量） */
+/** 分類音量（再乘上設定裡的音效 / 音樂音量） */
 const SFX_LEVEL = 0.8
 const BGM_LEVEL = 0.5
 /** BGM 交叉淡入淡出秒數 */
@@ -16,13 +16,13 @@ interface Track {
   gain: GainNode
 }
 
-/** BGM 淡入淡出、SFX 播放與限量、主音量。使用者第一次互動（unlock）之前什麼都不會播。 */
+/** BGM 淡入淡出、SFX 播放與限量、音量。使用者第一次互動（unlock）之前什麼都不會播。 */
 export class AudioManager {
   private ctx?: AudioContext
-  private master!: GainNode
   private sfxBus!: GainNode
   private bgmBus!: GainNode
   private volume = 1
+  private musicVolume = 1
   private buffers = new Map<SfxName, AudioBuffer>()
   private voices = new Map<SfxName, { count: number; last: number }>()
   private bgmUrl: string | null = null
@@ -43,23 +43,37 @@ export class AudioManager {
   unlock() {
     if (!this.ctx) {
       const ctx = (this.ctx = this.createContext())
-      const bus = (level: number, to: AudioNode) => {
+      const bus = (level: number) => {
         const g = ctx.createGain()
         g.gain.value = level
-        g.connect(to)
+        g.connect(ctx.destination)
         return g
       }
-      this.master = bus(this.volume, ctx.destination)
-      this.sfxBus = bus(SFX_LEVEL, this.master)
-      this.bgmBus = bus(BGM_LEVEL, this.master)
+      this.sfxBus = bus(SFX_LEVEL * this.volume)
+      this.bgmBus = bus(BGM_LEVEL * this.musicVolume)
       if (this.bgmUrl) void this.startBgm(this.bgmUrl)
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume()
   }
 
+  /** 音效音量 */
   setVolume(v: number) {
     this.volume = v
-    if (this.ctx) this.master.gain.value = v
+    if (this.ctx) this.sfxBus.gain.value = SFX_LEVEL * v
+  }
+
+  setMusicVolume(v: number) {
+    this.musicVolume = v
+    if (this.ctx) this.bgmBus.gain.value = BGM_LEVEL * v
+  }
+
+  /** 先把音效一個一個合成好；等到第一次播放才合成會讓畫面頓一下。 */
+  warmUp() {
+    const ctx = this.ctx
+    const name = (Object.keys(SOUNDS) as SfxName[]).find((n) => !this.buffers.has(n))
+    if (!ctx || !name) return
+    this.buffers.set(name, this.render(SOUNDS[name].params, ctx))
+    setTimeout(() => this.warmUp())
   }
 
   play(name: SfxName) {
@@ -130,9 +144,16 @@ export const sfx = (name: SfxName) => audio.play(name)
 
 /** 網頁啟動時呼叫一次：首次互動解鎖音訊、跟著設定的音量、所有按鈕的移動 / 確認音。 */
 export function installAudio() {
-  audio.setVolume(useSettingsStore.getState().volume)
-  useSettingsStore.subscribe((s) => audio.setVolume(s.volume))
+  const applyVolume = ({ volume, musicVolume }: { volume: number; musicVolume: number }) => {
+    audio.setVolume(volume)
+    audio.setMusicVolume(musicVolume)
+  }
+  applyVolume(useSettingsStore.getState())
+  useSettingsStore.subscribe(applyVolume)
   const unlock = () => audio.unlock()
+  const warmUp = () => setTimeout(() => audio.warmUp())
+  window.addEventListener('pointerdown', warmUp, { once: true })
+  window.addEventListener('keydown', warmUp, { once: true })
   window.addEventListener('pointerdown', unlock, true)
   window.addEventListener('keydown', unlock, true)
 

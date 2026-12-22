@@ -1,5 +1,7 @@
 # 美術提示詞與素材清單
 
+> 介面畫面（首頁、選存檔、設定、世界地圖等）改用 Gemini 生成，提示詞在 [UI_ART_PROMPTS.md](UI_ART_PROMPTS.md)。
+
 新增美術圖一律由 Claude Sonnet 5.6 產生（SVG → `scripts/render_svg.py` → `scripts/process_art.py`，見 `.claude/skills/next/SKILL.md`「美術素材」），下面的提示詞當作造型規格；文中提到 Gemini 的段落是先前做法的紀錄。流程與規範見 [GAME_DESIGN.md §7.6](GAME_DESIGN.md)。程式端已照下面的**路徑與檔名**寫好載入邏輯，圖還沒放時會用單色佔位（console 會出現「Failed to process file」，屬預期）。
 
 ## 共用風格前綴（每張圖的提示詞都要完整貼上）
@@ -175,6 +177,8 @@ because a dialog box will cover it. Important details sit in the upper half.
 ---
 
 ## 7. 企鵝部件（角色換成 Gemini 圖）
+
+> **2026-12-22 起操作角色照對話立繪的畫法（Claude Sonnet 5.6）**：藍企鵝的牛仔帽、警徽、張眼、笑眼、喙直接從 `art_src/portraits_1024/` 裁（`process_art.py` 的 `PORTRAIT_PARTS`、`HAPPY_EYES`）；立繪沒畫到或沒有的身體、翅膀、腳、腮紅與其他眼睛照著畫在 `art_src/svg/penguin/`（座標＝立繪像素，`render_svg.py` 輸出成 `art_src/penguin/drawn_<名稱>.png` → `DRAWN_PARTS`）。黑企鵝的身體與翅膀由藍色版換色。立繪改了要重跑 `process_art.py`，裁切框與 SVG 座標一起看。黑企鵝的警徽、領巾、牛仔帽與 8 頂能力帽仍是下面的 Gemini 圖。下文關於上述部件的規格是歷史紀錄。
 
 - **做法**：保留 `PenguinRig` 的 18 個動作、表情切換、能力帽，只把每個**部件**的圖換成 Gemini 版。載入程式（`art/geminiParts.ts`、`art/textureFactory.ts`）依 `geminiParts.ts` 的 `PART_LAYOUT`（每張圖的寬度與軸心）擺放，**不做自動對齊**；換圖時要一起重新量版位，並用 `?dev=character` 檢查。缺哪張就用程式版補哪張，可以分批放。
 - **原圖放哪**：`art_src/penguin/<檔名>.png`（洋紅底、1024 以上的正方形大圖即可，不用縮）。放好後跟我說一聲，或自己跑 `python scripts/process_art.py`（去背、裁邊、拆表格、輸出到 `public/art/penguin/`，並列出還缺哪些）。
@@ -646,3 +650,19 @@ SVG 原稿在 `art_src/svg/enemies/`。
 | shadow_normal（暗影藍企鵝） | `public/art/portraits/` | 256×256 | 藍企鵝的影子版：深靛紫身體、淡紫灰肚子、發光淡青眼、深紫牛仔帽、暗色星徽，表情冷靜 | 構圖和大小比照 blue_normal；不裁邊（`process_art.py` 的 `"canvas"`） |
 | w7_clear | `public/art/story/` | 640×360 不透明（`render_svg.py --opaque` 直接輸出） | 藍企鵝和自己的影子背對鏡頭並肩坐在水晶山丘上，看地平線升起的極光 | 兩隻分得出是本體和影子 |
 | shadow.png（圖塊集） | `public/art/tilesets/` | 144×16 | `python scripts/gen_shadow_tileset.py`：snow.png 改色，頂面 #b9a6f0／#7f6cc4、岩石 #433a6b／#2a2348、水晶 #c8f4ff／#5aa6c8 | 圖塊順序與 snow.png 相同 |
+
+## 每關不同的背景與標題畫面（Claude Sonnet 5.6：SVG）
+
+同一個世界的 4 關共用主題、各用一組圖：x-1 用 `<主題>`（原有的圖），x-2、x-3、BOSS 用 `<主題>2`／`3`／`4`（對照在 `art/levelArt.ts` 的 `bgSet`）。每組 far（不透明）／mid／near（洋紅去背），原稿 `art_src/svg/bg/` 1440×720、左右無縫 → `public/art/bg/`。mid／near 的顏色 min(R,B)−G 要 ≤ 40，且不可半透明。檢查重點：兩張接起來沒有接縫、和同世界其他關一眼分得出來、對比低於角色與地形。
+
+| 主題 | 2（x-2） | 3（x-3） | 4（BOSS） |
+|---|---|---|---|
+| snow | 夕陽下的小屋村落、結冰池塘 | 星夜的冰晶山、冰屋 | 暴風雪的大山與熊形洞口 |
+| desert | 早晨綠洲、西部小鎮 | 黃昏峽谷吊橋、熱氣球 | 星夜的蛇形岩拱 |
+| forest | 清晨的發光蘑菇與樹屋 | 藍紫色的巨大古樹與燈籠藤 | 立石圈與漩渦極光 |
+| reef | 陽光淺海與小沉船 | 水中冰晶宮殿 | 深海溝與發光水母 |
+| tower | 清晨雲海與浮空鐘樓 | 夕陽工坊、大鐘擺與沙漏 | 星夜的巨大咕咕鐘 |
+| fortress | 暴風海港與燈塔 | 雨中的暗紅屋頂與砲台 | 颱風眼與海象獠牙王座 |
+| shadow | 紫色星雲與環狀行星 | 青藍極光水晶谷 | 碎裂的鏡月 |
+
+介面畫面（首頁、選存檔、選角、設定、載入、世界地圖與暗面星、面板、按鈕、地圖圓點、過關裝飾）：提示詞在 `UI_ART_PROMPTS.md`，原稿 `art_src/ui/` → `python scripts/ui_art.py` → `public/art/ui/*.webp`。首頁的按鈕位置（`index.css` 的 `.title-nav`）對齊首頁圖下方留的空地。

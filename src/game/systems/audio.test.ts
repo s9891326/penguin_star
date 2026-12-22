@@ -78,13 +78,17 @@ describe('AudioManager', () => {
     expect(sources).toHaveLength(MAX_VOICES + 1)
   })
 
-  it('主音量跟著設定（解鎖前後都算）', () => {
+  it('音效、音樂音量各自跟著設定（解鎖前後都算）', () => {
     const { manager, gains } = setup()
-    manager.setVolume(0.3)
+    manager.setVolume(0.5)
+    manager.setMusicVolume(0.1)
     manager.unlock()
-    expect(gains[0].value).toBe(0.3)
-    manager.setVolume(0)
-    expect(gains[0].value).toBe(0)
+    const [sfxBus, bgmBus] = gains
+    expect(sfxBus.value).toBeCloseTo(0.4)
+    expect(bgmBus.value).toBeCloseTo(0.05)
+    manager.setMusicVolume(0)
+    expect(sfxBus.value).toBeCloseTo(0.4)
+    expect(bgmBus.value).toBe(0)
   })
 
   it('換 BGM 時舊的淡出、新的淡入', async () => {

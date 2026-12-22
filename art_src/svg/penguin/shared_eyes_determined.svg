@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="150" viewBox="400 470 390 150">
+<!-- 座標 = art_src/portraits_1024/blue_normal.png 的像素（對話立繪），和立繪裁下來的部件對得上 -->
+<ellipse cx="475" cy="552" rx="42" ry="45" fill="#3b2a22"/><ellipse cx="488" cy="534" rx="14" ry="14" fill="#fff"/><circle cx="456" cy="572" r="8" fill="#85746d"/><ellipse cx="716" cy="546" rx="34" ry="42" fill="#3b2a22"/><ellipse cx="726" cy="529" rx="11" ry="13" fill="#fff"/><circle cx="701" cy="565" r="6" fill="#85746d"/>
+<g stroke="#3b2a22" stroke-width="16" stroke-linecap="round"><path d="M428,486 L522,510"/><path d="M754,482 L680,506"/></g>
+</svg>

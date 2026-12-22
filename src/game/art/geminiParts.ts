@@ -49,37 +49,40 @@ export interface PartLayout {
 }
 
 /**
- * 每張圖的大小與軸心，依圖的實際內容量出來（肩膀、腳踝、帽子套住頭的位置）。
+ * 每張圖的大小與軸心。
+ * 照對話立繪做的部件（scripts/process_art.py 的 PORTRAIT_PARTS、DRAWN_PARTS）畫布固定，
+ * w = 畫布寬（立繪像素）× 0.06，軸心是畫布裡的立繪座標換算成比例。
+ * 其餘的圖依實際內容量出來（帽子套住頭的位置等）。
  * 換圖時要重新量；不做自動對齊，否則圖的留白或構圖一變，五官與帽子就會歪掉。
  */
 export const PART_LAYOUT: Record<string, PartLayout> = {
-  blue_body: { w: 43.8, px: 0.5, py: 0.978 },
-  black_body: { w: 43.8, px: 0.5, py: 0.978 },
-  blue_wing: { w: 10.5, px: 0.5, py: 0.14 },
-  black_wing: { w: 10.5, px: 0.5, py: 0.14 },
-  shared_foot: { w: 15, px: 0.55, py: 0.22 },
-  shared_eyes_open: { w: 32, px: 0.5, py: 0.5 },
-  shared_eyes_closed: { w: 32, px: 0.5, py: 0.5 },
-  shared_eyes_happy: { w: 32, px: 0.5, py: 0.5 },
-  shared_eyes_hurt: { w: 32, px: 0.5, py: 0.5 },
-  shared_eyes_determined: { w: 32, px: 0.5, py: 0.5 },
-  shared_beak_closed: { w: 9.5, px: 0.5, py: 0.08 },
-  shared_beak_open: { w: 9.5, px: 0.5, py: 0.08 },
-  shared_blush: { w: 25, px: 0.5, py: 0.5 },
-  blue_badge: { w: 9, px: 0.5, py: 0.52 },
-  black_badge: { w: 9, px: 0.5, py: 0.52 },
-  black_scarf: { w: 36, sy: 0.77, px: 0.6, py: 0.14 },
-  // 帽子：軸心在帽沿底邊往上約 6 單位、頭的正中央
-  blue_hat_cowboy: { w: 54, px: 0.5, py: 0.75 },
-  black_hat_cowboy: { w: 54, px: 0.5, py: 0.76 },
-  shared_hat_ice: { w: 54, px: 0.5, py: 0.81 },
-  shared_hat_fire: { w: 50, px: 0.5, py: 0.86 },
-  shared_hat_thunder: { w: 54, px: 0.5, py: 0.85 },
-  shared_hat_sharpshooter: { w: 54, px: 0.5, py: 0.8 },
-  shared_hat_whirlwind: { w: 54, px: 0.5, py: 0.85 },
-  shared_hat_hardhat: { w: 54, px: 0.5, py: 0.81 },
-  shared_hat_bomb: { w: 54, px: 0.5, py: 0.85 },
-  shared_hat_umbrella: { w: 54, px: 0.5, py: 0.86 },
+  blue_body: { w: 41.4, px: 0.5, py: 924 / 940 },
+  black_body: { w: 41.4, px: 0.5, py: 924 / 940 },
+  blue_wing: { w: 12, px: 0.5, py: 55 / 450 },
+  black_wing: { w: 12, px: 0.5, py: 55 / 450 },
+  shared_foot: { w: 15.6, px: 0.5, py: 24 / 110 },
+  shared_eyes_open: { w: 23.4, px: 0.5, py: 0.5 },
+  shared_eyes_closed: { w: 23.4, px: 0.5, py: 0.5 },
+  shared_eyes_happy: { w: 23.4, px: 0.5, py: 0.5 },
+  shared_eyes_hurt: { w: 23.4, px: 0.5, py: 0.5 },
+  shared_eyes_determined: { w: 23.4, px: 0.5, py: 0.5 },
+  shared_beak_closed: { w: 9.36, px: 0.5, py: 5 / 135 },
+  shared_beak_open: { w: 9.36, px: 0.5, py: 5 / 135 },
+  shared_blush: { w: 24, px: 0.5, py: 0.5 },
+  blue_badge: { w: 8.2, px: 0.5, py: 0.51 },
+  black_badge: { w: 8.2, px: 0.5, py: 0.52 },
+  black_scarf: { w: 34, sy: 0.75, px: 0.6, py: 0.14 },
+  // 帽子：軸心在帽沿底邊往上約 6 單位、頭的正中央（牛仔帽照立繪的位置，w 要抵掉 HAT_SCALE）
+  blue_hat_cowboy: { w: 54, px: 400 / 765, py: 253 / 430 },
+  black_hat_cowboy: { w: 52, px: 0.5, py: 0.68 },
+  shared_hat_ice: { w: 49, px: 0.5, py: 0.81 },
+  shared_hat_fire: { w: 46, px: 0.5, py: 0.86 },
+  shared_hat_thunder: { w: 49, px: 0.5, py: 0.85 },
+  shared_hat_sharpshooter: { w: 49, px: 0.5, py: 0.8 },
+  shared_hat_whirlwind: { w: 49, px: 0.5, py: 0.85 },
+  shared_hat_hardhat: { w: 49, px: 0.5, py: 0.81 },
+  shared_hat_bomb: { w: 49, px: 0.5, py: 0.85 },
+  shared_hat_umbrella: { w: 49, px: 0.5, py: 0.86 },
 }
 
 // 黑企鵝的能力帽是同一張圖換色，大小與軸心照抄

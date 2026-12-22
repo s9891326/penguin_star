@@ -269,10 +269,9 @@ body,
   width: 23.5cqw;
   font-size: 1.35cqw;
   padding: 0.6cqw 1.2cqw;
-  border: 0.35cqw solid #3a2a20;
-  border-radius: 1.2cqw;
-  background: #fff;
-  color: #3a2a20;
+  border: 1.2cqw solid transparent;
+  border-image: url('/art/ui/panel_navy.webp') 70 fill stretch;
+  color: #fff;
 }
 
 /* 計時挑戰排行榜：結算畫面與世界地圖共用 */
@@ -309,10 +308,9 @@ body,
   align-items: center;
   gap: 1.2cqw;
   padding: 0.3cqw 1.2cqw;
-  border: 0.35cqw solid #3a2a20;
-  border-radius: 1.2cqw;
-  background: #fff;
-  color: #3a2a20;
+  border: 1.2cqw solid transparent;
+  border-image: url('/art/ui/panel_navy.webp') 70 fill stretch;
+  color: #fff;
   font-size: 1.5cqw;
   white-space: nowrap;
 }
@@ -401,10 +399,10 @@ body,
   flex-direction: column;
   gap: 1cqw;
   min-width: 26cqw;
-  padding: 2cqw 3cqw;
-  border: 0.5cqw solid #3a2a20;
-  border-radius: 2cqw;
-  background: #fff;
+  padding: 0 1cqw;
+  border: 3cqw solid transparent;
+  border-image: url('/art/ui/panel_navy.webp') 70 fill stretch;
+  color: #fff;
   font-size: 2.4cqw;
 }
 
@@ -412,23 +410,7 @@ body,
   margin: 0;
   text-align: center;
   font-size: 3.4cqw;
-}
-
-.pause-card button {
-  padding: 0.8cqw 1cqw;
-  border: 0.35cqw solid #3a2a20;
-  border-radius: 1.2cqw;
-  background: #f5a524;
-  color: #3a2a20;
-  font-size: inherit;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.pause-card button:disabled {
-  background: #ddd;
-  opacity: 0.6;
-  cursor: not-allowed;
+  color: #ffd96b;
 }
 
 .pause-card .codex-count {
@@ -457,6 +439,7 @@ body,
   border: 0.3cqw solid #3a2a20;
   border-radius: 1.2cqw;
   background: #fff6dd;
+  color: #3a2a20;
 }
 
 .codex-list li.locked {
@@ -618,11 +601,35 @@ body,
 }
 
 .result-shards .shard {
-  color: #c9d3de;
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  background: url('/art/ui/star_empty.webp') center / contain no-repeat;
+  color: transparent;
 }
 
 .result-shards .shard.got {
-  color: #4db6e8;
+  background-image: url('/art/ui/star_full.webp');
+}
+
+.pause-card.result-card {
+  gap: 0.5cqw;
+  font-size: 2.1cqw;
+}
+
+.pause-card.result-card h2 {
+  padding: 0.7cqw 8cqw 1.1cqw;
+  font-size: 2.8cqw;
+  background: url('/art/ui/ribbon.webp') center / 100% 100% no-repeat;
+  color: #fff;
+  text-shadow: 0 0.2cqw 0.3cqw #5a1010;
+}
+
+.result-stars {
+  display: block;
+  flex-shrink: 0;
+  width: 11cqw;
+  margin: 0 auto -1cqw;
 }
 
 /* ───────── 標題 / 存檔 / 世界地圖（P6） ───────── */
@@ -642,7 +649,11 @@ body,
 
 /* 暗面星：地圖翻到背面 */
 .map-bg.dark {
-  background: radial-gradient(circle at 50% 120%, #6a4fb0, #1d1638 60%);
+  background: #12102a;
+}
+
+.map-bg.dark .map-screen {
+  background: url('/art/ui/map_dark.webp') center / 100% 100% no-repeat;
 }
 
 .map-bg.dark .map-world-name {
@@ -684,38 +695,93 @@ body,
   height: 100% !important;
 }
 
-.title-logo {
+/* 首頁：整張圖就是背景（標準字與企鵝都畫在圖上），按鈕疊在圖下方的空地（素材見 scripts/ui_art.py） */
+.title-root {
+  background: #0d1b3a;
+}
+
+.title-screen {
+  background: url('/art/ui/title.webp') center / 100% 100% no-repeat;
+}
+
+.title-screen.view-character {
+  background-image: url('/art/ui/character.webp');
+}
+
+.title-screen.view-settings {
+  background-image: url('/art/ui/settings.webp');
+}
+
+.title-screen .title-menu.wide {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.title-screen.view-character .title-menu.wide {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* 標準字在圖上，這個標題只給螢幕閱讀器 */
+.title-heading {
   position: absolute;
-  top: 5cqw;
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  font-size: 8.5cqw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.title-nav {
+  position: absolute;
+  left: 6cqw;
+  right: 6cqw;
+  bottom: 1.6cqw;
+  display: flex;
+  gap: 2.7cqw;
+}
+
+.title-screen .title-nav button {
+  position: relative;
+  flex: 1;
+  height: 5.6cqw;
+  padding: 0;
+  border: 0 solid transparent;
+  border-width: 0 2.6cqw;
+  border-image: url('/art/ui/btn_navy.webp') 0 64 fill stretch;
+  background: none;
   color: #fff;
-  -webkit-text-stroke: 0.6cqw #3a2a20;
-  paint-order: stroke fill;
+  font-size: 2.2cqw;
+  letter-spacing: 0.15cqw;
+  white-space: nowrap;
+  text-shadow: 0 0.2cqw 0.3cqw rgba(0, 0, 0, 0.6);
 }
 
-.title-logo small {
-  display: block;
-  font-size: 3cqw;
-  color: #ffd96b;
-  -webkit-text-stroke: 0.4cqw #3a2a20;
+/* 沒有指到任何按鈕時，亮第一顆 */
+.title-screen .title-nav:not(:has(button:hover, button:focus-visible)) button:first-child,
+.title-screen .title-nav button:hover,
+.title-screen .title-nav button:focus-visible {
+  border-image-source: url('/art/ui/btn_orange.webp');
+  filter: drop-shadow(0 0 0.8cqw #ffab33);
 }
 
-.title-penguin {
+.title-nav:not(:has(button:hover, button:focus-visible)) button:first-child::after,
+.title-nav button:hover::after,
+.title-nav button:focus-visible::after {
+  content: '';
   position: absolute;
-  left: 12cqw;
-  bottom: 2cqw;
-  width: 32cqw;
-  height: 32cqw;
+  top: 50%;
+  left: -3.6cqw;
+  border-block: 1.3cqw solid transparent;
+  border-left: 2cqw solid #ffd23f;
+  filter: drop-shadow(0 0 0.4cqw #7a3b00);
+  transform: translateY(-50%);
 }
 
+/* 選角與設定面板（世界地圖的選角面板也用，位置見 .wide） */
 .title-menu {
   position: absolute;
-  right: 10cqw;
-  top: 26cqw;
   max-height: 52cqw;
   overflow-y: auto;
   min-width: 28cqw;
@@ -750,6 +816,7 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
+  background: url('/art/ui/slots.webp') center / 100% 100% no-repeat;
 }
 
 .slot-list {
@@ -762,14 +829,14 @@ body,
   flex-direction: column;
   gap: 1cqw;
   width: 24cqw;
-  padding: 2cqw;
-  border: 0.5cqw solid #3a2a20;
-  border-radius: 2cqw;
-  background: #fff;
+  padding: 0 0.4cqw;
+  border: 2.4cqw solid transparent;
+  border-image: url('/art/ui/panel_cream.webp') 70 fill stretch;
 }
 
 .slot-card.empty {
-  background: rgba(255, 255, 255, 0.6);
+  border-image-source: url('/art/ui/panel_grey.webp');
+  color: #fff;
 }
 
 .slot-card small {
@@ -777,27 +844,17 @@ body,
   opacity: 0.6;
 }
 
-.slot-card button,
-.back-btn,
 .key-list button {
-  padding: 0.8cqw 1cqw;
+  padding: 0.3cqw 1cqw;
   border: 0.35cqw solid #3a2a20;
   border-radius: 1.2cqw;
-  background: #f5a524;
-}
-
-.slot-card button.ghost {
-  background: #fff;
-}
-
-.slot-card button.danger {
-  background: #f2704a;
-  color: #fff;
+  color: #3a2a20;
+  font-weight: bold;
 }
 
 .back-btn {
   margin-top: 3cqw;
-  padding: 1cqw 4cqw;
+  min-width: 18cqw;
 }
 
 .key-list {
@@ -845,20 +902,24 @@ body,
 .map-world-name {
   font-size: 3px;
   font-weight: bold;
-  fill: #3a2a20;
+  fill: #fff;
+  stroke: #2a1c14;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .map-road {
-  stroke: #3a2a20;
+  stroke: #fff;
   stroke-width: 0.7;
   stroke-dasharray: 1.5 1.5;
-  opacity: 0.5;
+  filter: drop-shadow(0 0 0.5px #2a1c14);
 }
 
 .map-road.done {
-  stroke: #f5a524;
+  stroke: #ffc02e;
+  stroke-width: 0.9;
   stroke-dasharray: none;
-  opacity: 1;
 }
 
 .map-node {
@@ -866,66 +927,76 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 5.2cqw;
-  height: 5.2cqw;
+  width: 5.8cqw;
+  height: 5.8cqw;
   padding: 0;
   transform: translate(-50%, -50%);
-  border: 0.4cqw solid #3a2a20;
-  border-radius: 50%;
-  background: #fff;
+  border: 0;
+  background: url('/art/ui/node_open.webp') center / contain no-repeat;
   font-size: 1.7cqw;
 }
 
-.map-node.boss {
-  font-size: 1.3cqw;
-  border-radius: 1cqw;
-  background: #f2704a;
+.screen button.map-node.boss {
+  font-size: 1.2cqw;
+  background-image: url('/art/ui/node_boss.webp');
   color: #fff;
+  text-shadow: 0 0.1cqw 0.2cqw #000;
 }
 
 .map-node.cleared {
-  background: #ffd96b;
+  background-image: url('/art/ui/node_cleared.webp');
+}
+
+.map-node.boss.cleared {
+  filter: drop-shadow(0 0 0.7cqw #ffd23f);
 }
 
 .map-node.wip {
-  border-style: dashed;
+  opacity: 0.7;
 }
 
-.map-node.locked {
-  background: #cfd6dd;
-  color: #8a97a6;
-  border-color: #8a97a6;
+.screen button.map-node.locked {
+  background-image: url('/art/ui/node_locked.webp');
+  color: #4d5663;
   cursor: not-allowed;
 }
 
-.map-node.selected {
-  box-shadow:
-    0 0 0 0.5cqw #fff,
-    0 0 0 0.9cqw #f2704a;
+.screen button.map-node.boss.locked {
+  background-image: url('/art/ui/node_boss.webp');
+  color: #fff;
+  filter: grayscale(1);
+}
+
+.map-node.selected::before {
+  content: '';
+  position: absolute;
+  inset: -1.2cqw;
+  background: url('/art/ui/ring.webp') center / contain no-repeat;
+  pointer-events: none;
 }
 
 .map-shards {
   position: absolute;
   top: 100%;
   display: flex;
-  font-size: 1.4cqw;
-  line-height: 1;
-  -webkit-text-stroke: 0.15cqw #3a2a20;
-  paint-order: stroke fill;
 }
 
+/* 文字 ★ 保留給版面與無障礙，畫面上換成素材星星 */
 .map-shards i {
-  font-style: normal;
-  color: #fff;
+  width: 1.8cqw;
+  height: 1.8cqw;
+  background: url('/art/ui/star_empty.webp') center / contain no-repeat;
+  font-size: 0;
 }
 
 .map-shards i.got {
-  color: #4db6e8;
+  background-image: url('/art/ui/star_full.webp');
 }
 
 /* 地圖上的企鵝有 z-index，不能蓋到選單上 */
 .map-screen {
   isolation: isolate;
+  background: url('/art/ui/map.webp') center / 100% 100% no-repeat;
 }
 
 .map-penguin {
@@ -945,32 +1016,19 @@ body,
   display: flex;
   align-items: center;
   gap: 2cqw;
-  padding: 1cqw 2cqw;
-  border: 0.4cqw solid #3a2a20;
-  border-radius: 1.6cqw;
-  background: #fff;
+  padding: 0 1cqw;
+  border: 1.4cqw solid transparent;
+  border-image: url('/art/ui/panel_navy.webp') 70 fill stretch;
+  color: #fff;
   font-size: 1.9cqw;
   white-space: nowrap;
-}
-
-.map-info button,
-.map-top button {
-  padding: 0.6cqw 1.6cqw;
-  border: 0.35cqw solid #3a2a20;
-  border-radius: 1.2cqw;
-  background: #f5a524;
-}
-
-.map-info button:disabled {
-  background: #ddd;
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .map-top {
   position: absolute;
   top: 1cqw;
   left: 1.5cqw;
+  right: 1.5cqw;
   display: flex;
   align-items: center;
   gap: 0.5cqw;
@@ -979,8 +1037,28 @@ body,
   color: #3a2a20;
 }
 
+/* 上方一排按鈕很多：斜邊壓窄（見檔尾），按鍵提示放到畫面最下緣 */
+.map-top span,
+.map-hint {
+  font-size: 1.3cqw;
+  color: #fff;
+  text-shadow:
+    0 0 0.3cqw #1a120c,
+    0 0.1cqw 0.2cqw #1a120c;
+}
+
+.map-hint {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  text-align: center;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
 .map-top button {
-  padding: 0.6cqw 0.55cqw;
+  padding: 0;
 }
 
 /* ───────── 劇情（P7）：過場播放器與對話框 ───────── */
@@ -1193,14 +1271,23 @@ body,
   flex-direction: column;
   align-items: center;
   gap: 0.4cqw;
-  width: 20cqw;
-  background: #fff;
+  width: 23cqw;
+  padding: 0;
+  border: 2cqw solid transparent;
+  border-image: url('/art/ui/panel_cream.webp') 70 fill stretch;
+  background: none;
+  color: #3a2a20;
   font-size: 2cqw;
 }
 
+.pause-card button.character-card:disabled {
+  border-image-source: url('/art/ui/panel_grey.webp');
+  color: #fff;
+  cursor: not-allowed;
+}
+
 .pause-card button.character-card[aria-pressed='true'] {
-  background: #ffe6a8;
-  box-shadow: 0 0 0 0.5cqw #e2574c;
+  filter: drop-shadow(0 0 1cqw #ffb340);
 }
 
 .character-card small {
@@ -1342,6 +1429,7 @@ body,
 
 /* 矮螢幕（手機橫放）的設定卡片可以捲動 */
 .pause-card {
+  scrollbar-color: #c9a24a transparent;
   max-height: 96%;
   overflow-y: auto;
   box-sizing: border-box;
@@ -1357,9 +1445,10 @@ body,
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #0d1424;
+  background: #0d1424 url('/art/ui/loading.webp') center / cover no-repeat;
   color: #fff;
   font: bold 16px sans-serif;
+  text-shadow: 0 1px 3px #0d1424;
 }
 
 .loading-penguin {
@@ -1378,4 +1467,65 @@ body,
 .loading-track div {
   height: 100%;
   background: #7bf0ff;
+}
+
+/* ───────── 介面按鈕（素材圖：左右斜邊固定、中間拉伸） ───────── */
+.game-frame
+  :is(
+    .pause-card button:not(.character-card, .key-list button),
+    .slot-card button,
+    .back-btn,
+    .map-top button,
+    .map-info button
+  ) {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: 2.3em;
+  padding: 0 0.3em;
+  border: 0 solid transparent;
+  border-width: 0 1.1em;
+  border-image: url('/art/ui/btn_navy.webp') 0 64 fill stretch;
+  background: none;
+  color: #fff;
+  font-size: inherit;
+  font-weight: bold;
+  white-space: nowrap;
+  text-shadow: 0 0.1em 0.15em rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.game-frame .map-top button {
+  border-width: 0 0.5em;
+  padding: 0;
+}
+
+/* 主要動作、滑鼠或鍵盤指到的、開啟中的開關 */
+.game-frame
+  :is(
+    .pause-card button:not(.character-card, .key-list button),
+    .slot-card button,
+    .back-btn,
+    .map-top button,
+    .map-info button
+  ):is(:hover, :focus-visible, [aria-pressed='true']),
+.game-frame .screen .slot-card button:not(.ghost, .danger),
+.game-frame .map-screen .map-info button:enabled {
+  border-image-source: url('/art/ui/btn_orange.webp');
+}
+
+.game-frame .screen .slot-card button.danger {
+  border-image-source: url('/art/ui/btn_red.webp');
+}
+
+.game-frame
+  :is(
+    .pause-card button:not(.character-card, .key-list button),
+    .slot-card button,
+    .back-btn,
+    .map-top button,
+    .map-info button
+  ):disabled {
+  border-image-source: url('/art/ui/btn_grey.webp');
+  opacity: 0.7;
+  cursor: not-allowed;
 }

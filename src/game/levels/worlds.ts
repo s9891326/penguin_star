@@ -4,19 +4,17 @@ export interface WorldDef {
   id: number
   name: string
   boss: string
-  /** 世界地圖上這個區塊的底色 */
-  color: string
 }
 
 /** GAME_DESIGN §5：W1–W6 + 隱藏世界 W7。每個世界 3 個一般關卡 + 1 個 BOSS 關。 */
 export const WORLDS: WorldDef[] = [
-  { id: 1, name: '雪松小鎮', boss: '滾雪球大熊', color: '#dff1fb' },
-  { id: 2, name: '仙人掌峽谷', boss: '響尾蛇鏢客', color: '#f7e3c0' },
-  { id: 3, name: '極光森林', boss: '貓頭鷹魔術師', color: '#d7efd9' },
-  { id: 4, name: '珊瑚冰宮', boss: '鮟鱇燈籠王', color: '#cfe8f0' },
-  { id: 5, name: '雲端鐘塔', boss: '機械布穀鳥', color: '#e5def5' },
-  { id: 6, name: '暴風要塞', boss: '海象男爵', color: '#d5d9e3' },
-  { id: 7, name: '暗面星', boss: '暗影藍企鵝', color: '#4a3f78' },
+  { id: 1, name: '雪松小鎮', boss: '滾雪球大熊' },
+  { id: 2, name: '仙人掌峽谷', boss: '響尾蛇鏢客' },
+  { id: 3, name: '極光森林', boss: '貓頭鷹魔術師' },
+  { id: 4, name: '珊瑚冰宮', boss: '鮟鱇燈籠王' },
+  { id: 5, name: '雲端鐘塔', boss: '機械布穀鳥' },
+  { id: 6, name: '暴風要塞', boss: '海象男爵' },
+  { id: 7, name: '暗面星', boss: '暗影藍企鵝' },
 ]
 
 /** 隱藏世界：收齊 W1–W6 的警徽碎片才會出現在地圖上（條件見 progressLogic.darkSideOpen） */

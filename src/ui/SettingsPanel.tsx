@@ -13,11 +13,13 @@ const TOUCH_SLIDERS = [
 /** 設定內容（音量、畫面晃動、減少閃爍、按鍵）。放在 .pause-card 裡；showKeys 控制要不要顯示按鍵設定。 */
 export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack: () => void }) {
   const volume = useSettingsStore((s) => s.volume)
+  const musicVolume = useSettingsStore((s) => s.musicVolume)
   const screenShake = useSettingsStore((s) => s.screenShake)
   const reduceFlash = useSettingsStore((s) => s.reduceFlash)
   const tutorialHints = useSettingsStore((s) => s.tutorialHints)
   const keys = useSettingsStore((s) => s.keys)
   const setVolume = useSettingsStore((s) => s.setVolume)
+  const setMusicVolume = useSettingsStore((s) => s.setMusicVolume)
   const setScreenShake = useSettingsStore((s) => s.setScreenShake)
   const setReduceFlash = useSettingsStore((s) => s.setReduceFlash)
   const setTutorialHints = useSettingsStore((s) => s.setTutorialHints)
@@ -57,7 +59,18 @@ export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack:
     <>
       <h2>設定</h2>
       <label>
-        <span>音量 {Math.round(volume * 100)}%</span>
+        <span>音樂音量 {Math.round(musicVolume * 100)}%</span>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={musicVolume}
+          onChange={(e) => setMusicVolume(Number(e.target.value))}
+        />
+      </label>
+      <label>
+        <span>音效音量 {Math.round(volume * 100)}%</span>
         <input
           type="range"
           min={0}

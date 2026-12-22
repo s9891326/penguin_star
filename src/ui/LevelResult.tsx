@@ -76,10 +76,22 @@ export function LevelResult() {
   const { rush } = result
   const rushFailed = rush !== undefined && rush < RUSH_FIGHTS.length
   const toEnding = result.final && inCampaign && !result.timeTrial
+  // 三顆大星星只給完整的過關：碎片收齊、拿到王關獎勵、或連戰全勝
+  const celebrate =
+    rush !== undefined
+      ? !rushFailed
+      : result.final || result.aurora || result.darkBadge || result.shards.length === 3
 
   return (
     <div className="pause-menu">
       <div className="pause-card result-card">
+        {celebrate && (
+          <img
+            className="result-stars"
+            src={`${import.meta.env.BASE_URL}art/ui/stars.webp`}
+            alt=""
+          />
+        )}
         <h2>{rush === undefined ? '過關！' : rushFailed ? '挑戰結束' : '連戰成功！'}</h2>
         <div className="result-row">
           <span>{rush === undefined ? '星星' : '打倒 BOSS'}</span>

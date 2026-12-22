@@ -9,34 +9,34 @@ import { TEXTURE_SCALE } from './textureFactory'
 /**
  * 階層（座標原點＝腳底中央，y 往上為負）：
  *   rig(Container：玩家縮放) → flip(朝向) → root
- *     ├ torso（軸心＝身體底部）：body、belly、wingL、scarf、badge、wingR、face(blush/eyes/beak)、hat
+ *     ├ torso（軸心＝身體底部）：wingR、body、belly、wingL、scarf、badge、face(blush/eyes/beak)、hat
  *     └ footL / footR / fx（腳畫在身體前面，腳趾才看得到）
  */
 
 type V2 = { x: number; y: number }
 const TORSO: V2 = { x: 0, y: -6 }
-const FACE: V2 = { x: 5, y: -43 }
+const FACE: V2 = { x: 3, y: -43 }
 
 /** 各部件在 rig 座標的靜止位置（部件的 pivot 落在此處）與靜止旋轉（度）。 */
 const REST = {
   body: { x: 0, y: -4 },
   belly: { x: 0, y: -7 },
-  scarf: { x: 0.5, y: -33 },
-  badge: { x: 9.3, y: -24.5 },
-  wingL: { x: -14.5, y: -31.5 },
-  wingR: { x: 17.5, y: -31 },
-  footL: { x: -7.6, y: -6 },
-  footR: { x: 10.2, y: -6 },
-  blush: { x: 4.3, y: -41.4 },
-  eyes: { x: 4.7, y: -46 },
-  beak: { x: 5.8, y: -45.5 },
+  scarf: { x: 1, y: -32 },
+  badge: { x: 9.9, y: -26.2 },
+  wingL: { x: -13.5, y: -31 },
+  wingR: { x: 15, y: -30.5 },
+  footL: { x: -9.5, y: -5.2 },
+  footR: { x: 8.5, y: -5.2 },
+  blush: { x: 2.7, y: -40.6 },
+  eyes: { x: 3, y: -44.8 },
+  beak: { x: 4, y: -44.5 },
   hat: { x: -0.9, y: -56 },
   bulb: { x: -37, y: -50 },
   sparkleA: { x: -34, y: -22 },
   sparkleB: { x: 32, y: -58 },
   sparkleC: { x: 36, y: -26 },
 }
-const REST_ROT = { wingL: 18, wingR: -14, hat: 0, badge: 0 }
+const REST_ROT = { wingL: 28, wingR: -22, hat: 0, badge: 0 }
 const FX_PARTS = ['bulb', 'sparkleA', 'sparkleB', 'sparkleC'] as const
 
 const DEG = Math.PI / 180
@@ -94,12 +94,13 @@ export class PenguinRig extends Phaser.GameObjects.Container {
     this.rootC.add(this.torsoC)
     mk('footL', REST.footL, this.rootC, { x: 0, y: 0 })
     mk('footR', REST.footR, this.rootC, { x: 0, y: 0 }).setFlipX(true)
+    // 遠側的翅膀畫在身體後面，只露出外緣（和對話立繪一樣）
+    mk('wingR', REST.wingR, this.torsoC, TORSO).setFlipX(true)
     mk('body', REST.body, this.torsoC, TORSO)
     mk('belly', REST.belly, this.torsoC, TORSO)
     mk('wingL', REST.wingL, this.torsoC, TORSO)
     mk('scarf', REST.scarf, this.torsoC, TORSO)
     mk('badge', REST.badge, this.torsoC, TORSO).setRotation(REST_ROT.badge * DEG)
-    mk('wingR', REST.wingR, this.torsoC, TORSO).setFlipX(true)
     this.torsoC.add(this.faceC)
     mk('blush', REST.blush, this.faceC, FACE)
     mk('eyes', REST.eyes, this.faceC, FACE)
