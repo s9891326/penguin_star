@@ -3,6 +3,7 @@ import { ART_SCALE } from '../art/artScale'
 import { ITEM_TEX } from '../art/enemyArt'
 import { FX } from '../art/fxTextures'
 import { SHARD_TEX } from '../art/levelArt'
+import { sfx } from '../systems/audio'
 import { burst, shockRing, spriteFx } from '../systems/fx'
 import type { Rect } from './playerLogic'
 
@@ -66,6 +67,7 @@ export class Collectible {
     this.alive = false
     this.bob.stop()
     this.spin?.stop()
+    sfx(this.kind)
     const { x, y } = this
     shockRing(this.scene, x, y, 16, 0xfff3b0)
     burst(this.scene, x, y, { count: 5, colors: [0xffffff, 0xffe27a], star: true, spread: 18 })

@@ -44,6 +44,7 @@ export const fire: Ability = {
   description: '前方噴出火焰燒傷敵人，也能燒掉冰牆。空中按下會往前火焰衝刺。',
   controls: '按住 X 噴火；空中按 X 火焰衝刺',
   hatKey: 'fire',
+  loopSfx: true,
   cooldown: 0.15,
   damage: 1,
 

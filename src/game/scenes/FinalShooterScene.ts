@@ -7,6 +7,7 @@ import { createFxTextures, FX, FX_SIZE } from '../art/fxTextures'
 import { PenguinRig } from '../art/PenguinRig'
 import { loadPenguinTextures } from '../art/textureFactory'
 import { bossPhase, dartAngles } from '../entities/bosses/bossLogic'
+import { sfx } from '../systems/audio'
 import { burst } from '../systems/fx'
 import { DamageSystem } from '../systems/damage'
 import { GameInput } from '../systems/input'
@@ -202,6 +203,7 @@ export class FinalShooterScene extends Phaser.Scene {
     this.shotWait -= dt
     if (this.shotWait <= 0 && (this.gameInput.isDown('action') || this.gameInput.isDown('jump'))) {
       this.shotWait = SHOT_GAP
+      sfx('spit')
       this.shots.push({
         view: this.add
           .image(at.x + 24, at.y - 8, 'shooter-shot')
@@ -294,6 +296,7 @@ export class FinalShooterScene extends Phaser.Scene {
       return
     }
     this.hp -= 1
+    sfx('bossHit')
     burst(this, x, y, { count: 5, colors: [0xfff3b0, 0xffffff], spread: 24, star: true })
     this.publish(false)
     if (this.hp <= 0) this.win()
@@ -316,6 +319,7 @@ export class FinalShooterScene extends Phaser.Scene {
   private onHit() {
     const session = useSessionStore.getState()
     session.takeDamage(1)
+    sfx(useSessionStore.getState().hp > 0 ? 'hurt' : 'death')
     if (useSettingsStore.getState().screenShake)
       this.cameras.main.shake(120, 0.004 / RENDER_SCALE ** 2)
     if (useSessionStore.getState().hp > 0) return
@@ -329,6 +333,7 @@ export class FinalShooterScene extends Phaser.Scene {
 
   private win() {
     this.done = true
+    sfx('bossBoom')
     useSessionStore.getState().setBoss(null)
     for (const h of this.hazards) h.view.destroy()
     this.hazards = []

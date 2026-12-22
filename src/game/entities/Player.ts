@@ -8,6 +8,8 @@ import type { ActionName } from '../art/animations'
 import type { PaletteId } from '../art/palettes'
 import { PenguinRig } from '../art/PenguinRig'
 import { DEFAULT_HAT } from '../art/penguinParts'
+import { sfx } from '../systems/audio'
+import type { SfxName } from '../systems/sounds'
 import { burst, dust } from '../systems/fx'
 import { CHARACTERS } from './characters'
 import type { Character } from './characters'
@@ -242,6 +244,7 @@ export class Player implements AbilityHost {
     this.body.setVelocity(0, 0)
     this.body.enable = false
     this.rig.play('dead')
+    sfx('death')
   }
 
   /** 通關：停住、關掉碰撞，播 victory；respawn() 才會恢復。 */
@@ -302,6 +305,7 @@ export class Player implements AbilityHost {
     this.body.velocity.y = -tuning.knockbackY
     this.jumping = false
     this.play('hurt')
+    sfx('hurt')
   }
 
   update(delta: number) {
@@ -399,6 +403,7 @@ export class Player implements AbilityHost {
     ) {
       this.sliding = true
       this.facing = b.velocity.x > 0 ? 1 : -1
+      sfx('slide')
       if (shadow) {
         this.shadowLeft = t.shadowDashTime
         this.shadowCooldown = t.shadowDashCooldown
@@ -468,12 +473,14 @@ export class Player implements AbilityHost {
         this.buffer = 0
         this.coyote = 0
         jumpedNow = true
+        sfx('jump')
         this.stretchV = 3.2
         dust(this.scene, this.x, b.bottom, 0, 8)
       }
     } else if (inp.justPressed('jump') && !onFloor && this.flapsLeft > 0) {
       b.velocity.y = -t.flapVelocity
       this.flapsLeft--
+      sfx('flap')
       this.flapAnim = t.flapAnimTime
       this.jumping = false
       this.stretchV = 2
@@ -567,6 +574,7 @@ export class Player implements AbilityHost {
   private updateBounce(dt: number, onFloor: boolean) {
     const landed = onFloor && !this.wasOnFloor && this.fallSpeed > 120
     if (landed) {
+      sfx('land')
       this.stretchV = -this.fallSpeed / 90
       dust(this.scene, this.x, this.body.bottom, 0, 7 + this.fallSpeed / 60)
     }
@@ -671,6 +679,7 @@ export class Player implements AbilityHost {
     )
     if (ring) return this.grabRing(ring)
     this.lasso.start()
+    sfx('lassoThrow')
     this.startAnim('lasso', 0.3)
   }
 
@@ -700,6 +709,7 @@ export class Player implements AbilityHost {
       this.swingParams(),
     )
     this.swingTime = 0
+    sfx('lassoHit')
     this.startAnim('lasso', 0.3)
   }
 
@@ -715,6 +725,7 @@ export class Player implements AbilityHost {
     if (release || bumped) {
       const v = swingVelocity(swing)
       this.swing = null
+      if (inp.justPressed('jump')) sfx('jump')
       b.velocity.x = v.x
       b.velocity.y = v.y - (inp.justPressed('jump') ? tuning.swingReleaseHop : 0)
       this.flapsLeft = this.flapCap
@@ -771,7 +782,10 @@ export class Player implements AbilityHost {
     }
     const up = inp.isDown('up')
     const down = inp.isDown('down')
-    if (inp.justPressed('jump')) return leave(dir * t.walkSpeed, -t.jumpVelocity * 0.85)
+    if (inp.justPressed('jump')) {
+      sfx('jump')
+      return leave(dir * t.walkSpeed, -t.jumpVelocity * 0.85)
+    }
     if (dir !== 0 && !up && !down) return leave(dir * t.walkSpeed * 0.6, 0) // 只按 ← → = 走開
     if (down && b.blocked.down) {
       this.climbing = false
@@ -793,6 +807,7 @@ export class Player implements AbilityHost {
     const t = tuning
     const lasso = this.lasso
     const target = lasso.target
+    const wasOut = lasso.phase === 'out'
     if (target && !target.alive) lasso.retract()
 
     const reached = lasso.len
@@ -810,12 +825,15 @@ export class Player implements AbilityHost {
         return pointInRects(tip.x, tip.y, this.geo.solids)
       },
     )
+    if (wasOut && lasso.phase === 'pull') sfx('lassoHit')
+    else if (wasOut && lasso.phase === 'back') sfx('lassoBack')
     if (lasso.target) {
       const tip = this.tip(lasso.len)
       lasso.target.hold(tip.x, tip.y)
     }
     if (caught) {
       caught.consume()
+      sfx('hatIn')
       this.actionBuffer = 0 // 拉回途中連按的 X 不要馬上把它吐掉
       this.stretchV = -2.5
       burst(this.scene, this.x, this.body.top - 4, {
@@ -853,6 +871,7 @@ export class Player implements AbilityHost {
     const { state, gained } = hatState.swallow(this.hat)
     this.setHat(state)
     this.startAnim('swallow', 0.5)
+    sfx('swallow')
     if (gained) this.queueAnim('cheer', 0.9)
   }
 
@@ -862,6 +881,7 @@ export class Player implements AbilityHost {
     this.actionBuffer = 0
     this.setHat(state)
     this.startAnim('spit', 0.38)
+    sfx('spit')
     this.stretchV = 2
     const hand = this.hand()
     new StarBullet(
@@ -888,15 +908,18 @@ export class Player implements AbilityHost {
       const anim = ability.anim ?? (ability.holdAnim ? null : 'lasso')
       if (anim) this.startAnim(anim, ACTIONS[anim].duration / 1000)
       ability.onActivate?.(this, rt)
+      if (!ability.releaseSfx) sfx(ability.id as SfxName)
     }
     if (rt.holding) {
       if (inp.isDown('action')) {
         rt.holdTime += dt
         if (ability.holdAnim) this.overrides = [{ name: ability.holdAnim, left: 0.1 }]
         ability.onHold?.(this, rt, dt)
+        if (ability.loopSfx && !rt.data.dashed) sfx(ability.id as SfxName)
       } else {
         rt.holding = false
         ability.onRelease?.(this, rt, false)
+        if (ability.releaseSfx) sfx(ability.id as SfxName)
         rt.cooldownLeft = ability.cooldown
       }
     }

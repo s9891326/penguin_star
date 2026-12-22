@@ -458,6 +458,13 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
 - **流星射擊戰** `scenes/FinalShooterScene.ts`（邏輯 `systems/shooter.ts`）：方向鍵飛行、按住動作鍵或跳躍鍵連射；黑霧水晶（30 血）外殼合上時打不到、打開時才扣血，半血後合上時間變短、彈幕變密；招式：瞄準散射、隕石（可打掉）、環狀彈。血量／殘機沿用關卡內的系統，輸了從射擊戰重打。
 - **結局**：打碎水晶 → 結算卡「看結局」→ 存檔設 `blackPenguinUnlocked`、解鎖角色 `black`、記通關時間（記在 `w6-boss`）→ 地圖播 `ending` → `ui/Ending.tsx`（片尾名單可略過 → 「黑企鵝加入了！」）。選角見 §4.7。
 
+### 7.16 音訊（P13）
+
+- `systems/audio.ts`：`AudioManager`（Web Audio）。第一次按鍵 / 點擊後才建立 AudioContext；主音量跟著設定的「音量」，底下分 SFX、BGM 兩條匯流排
+- 同一音效最多同時 3 個，且有最短間隔（持續型技能每幀呼叫，靠間隔排節奏）
+- `systems/sounds.ts`：所有音效的 jsfxr 參數。能力音效名稱 = ability id（`loopSfx` 持續播、`releaseSfx` 放開時播）
+- `playBgm(url)`：1 秒交叉淡入淡出、循環。曲目尚未挑選，劇本的 `bgm` 指令目前不出聲
+
 ---
 
 ## 8. 里程碑

@@ -9,6 +9,7 @@ import {
   WORLDS,
   worldRegion,
 } from '../game/levels/worlds'
+import { sfx } from '../game/systems/audio'
 import { formatTime } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
 import { CHARACTERS } from '../game/entities/characters'
@@ -89,11 +90,12 @@ export function WorldMap() {
   useEffect(() => {
     if (busy) return
     const unlocked = (i: number) => isUnlocked(i, (id) => isCleared(slot, id))
-    const move = (dir: 1 | -1) =>
-      setSelected((cur) => {
-        const next = cur + dir
-        return next >= 0 && next < LEVEL_NODES.length && unlocked(next) ? next : cur
-      })
+    const move = (dir: 1 | -1) => {
+      const next = selected + dir
+      if (next < 0 || next >= LEVEL_NODES.length || !unlocked(next)) return
+      sfx('menuMove')
+      setSelected(next)
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') move(1)
@@ -101,7 +103,10 @@ export function WorldMap() {
       else if (e.key === 'Escape') useAppStore.getState().go('title')
       else if (e.key === 'Enter' || e.key.toLowerCase() === 'z' || e.key === ' ') {
         e.preventDefault()
-        if (walker.p === selected) enter(selected)
+        if (walker.p === selected && isPlayable(selected, (id) => isCleared(slot, id))) {
+          sfx('menuConfirm')
+          enter(selected)
+        }
       }
     }
     window.addEventListener('keydown', onKey)

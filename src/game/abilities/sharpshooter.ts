@@ -11,6 +11,7 @@ export const sharpshooter: Ability = {
   description: '發射軟木塞子彈，打得到遠處的標靶開關。按住蓄力再放開，威力加倍。',
   controls: '按 X 射擊；按住 X 蓄力、放開射出蓄力彈',
   hatKey: 'sharpshooter',
+  releaseSfx: true,
   holdAnim: 'aim',
   cooldown: 0.2,
   damage: 1,

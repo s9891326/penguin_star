@@ -50,6 +50,7 @@ import type { HitTarget, PlayerLink } from '../entities/targets'
 import { Water } from '../entities/Water'
 import { DEFAULT_SPAWN, mapBackground, mapTileset, parseTiledMap, tileGrid } from '../levels/tiled'
 import type { BossKind, LevelData, LevelItem, TiledMap } from '../levels/tiled'
+import { sfx } from '../systems/audio'
 import { FollowCamera } from '../systems/camera'
 import { markAbilitySeen } from '../systems/codex'
 import { DamageSystem } from '../systems/damage'
@@ -530,6 +531,7 @@ export class LevelScene extends Phaser.Scene {
     ) {
       this.aurora = undefined
       aurora.view.destroy()
+      sfx('shard')
       burst(this, aurora.x, aurora.y, {
         count: 14,
         colors: [0x9ff0d0, 0xffffff, 0xffd96b],
@@ -591,6 +593,7 @@ export class LevelScene extends Phaser.Scene {
     run.checkpoint = { level: this.levelName, x: cp.x, y: cp.y }
     this.checkpointViews.forEach((v) => v.view.setAlpha(0.55))
     cp.view.setAlpha(1)
+    sfx('checkpoint')
   }
 
   /** 開關啟動：記進這一輪的進度，並打開同 id 的閘門。 */
@@ -601,6 +604,7 @@ export class LevelScene extends Phaser.Scene {
 
   private enterDoor(target: string, spawn: string) {
     this.transitioning = true
+    sfx('door')
     const cam = this.cameras.main
     cam.fadeOut(FADE_MS, 0, 0, 0)
     cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

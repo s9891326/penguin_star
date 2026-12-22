@@ -1,4 +1,5 @@
 import { useSessionStore } from '../../../store/sessionStore'
+import { sfx } from '../../systems/audio'
 import { burst } from '../../systems/fx'
 import { Enemy } from '../enemies/Enemy'
 import type { EnemyContext, EnemyDef } from '../enemies/Enemy'
@@ -82,6 +83,7 @@ export abstract class BossBase extends Enemy {
     if (!this.alive || this.intro || this.dying > 0 || this.invuln > 0) return
     this.bossHp = Math.max(0, this.bossHp - amount)
     this.invuln = HURT_INVULN
+    sfx('bossHit')
     this.sprite.setTintFill(0xffffff)
     this.bossCtx.scene.time.delayedCall(90, () => this.alive && this.sprite.clearTint())
     this.bossCtx.impact(this.body.center.x, this.body.center.y, 'big')
@@ -102,6 +104,7 @@ export abstract class BossBase extends Enemy {
 
   private startDying() {
     this.dying = DYING_TIME
+    sfx('bossBoom')
     this.dyingBurst = 0
     this.body.velocity.x = 0
     this.bossCtx.shake(600, 0.012)

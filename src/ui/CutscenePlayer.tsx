@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { sfx } from '../game/systems/audio'
+import { SOUNDS } from '../game/systems/sounds'
+import type { SfxName } from '../game/systems/sounds'
 import { useProgressStore } from '../store/progressStore'
 import { getScript, seenFlag } from '../story'
 import { advance, allFlags, START } from '../story/runner'
@@ -42,6 +45,12 @@ export function CutscenePlayer({ scriptId, onDone }: { scriptId: string; onDone(
       return () => clearTimeout(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
+
+  // 劇本裡的 sfx 指令（bgm 等挑好音樂後再接）
+  useEffect(() => {
+    for (const { kind, name } of step?.sounds ?? [])
+      if (kind === 'sfx' && name in SOUNDS) sfx(name as SfxName)
   }, [step])
 
   // Esc = 跳過整段

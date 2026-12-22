@@ -75,6 +75,10 @@ export interface Ability {
   readonly anim?: ActionName
   /** 按住期間循環播放的動作（蓄力、旋轉、撐傘） */
   readonly holdAnim?: ActionName
+  /** 音效（名稱 = id）：按住期間持續播 */
+  readonly loopSfx?: boolean
+  /** 音效改在放開時播（蓄力射擊） */
+  readonly releaseSfx?: boolean
   /** 放開後到下次可再使用的秒數 */
   readonly cooldown: number
   /** 基礎傷害（每次命中） */
