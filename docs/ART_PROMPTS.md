@@ -95,7 +95,7 @@ Solid magenta (#FF00FF) background, no shadow, no gradient.
 |---|---|---|---|
 | 終點旗 | `public/art/items/goal_flag.png` | **32×64** | 高高的木桿頂端飄著金色星形旗，旗面有五角警長星 |
 | 檢查點旗 | `public/art/items/checkpoint_flag.png` | **24×48** | 較矮的木桿與紅色三角小旗（程式：未啟用時半透明，碰到後完全不透明） |
-| 門 | `public/art/items/door.png` | **24×32** | 小木門，圓拱門框，雪覆蓋在門框頂，門把是銅色，門上有小小的星形窗 |
+| 門 | `public/art/items/door.png` | **24×32**（遊戲內放大畫成 52×56，比企鵝大；現有圖不用重生） | 小木門，圓拱門框，雪覆蓋在門框頂，門把是銅色，門上有小小的星形窗 |
 
 - **透明**：洋紅去背；**提示詞骨架**：
 

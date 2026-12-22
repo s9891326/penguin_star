@@ -78,6 +78,16 @@ const MAX_STEP_MS = 34
 /** 兩次命中停頓至少間隔這麼久（秒）：持續型技能（火焰、旋風）才不會讓畫面一直卡住 */
 const HIT_STOP_GAP = 0.35
 
+/** 門畫出來的大小（地圖上的門物件仍是 24×32，以底邊中心對齊放大），要比企鵝（含帽子約 54 高）大 */
+const DOOR_W = 52
+const DOOR_H = 56
+/** 門的實際範圍：畫面與可進門的判定都用這個 */
+const doorArea = (r: Rect): Rect => ({
+  x: r.x + r.w / 2 - DOOR_W / 2,
+  y: r.y + r.h - DOOR_H,
+  w: DOOR_W,
+  h: DOOR_H,
+})
 const mapKey = (level: string) => `level-${level}`
 
 export interface LevelInit {
@@ -526,11 +536,13 @@ export class LevelScene extends Phaser.Scene {
       if (overlaps(pb, cp.rect)) this.activateCheckpoint(cp.id)
     if (this.level.goals.some((g) => overlaps(pb, g))) return this.startFinish()
 
-    const door = this.doorsLocked ? undefined : this.level.doors.find((d) => overlaps(pb, d.rect))
+    const door = this.doorsLocked
+      ? undefined
+      : this.level.doors.find((d) => overlaps(pb, doorArea(d.rect)))
     const atDoor = door !== undefined && player.isOnFloor
     this.doorPrompt?.setVisible(atDoor)
     if (!atDoor) return
-    this.doorPrompt?.setPosition(door.rect.x + door.rect.w / 2, door.rect.y - 10)
+    this.doorPrompt?.setPosition(door.rect.x + door.rect.w / 2, doorArea(door.rect).y - 10)
     if (this.gameInput.justPressed('up')) this.enterDoor(door.target, door.spawn)
   }
 
@@ -690,12 +702,18 @@ export class LevelScene extends Phaser.Scene {
       const canvas = this.textures.createCanvas(gradient, 1, height)!
       const ctx = canvas.getContext()
       const fill = ctx.createLinearGradient(0, 0, 0, height)
-      fill.addColorStop(0, desert ? '#6cc0e8' : forest ? '#2e5f7a' : reef ? '#1f6fa8' : tower ? '#5a4f9a' : '#8fc7ee')
+      fill.addColorStop(
+        0,
+        desert ? '#6cc0e8' : forest ? '#2e5f7a' : reef ? '#1f6fa8' : tower ? '#5a4f9a' : '#8fc7ee',
+      )
       if (desert) fill.addColorStop(0.55, '#ffe3b0')
       if (forest) fill.addColorStop(0.55, '#6fc9a4')
       if (reef) fill.addColorStop(0.55, '#4fb3c9')
       if (tower) fill.addColorStop(0.55, '#a98fd6')
-      fill.addColorStop(1, desert ? '#f7b27a' : forest ? '#d3f2cf' : reef ? '#bfeef0' : tower ? '#f6dff0' : '#eaf5fc')
+      fill.addColorStop(
+        1,
+        desert ? '#f7b27a' : forest ? '#d3f2cf' : reef ? '#bfeef0' : tower ? '#f6dff0' : '#eaf5fc',
+      )
       ctx.fillStyle = fill
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
@@ -726,7 +744,13 @@ export class LevelScene extends Phaser.Scene {
         .setAlpha(alpha)
         .setScrollFactor(0)
         .setDepth(-6)
-    glow(GAME_WIDTH * 0.86, 10, 620, forest ? 0xc8ffe6 : reef ? 0xd8f4ff : tower ? 0xfff0c8 : 0xfffaea, 0.6)
+    glow(
+      GAME_WIDTH * 0.86,
+      10,
+      620,
+      forest ? 0xc8ffe6 : reef ? 0xd8f4ff : tower ? 0xfff0c8 : 0xfffaea,
+      0.6,
+    )
     glow(
       GAME_WIDTH / 2,
       GAME_HEIGHT,
@@ -868,8 +892,10 @@ export class LevelScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setResolution(RENDER_SCALE)
         .setDepth(3)
-    for (const { rect, label } of this.level.doors) {
+    for (const { rect: doorRect, label } of this.level.doors) {
+      const rect = doorArea(doorRect)
       const view = marker(FLAG_ART.door, rect, 0x6b4226, this.doorsLocked ? 0.35 : 1)
+      if (view instanceof Phaser.GameObjects.Image) view.setDisplaySize(DOOR_W, DOOR_H)
       this.doorViews.push({ view, rect })
       if (label) text(rect.x + rect.w / 2, rect.y - 24, label)
     }
