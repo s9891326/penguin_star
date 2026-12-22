@@ -10,6 +10,7 @@ export const umbrella: Ability = {
   description: '舉起雨傘擋住從頭頂落下的石頭和攻擊，在空中撐傘能緩緩降落。',
   controls: '按住 X 舉傘；空中按住 X 緩降',
   hatKey: 'umbrella',
+  color: 0x4f8fd6,
   holdAnim: 'guard',
   cooldown: 0.1,
   damage: 0,

@@ -10,6 +10,7 @@ export const bomb: Ability = {
   description: '往前丟出拋物線炸彈，落地或碰到敵人就爆炸，能一次炸傷附近的敵人，也能炸開裂牆。',
   controls: '按 X 丟炸彈；把炸彈丟到裂牆旁邊',
   hatKey: 'bomb',
+  color: 0xe2574c,
   anim: 'throw',
   cooldown: 0.45,
   damage: BLAST_DAMAGE,

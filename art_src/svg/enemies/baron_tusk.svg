@@ -10,6 +10,8 @@
  <circle cx="31" cy="46" r="1.6" fill="#e9b44c"/><circle cx="32" cy="55" r="1.6" fill="#e9b44c"/>
  <!-- 前鰭 -->
  <path d="M44 48 Q34 56 38 66 Q48 68 54 62 Q52 52 44 48Z" fill="#8a5f52"/>
+ <!-- 頭（臉、眼罩、帽子）整組左移，對齊身體 -->
+ <g transform="translate(-8 0)">
  <!-- 臉 -->
  <ellipse cx="50" cy="40" rx="9" ry="7.5" fill="#d9a892"/>
  <ellipse cx="62" cy="40" rx="8" ry="7.5" fill="#d9a892"/>
@@ -26,5 +28,6 @@
  <path d="M30 22 Q34 4 50 4 Q66 6 70 21 Q52 15 30 22Z" fill="#2b2d3a"/>
  <path d="M31 21 Q50 13 69 20" fill="none" stroke="#e9b44c" stroke-width="2"/>
  <circle cx="51" cy="10" r="3.4" fill="#f4f1e8"/><path d="M49.8 9.5h.1M52.2 9.5h.1" stroke-width="1.4"/>
+ </g>
 </g>
 </svg>

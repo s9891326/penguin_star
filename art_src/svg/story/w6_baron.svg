@@ -12,6 +12,8 @@
  <circle cx="31" cy="46" r="1.6" fill="#e9b44c"/><circle cx="32" cy="55" r="1.6" fill="#e9b44c"/>
  <!-- 前鰭 -->
  <path d="M44 48 Q34 56 38 66 Q48 68 54 62 Q52 52 44 48Z" fill="#8a5f52"/>
+ <!-- 頭（臉、眼罩、帽子）整組左移，對齊身體 -->
+ <g transform="translate(-8 0)">
  <!-- 臉 -->
  <ellipse cx="50" cy="40" rx="9" ry="7.5" fill="#d9a892"/>
  <ellipse cx="62" cy="40" rx="8" ry="7.5" fill="#d9a892"/>
@@ -28,6 +30,7 @@
  <path d="M30 22 Q34 4 50 4 Q66 6 70 21 Q52 15 30 22Z" fill="#2b2d3a"/>
  <path d="M31 21 Q50 13 69 20" fill="none" stroke="#e9b44c" stroke-width="2"/>
  <circle cx="51" cy="10" r="3.4" fill="#f4f1e8"/><path d="M49.8 9.5h.1M52.2 9.5h.1" stroke-width="1.4"/>
+ </g>
 </g>
 </g><circle cx="360" cy="90" r="18" fill="#9a6ad8" opacity=".6" stroke="none"/><circle cx="410" cy="60" r="26" fill="#9a6ad8" opacity=".6" stroke="none"/><circle cx="470" cy="40" r="14" fill="#9a6ad8" opacity=".6" stroke="none"/><circle cx="560" cy="70" r="22" fill="#9a6ad8" opacity=".6" stroke="none"/><g transform="translate(130 238) scale(1)"><ellipse cx="-16" cy="48" rx="14" ry="7" fill="#f5a524"/><ellipse cx="16" cy="48" rx="14" ry="7" fill="#f5a524"/><path d="M-36 0 q-24 16 -16 34 q12 -4 20 -16Z M36 0 q24 16 16 34 q-12 -4 -20 -16Z" fill="#3f7fd6"/><path d="M0 -58 C34 -58 42 -14 40 14 C38 40 22 50 0 50 C-22 50 -38 40 -40 14 C-42 -14 -34 -58 0 -58Z" fill="#3f7fd6"/><ellipse cx="0" cy="14" rx="27" ry="34" fill="#fff" stroke="none"/><ellipse cx="0" cy="-22" rx="30" ry="18" fill="#fff" stroke="none"/><circle cx="-13" cy="-22" r="5" fill="#1e1e2a" stroke="none"/><circle cx="13" cy="-22" r="5" fill="#1e1e2a" stroke="none"/><circle cx="-11" cy="-24" r="1.8" fill="#fff" stroke="none"/><circle cx="15" cy="-24" r="1.8" fill="#fff" stroke="none"/><path d="M-8 -14 h16 l-8 11Z" fill="#f5a524"/><ellipse cx="-24" cy="-10" rx="7" ry="4" fill="#f6a9b5" stroke="none"/><ellipse cx="24" cy="-10" rx="7" ry="4" fill="#f6a9b5" stroke="none"/><path d="M-16 14 l3 7 7 1 -5 5 2 7 -7 -4 -7 4 2 -7 -5 -5 7 -1Z" fill="#e9b44c"/><path d="M-30 -52 q-2 -28 30 -26 q32 -2 30 26Z" fill="#a86b3c"/><path d="M-48 -56 q48 18 96 0 q-6 14 -48 14 t-48 -14Z" fill="#a86b3c"/></g>
 </g>

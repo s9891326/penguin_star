@@ -95,6 +95,9 @@ const GRADIENT_KEY = 'bg-gradient'
 /** 圖層深度：水在玩家前面。圖層規範見 docs/LEVEL_GUIDE.md。 */
 const DECOR_DEPTH = 0
 const TERRAIN_DEPTH = 1
+/** 可能比畫面窄的房間：岩壁往左右多畫幾格；再外面（超寬螢幕）和比畫面矮的房間補平塗的岩層 */
+const SIDE_COLS = 16
+const SIDE_ROCK = 1000
 const WATER_DEPTH = 10
 
 /** 掉幀時一次最多推進這麼久（毫秒），避免一步跨太遠穿過地形 */
@@ -210,6 +213,8 @@ export class LevelScene extends Phaser.Scene {
   /** 限時房間剩幾秒 */
   private timeLeft = 0
   private darkness?: Darkness
+  /** 貼在畫面上的背景與雪花：畫面寬度改變時整組重建 */
+  private backdrop: Phaser.GameObjects.GameObject[] = []
   private boss?: BossBase
   /** 重生後重打 BOSS 時縮短入場演出 */
   private bossAttempts = 0
@@ -255,6 +260,7 @@ export class LevelScene extends Phaser.Scene {
     this.doorViews = []
     this.doorPrompt = undefined
     this.parallax = []
+    this.backdrop = []
     this.iceWalls = []
     this.barriers = []
     this.switches = []
@@ -356,13 +362,7 @@ export class LevelScene extends Phaser.Scene {
     // 打倒過的小頭目，這一輪再進房間不會重來
     this.bossDefeated = this.level.boss !== null && run.collected.has(this.level.boss.key)
 
-    this.follow = new FollowCamera({
-      viewW: GAME_WIDTH,
-      viewH: GAME_HEIGHT,
-      levelW: this.level.width,
-      levelH: this.level.height,
-    })
-    this.follow.snap(this.entry.x, this.entry.y)
+    this.buildFollow(this.entry.x, this.entry.y)
     setupCamera(this.cameras.main).setBackgroundColor('#cfe6f7')
     this.applyCamera()
     this.inputs = run.coop
@@ -377,6 +377,7 @@ export class LevelScene extends Phaser.Scene {
     EventBus.on(Events.InterludeDone, this.onInterludeDone, this)
     const cleanup = () => {
       this.gone = true
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this)
       useSessionStore.getState().setBoss(null)
       useSessionStore.getState().setHint(null)
       useSessionStore.getState().setTimeLeft(null)
@@ -393,7 +394,7 @@ export class LevelScene extends Phaser.Scene {
     createForestTextures(this.textures)
     createFxTextures(this.textures)
     this.buildBackground()
-    if (this.level.background === 'snow' && !this.level.indoor) snowfall(this)
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this)
     this.buildTiles(raw.data)
     this.buildMarkers()
     this.updateParallax()
@@ -602,6 +603,33 @@ export class LevelScene extends Phaser.Scene {
       useSessionStore.getState().loseLife()
       this.startDeath(false)
     }
+  }
+
+  private buildFollow(x: number, y: number) {
+    this.follow = new FollowCamera({
+      viewW: GAME_WIDTH,
+      viewH: GAME_HEIGHT,
+      levelW: this.level.width,
+      levelH: this.level.height,
+    })
+    this.follow.snap(x, y)
+  }
+
+  /** 視窗大小改變：貼在畫面上的東西照新的寬度重建（暫停中也要，所以不等 update）。 */
+  private onResize() {
+    this.tweens.killTweensOf(this.backdrop)
+    for (const o of this.backdrop) o.destroy()
+    this.backdrop = []
+    this.parallax = []
+    this.buildBackground()
+    if (this.darkness) {
+      this.darkness.destroy()
+      this.darkness = new Darkness(this, this.level.dark)
+    }
+    this.buildFollow(this.follow.x, this.follow.y)
+    this.applyCamera()
+    this.updateParallax()
+    this.updateDarkness()
   }
 
   private applyCamera() {
@@ -952,7 +980,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.indoor) {
       // 洞壁：比地形暗很多的同色系，看得出是挖空的
       const wall = Phaser.Display.Color.IntegerToColor(terrainBodyColor(this.level.tileset))
-      this.add
+      const back = this.add
         .rectangle(
           SCREEN_X,
           SCREEN_Y,
@@ -963,6 +991,7 @@ export class LevelScene extends Phaser.Scene {
         .setOrigin(0)
         .setScrollFactor(0)
         .setDepth(-20)
+      this.backdrop.push(back)
       return
     }
     const sky = SKY[this.level.background] ?? SKY.snow
@@ -980,34 +1009,42 @@ export class LevelScene extends Phaser.Scene {
       ctx.fillRect(0, 0, 1, height)
       canvas.refresh()
     }
-    this.add
+    const base = this.add
       .image(SCREEN_X, SCREEN_Y, gradient)
       .setOrigin(0)
       .setDisplaySize(GAME_WIDTH, height)
       .setScrollFactor(0)
       .setDepth(-20)
+    this.backdrop.push(base)
 
     BG_LAYERS.forEach(({ name, factor }, i) => {
       const key = bgKey(bgSet(this.levelName, this.level.background), name)
       if (!this.textures.exists(key)) return
-      // 兩張接著放、循環使用（圖左右可無縫相接）
-      const sprites = [0, 1].map(() => {
+      // 幾張接著放、循環使用（圖左右可無縫相接），要多一張才捲得過去
+      const { width, height } = this.textures.get(key).getSourceImage()
+      const copies = Math.ceil(GAME_WIDTH / ((width * GAME_HEIGHT) / height)) + 1
+      const sprites = Array.from({ length: copies }, () => {
         const img = this.add.image(0, SCREEN_Y, key).setOrigin(0).setScrollFactor(0)
         return img.setScale(GAME_HEIGHT / img.height).setDepth(-10 + i)
       })
+      this.backdrop.push(...sprites)
       this.parallax.push({ sprites, width: sprites[0].displayWidth, factor })
     })
     // 右上角的陽光，以及底部的一層薄霧：讓背景退後、前面的角色和地形跳出來
-    const glow = (x: number, y: number, size: number, color: number, alpha: number, ratio = 1) =>
-      this.add
+    const glow = (x: number, y: number, size: number, color: number, alpha: number, ratio = 1) => {
+      const img = this.add
         .image(SCREEN_X + x, SCREEN_Y + y, FX.glow)
         .setScale(size / FX_SIZE, (size / FX_SIZE) * ratio)
         .setTint(color)
         .setAlpha(alpha)
         .setScrollFactor(0)
         .setDepth(-6)
+      this.backdrop.push(img)
+    }
     glow(GAME_WIDTH * 0.86, 10, 620, sky.sun, 0.6)
-    glow(GAME_WIDTH / 2, GAME_HEIGHT, 1300, sky.haze, 0.7, 0.32)
+    const wide = GAME_WIDTH / 640
+    glow(GAME_WIDTH / 2, GAME_HEIGHT, 1300 * wide, sky.haze, 0.7, 0.32 / wide)
+    if (this.level.background === 'snow') this.backdrop.push(...snowfall(this))
   }
 
   /** 黑暗的關卡：每幀重畫遮罩，光圈跟著玩家（火焰帽更亮）與亮著的燈籠。 */
@@ -1028,8 +1065,7 @@ export class LevelScene extends Phaser.Scene {
     const left = this.follow.x - GAME_WIDTH / 2
     for (const { sprites, width, factor } of this.parallax) {
       const x = SCREEN_X - Phaser.Math.Wrap(left * factor, 0, width)
-      sprites[0].x = x
-      sprites[1].x = x + width
+      sprites.forEach((s, i) => (s.x = x + i * width))
     }
   }
 
@@ -1041,13 +1077,13 @@ export class LevelScene extends Phaser.Scene {
       oneway: tileGrid(tiled, 'oneway'),
     }
     // 比畫面小的房間：四周補成岩層，看起來像挖在地底的小洞
-    const mx = Math.max(0, (GAME_WIDTH - width) / 2)
+    const mx = SIDE_ROCK
     const my = Math.max(0, (GAME_HEIGHT - height) / 2)
     const rock = terrainBodyColor(this.level.tileset)
     const fill = (x: number, y: number, w: number, h: number) =>
       w > 0 && h > 0 && this.add.rectangle(x, y, w, h, rock).setOrigin(0).setDepth(TERRAIN_DEPTH)
-    fill(-mx, -my, GAME_WIDTH, my)
-    fill(-mx, height, GAME_WIDTH, my)
+    fill(-mx, -my, width + mx * 2, my)
+    fill(-mx, height, width + mx * 2, my)
     fill(-mx, 0, mx, height)
     fill(width, 0, mx, height)
 
@@ -1058,6 +1094,7 @@ export class LevelScene extends Phaser.Scene {
       tiled.height,
       this.level.tileset,
       TERRAIN_DEPTH,
+      width < SIDE_ROCK && my === 0 ? SIDE_COLS : 0,
     )
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, free)
     // 潮汐區的水體先放進 geo.water，Water 才畫得到、玩家才游得進去

@@ -122,6 +122,31 @@ export function shockRing(
   })
 }
 
+/** 變身（吸收怪物得到能力）：光柱 + 光暈 + 兩圈衝擊圈 + 往四周飛的星星，顏色跟著能力。 */
+export function transformFx(scene: Phaser.Scene, x: number, y: number, color: number) {
+  spriteFx(scene, FX.glow, {
+    x,
+    y: y - 20,
+    size: 60,
+    color,
+    ratio: 3,
+    grow: 1.3,
+    life: 0.6,
+    depth: 4,
+  })
+  spriteFx(scene, FX.glow, { x, y, size: 110, color: 0xffffff, grow: 1.4, life: 0.4 })
+  shockRing(scene, x, y, 62, color)
+  scene.time.delayedCall(120, () => shockRing(scene, x, y, 44, 0xffffff))
+  burst(scene, x, y, {
+    count: 16,
+    colors: [color, 0xffffff, 0xffd96b],
+    star: true,
+    spread: 62,
+    radius: 4,
+    life: 0.7,
+  })
+}
+
 /** 腳邊的煙塵：dir = 往哪邊飄（0 = 兩側各一團，落地用）。 */
 export function dust(scene: Phaser.Scene, x: number, feetY: number, dir: -1 | 0 | 1, size = 9) {
   if (lowFx()) return
@@ -140,8 +165,10 @@ export function dust(scene: Phaser.Scene, x: number, feetY: number, dir: -1 | 0 
 }
 
 /** 畫面上緩緩飄落的雪花（貼在鏡頭上，不隨地圖捲動）。 */
-export function snowfall(scene: Phaser.Scene, count = 34) {
-  if (lowFx()) return
+export function snowfall(scene: Phaser.Scene): Phaser.GameObjects.Image[] {
+  if (lowFx()) return []
+  const flakes: Phaser.GameObjects.Image[] = []
+  const count = Math.round(GAME_WIDTH / 19)
   for (let i = 0; i < count; i++) {
     const near = Math.random() // 越近越大、越快
     const size = 1.6 + near * 3.2
@@ -151,6 +178,7 @@ export function snowfall(scene: Phaser.Scene, count = 34) {
       .setAlpha(0.45 + near * 0.45)
       .setScrollFactor(0)
       .setDepth(near > 0.5 ? 9 : -5)
+    flakes.push(flake)
     const fall = scene.tweens.add({
       targets: flake,
       y: { from: SCREEN_Y - 6, to: SCREEN_Y + GAME_HEIGHT + 6 },
@@ -168,4 +196,5 @@ export function snowfall(scene: Phaser.Scene, count = 34) {
       ease: 'Sine.easeInOut',
     })
   }
+  return flakes
 }

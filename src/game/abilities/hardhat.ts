@@ -15,6 +15,7 @@ export const hardhat: Ability = {
   description: '用大鐵鎚往前重擊，傷害很高，可以敲碎擋路的木樁。',
   controls: '按 X 揮鎚；對著木樁揮擊',
   hatKey: 'hardhat',
+  color: 0xf2b632,
   anim: 'smash',
   cooldown: 0.3,
   damage: DAMAGE,

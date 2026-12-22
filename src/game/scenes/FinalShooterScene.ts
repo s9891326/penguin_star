@@ -36,7 +36,8 @@ const ART: [key: string, path: string][] = [
   ['shooter-rock', 'art/enemies/fog_rock.png'],
   ['shooter-shot', 'art/items/star.png'],
 ]
-const CORE_X = 545
+/** 水晶離畫面右緣的距離 */
+const CORE_RIGHT = 95
 const SHOT_SPEED = 430
 /** 打水晶的判定半徑、玩家自己的判定半徑（刻意小一點，閃彈比較寬容） */
 const CORE_RADIUS = 40
@@ -114,16 +115,18 @@ export class FinalShooterScene extends Phaser.Scene {
     useSessionStore.getState().setAbility(null, null)
     this.buildBackdrop()
     this.core = this.add
-      .image(CORE_X, GAME_HEIGHT / 2, 'shooter-closed')
+      .image(GAME_WIDTH - CORE_RIGHT, GAME_HEIGHT / 2, 'shooter-closed')
       .setScale(1 / ART_SCALE)
       .setDepth(3)
     this.publish(true)
     this.time.delayedCall(2000, () => this.publish(false))
 
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this)
     EventBus.on(Events.ResumeRequest, this.resume, this)
     EventBus.on(Events.RestartRequest, this.restartRun, this)
     const cleanup = () => {
       this.gone = true
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this)
       useSessionStore.getState().setBoss(null)
       EventBus.off(Events.ResumeRequest, this.resume, this)
       EventBus.off(Events.RestartRequest, this.restartRun, this)
@@ -134,6 +137,11 @@ export class FinalShooterScene extends Phaser.Scene {
     void loadPenguinTextures(this.textures).then(() => {
       if (!this.gone) this.buildShip()
     })
+  }
+
+  private onResize() {
+    setupCamera(this.cameras.main)
+    this.core.x = GAME_WIDTH - CORE_RIGHT
   }
 
   private buildShip() {

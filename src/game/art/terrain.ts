@@ -463,7 +463,7 @@ class Painter {
   }
 }
 
-/** 把地形畫成數張大圖放進場景；回傳清理函式（換地圖時釋放貼圖）。 */
+/** 把地形畫成數張大圖放進場景；左右各多畫 pad 格（延伸最外側的岩壁）。回傳清理函式（換地圖時釋放貼圖）。 */
 export function buildTerrain(
   scene: Phaser.Scene,
   at: TileAt,
@@ -471,11 +471,12 @@ export function buildTerrain(
   rows: number,
   theme: string,
   depth: number,
+  pad = 0,
 ): () => void {
   const keys: string[] = []
   const th = THEMES[theme] ?? THEMES.snow
-  for (let c0 = 0; c0 < cols; c0 += CHUNK) {
-    const c1 = Math.min(cols, c0 + CHUNK)
+  for (let c0 = -pad; c0 < cols + pad; c0 += CHUNK) {
+    const c1 = Math.min(cols + pad, c0 + CHUNK)
     const canvas = document.createElement('canvas')
     canvas.width = (c1 - c0) * T * RENDER_SCALE
     canvas.height = rows * T * RENDER_SCALE

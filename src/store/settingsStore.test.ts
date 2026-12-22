@@ -19,8 +19,8 @@ describe('settingsStore：持久化', () => {
 
   it('預設值', async () => {
     const s = (await load()).getState()
-    expect(s.volume).toBe(0.8)
-    expect(s.musicVolume).toBe(0.1)
+    expect(s.volume).toBe(0.05)
+    expect(s.musicVolume).toBe(0.05)
     expect(s.screenShake).toBe(true)
     expect(s.reduceFlash).toBe(false)
     expect(s.tutorialHints).toBe(true)
@@ -56,13 +56,26 @@ describe('settingsStore：持久化', () => {
     expect(store.getState().keys).toEqual(DEFAULT_KEYS)
   })
 
+  it('舊版存檔：停在舊預設的音量換成新預設，自己調過的保留', async () => {
+    const save = (state: object) =>
+      data.set('penguin-star-settings', JSON.stringify({ state, version: 1 }))
+    save({ volume: 0.8, musicVolume: 0.1, screenShake: false })
+    let s = (await load()).getState()
+    expect([s.volume, s.musicVolume, s.screenShake]).toEqual([0.05, 0.05, false])
+
+    save({ volume: 0.8, musicVolume: 0.3 })
+    vi.resetModules()
+    s = (await load()).getState()
+    expect([s.volume, s.musicVolume]).toEqual([0.05, 0.3])
+  })
+
   it('設定被改壞時退回預設值', async () => {
     data.set(
       'penguin-star-settings',
       JSON.stringify({ state: { volume: 'loud', screenShake: 1, keys: { jump: 5 } }, version: 1 }),
     )
     const s = (await load()).getState()
-    expect(s.volume).toBe(0.8)
+    expect(s.volume).toBe(0.05)
     expect(s.screenShake).toBe(true)
     expect(s.keys).toEqual(DEFAULT_KEYS)
   })

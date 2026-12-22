@@ -47,6 +47,7 @@ export const thunder: Ability = {
   description: '在身體周圍放出電擊，一次打到四面八方的敵人，也能啟動電力開關。',
   controls: '按 X 放電；站在電力開關旁放電可以通電',
   hatKey: 'thunder',
+  color: 0xffe94a,
   anim: 'zap',
   cooldown: 0.35,
   damage: 1,

@@ -46,8 +46,8 @@ const clamp = (v: unknown, [min, max]: readonly [number, number], fallback: numb
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
-      volume: 0.8,
-      musicVolume: 0.1,
+      volume: 0.05,
+      musicVolume: 0.05,
       screenShake: true,
       reduceFlash: false,
       tutorialHints: true,
@@ -73,7 +73,14 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: 'penguin-star-settings',
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      // v1 的預設音量是音效 80%、音樂 10%：還停在舊預設的換成新預設，自己調過的不動
+      migrate: (persisted) => {
+        const p = { ...(persisted as Partial<SettingsState>) }
+        if (p.volume === 0.8) delete p.volume
+        if (p.musicVolume === 0.1) delete p.musicVolume
+        return p as SettingsState
+      },
       partialize: (s) => ({
         volume: s.volume,
         musicVolume: s.musicVolume,

@@ -164,81 +164,83 @@ export function WorldMap() {
     <div className={darkSide ? 'screen-root map-bg dark' : 'screen-root map-bg'}>
       <div className="game-frame">
         <div className="screen map-screen">
-          <svg className="map-svg" viewBox="0 0 160 90" aria-hidden="true">
-            {WORLDS.filter((w) => (w.id === HIDDEN_WORLD) === darkSide).map((w) => {
-              const r = worldRegion(w.id)
+          <div className="map-board">
+            <svg className="map-svg" viewBox="0 0 160 90" aria-hidden="true">
+              {WORLDS.filter((w) => (w.id === HIDDEN_WORLD) === darkSide).map((w) => {
+                const r = worldRegion(w.id)
+                return (
+                  <g key={w.id}>
+                    <text x={r.x * 1.6 + 4} y={r.y * 0.9 + 5} className="map-world-name">
+                      W{w.id} {w.name}
+                    </text>
+                  </g>
+                )
+              })}
+              {NODE_POINTS.slice(1).map((p, i) => {
+                const a = NODE_POINTS[i]
+                if (!onPage(i) || !onPage(i + 1)) return null
+                return (
+                  <line
+                    key={i}
+                    x1={a.x * 1.6}
+                    y1={a.y * 0.9}
+                    x2={p.x * 1.6}
+                    y2={p.y * 0.9}
+                    className={cleared(LEVEL_NODES[i].id) ? 'map-road done' : 'map-road'}
+                  />
+                )
+              })}
+            </svg>
+
+            {LEVEL_NODES.map((n, i) => {
+              if (!onPage(i)) return null
+              const unlocked = isUnlocked(i, cleared, darkOpen)
+              const cls = [
+                'map-node',
+                n.kind === 'boss' ? 'boss' : '',
+                cleared(n.id) ? 'cleared' : '',
+                unlocked ? '' : 'locked',
+                n.file === null ? 'wip' : '',
+                i === selected ? 'selected' : '',
+              ]
               return (
-                <g key={w.id}>
-                  <text x={r.x * 1.6 + 4} y={r.y * 0.9 + 5} className="map-world-name">
-                    W{w.id} {w.name}
-                  </text>
-                </g>
+                <button
+                  key={n.id}
+                  className={cls.filter(Boolean).join(' ')}
+                  style={{ left: `${NODE_POINTS[i].x}%`, top: `${NODE_POINTS[i].y}%` }}
+                  disabled={!unlocked}
+                  aria-label={`${n.label} ${n.kind === 'boss' ? '' : `警徽碎片 ${shardCount(slot, n.id)} / 3`}`}
+                  title={unlocked ? undefined : '先通關前一個關卡'}
+                  onClick={() => (i === selected && arrived ? enter(i) : setSelected(i))}
+                >
+                  <b>{n.label}</b>
+                  {blackUnlocked && clearedBy(slot, n.id, 'black') && (
+                    <span className="map-black-mark" title="黑企鵝也通關了" />
+                  )}
+                  {n.kind === 'level' && (
+                    <span className="map-shards">
+                      {SHARD_SLOTS.map((s) => (
+                        <i key={s} className={hasShard(slot, n.id, s) ? 'got' : ''}>
+                          ★
+                        </i>
+                      ))}
+                    </span>
+                  )}
+                </button>
               )
             })}
-            {NODE_POINTS.slice(1).map((p, i) => {
-              const a = NODE_POINTS[i]
-              if (!onPage(i) || !onPage(i + 1)) return null
-              return (
-                <line
-                  key={i}
-                  x1={a.x * 1.6}
-                  y1={a.y * 0.9}
-                  x2={p.x * 1.6}
-                  y2={p.y * 0.9}
-                  className={cleared(LEVEL_NODES[i].id) ? 'map-road done' : 'map-road'}
-                />
-              )
-            })}
-          </svg>
 
-          {LEVEL_NODES.map((n, i) => {
-            if (!onPage(i)) return null
-            const unlocked = isUnlocked(i, cleared, darkOpen)
-            const cls = [
-              'map-node',
-              n.kind === 'boss' ? 'boss' : '',
-              cleared(n.id) ? 'cleared' : '',
-              unlocked ? '' : 'locked',
-              n.file === null ? 'wip' : '',
-              i === selected ? 'selected' : '',
-            ]
-            return (
-              <button
-                key={n.id}
-                className={cls.filter(Boolean).join(' ')}
-                style={{ left: `${NODE_POINTS[i].x}%`, top: `${NODE_POINTS[i].y}%` }}
-                disabled={!unlocked}
-                aria-label={`${n.label} ${n.kind === 'boss' ? '' : `警徽碎片 ${shardCount(slot, n.id)} / 3`}`}
-                title={unlocked ? undefined : '先通關前一個關卡'}
-                onClick={() => (i === selected && arrived ? enter(i) : setSelected(i))}
-              >
-                <b>{n.label}</b>
-                {blackUnlocked && clearedBy(slot, n.id, 'black') && (
-                  <span className="map-black-mark" title="黑企鵝也通關了" />
-                )}
-                {n.kind === 'level' && (
-                  <span className="map-shards">
-                    {SHARD_SLOTS.map((s) => (
-                      <i key={s} className={hasShard(slot, n.id, s) ? 'got' : ''}>
-                        ★
-                      </i>
-                    ))}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-
-          <div
-            className="map-penguin"
-            style={{ left: `${penguin.x}%`, top: `${penguin.y}%` }}
-            aria-hidden="true"
-          >
-            <PenguinCanvas
-              action={arrived ? 'idle' : 'walk'}
-              facing={walker.facing}
-              palette={character}
-            />
+            <div
+              className="map-penguin"
+              style={{ left: `${penguin.x}%`, top: `${penguin.y}%` }}
+              aria-hidden="true"
+            >
+              <PenguinCanvas
+                action={arrived ? 'idle' : 'walk'}
+                facing={walker.facing}
+                palette={character}
+              />
+            </div>
           </div>
 
           <div className="map-info">

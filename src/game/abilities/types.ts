@@ -71,6 +71,8 @@ export interface Ability {
   readonly description: string
   readonly controls: string
   readonly hatKey: HatKey
+  /** 變身特效的顏色 */
+  readonly color: number
   /** 按下時播的攻擊動作（預設 lasso） */
   readonly anim?: ActionName
   /** 按住期間循環播放的動作（蓄力、旋轉、撐傘） */

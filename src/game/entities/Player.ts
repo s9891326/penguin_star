@@ -11,7 +11,7 @@ import { PenguinRig } from '../art/PenguinRig'
 import { DEFAULT_HAT } from '../art/penguinParts'
 import { sfx } from '../systems/audio'
 import type { SfxName } from '../systems/sounds'
-import { burst, dust } from '../systems/fx'
+import { burst, dust, transformFx } from '../systems/fx'
 import { CHARACTERS } from './characters'
 import type { Character } from './characters'
 import type { CharacterId } from '../../store/progressLogic'
@@ -860,6 +860,7 @@ export class Player implements AbilityHost {
         return pointInRects(tip.x, tip.y, this.geo.solids)
       },
     )
+    if (wasOut && lasso.phase !== 'pull') this.whip(reached, lasso.len)
     if (wasOut && lasso.phase === 'pull') sfx('lassoHit')
     else if (wasOut && lasso.phase === 'back') sfx('lassoBack')
     if (lasso.target) {
@@ -885,16 +886,31 @@ export class Player implements AbilityHost {
     return { x: hand.x + this.facing * len, y: hand.y }
   }
 
+  /** 套索抽到抓不動的 BOSS：扣一點血，繩子收回。 */
+  private whip(from: number, to: number) {
+    const box = this.sweep(from, to)
+    const boss = this.link
+      .grabbables()
+      .find((g) => g.alive && g.lassoDamage && overlaps(box, g.bounds()))
+    if (!boss) return
+    boss.damage(boss.lassoDamage!, this.facing)
+    this.lasso.retract()
+  }
+
   /** 繩圈這一幀從 from 掃到 to 的範圍（甩得快也不會跳過中間的敵人）。 */
-  private probeGrab(from: number, to: number): Grabbable | null {
+  private sweep(from: number, to: number): Rect {
     const a = this.tip(from)
     const b = this.tip(to)
-    const box: Rect = {
+    return {
       x: Math.min(a.x, b.x) - 8,
       y: a.y - 16,
       w: Math.abs(b.x - a.x) + 16,
       h: 32,
     }
+  }
+
+  private probeGrab(from: number, to: number): Grabbable | null {
+    const box = this.sweep(from, to)
     return (
       this.link.grabbables().find((g) => g.alive && g.grabbable && overlaps(box, g.bounds())) ??
       null
@@ -907,7 +923,21 @@ export class Player implements AbilityHost {
     this.setHat(state)
     this.startAnim('swallow', 0.5)
     sfx('swallow')
-    if (gained) this.queueAnim('cheer', 0.9)
+    if (gained) {
+      this.queueAnim('cheer', 0.9)
+      this.transform()
+    }
+  }
+
+  /** 變身演出：特效 + 身體彈一下 + 閃一下能力的顏色（「減少閃爍」時不閃）。 */
+  private transform() {
+    const { color } = this.ability!
+    transformFx(this.scene, this.x, this.y, color)
+    this.stretchV = 4
+    if (useSettingsStore.getState().reduceFlash) return
+    this.rig.setTint(0xffffff, true)
+    this.scene.time.delayedCall(90, () => this.rig.setTint(color, true))
+    this.scene.time.delayedCall(180, () => this.rig.setTint(0xffffff))
   }
 
   /** X 吐星星。 */

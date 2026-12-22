@@ -31,7 +31,7 @@ const DYING_TIME = 1.5
 /**
  * BOSS 基底類別：入場演出、血條（寫進 sessionStore 給 React 顯示）、階段切換、
  * 受擊（無擊退、短暫無敵）、擊敗演出。子類別實作 tick()（每幀招式狀態機）與 onPhase()。
- * BOSS 不能套（def.grabbable = false），但會丟出可以套的小東西（見 SnowBear）。
+ * BOSS 不能套（def.grabbable = false），套索打到扣 1 血；也會丟出可以套的小東西（見 SnowBear）。
  */
 export abstract class BossBase extends Enemy {
   protected bossHp: number
@@ -55,6 +55,11 @@ export abstract class BossBase extends Enemy {
 
   get harmful() {
     return this.alive && !this.intro && this.dying <= 0
+  }
+
+  /** 套索抽一下 1 傷害；入場、消失、倒下時穿過去。 */
+  get lassoDamage() {
+    return this.harmful ? 1 : 0
   }
 
   /** BOSS 不會被冰凍、吸收，也沒有一般敵人的巡邏。 */

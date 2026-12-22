@@ -18,6 +18,7 @@ export const whirlwind: Ability = {
   description: '按住原地旋轉，打到身邊的敵人，還能吹動風扇；在空中旋轉會緩緩往上升。',
   controls: '按住 X 旋轉；空中按住 X 緩慢上升（落地才能再升）',
   hatKey: 'whirlwind',
+  color: 0x7fd6c2,
   loopSfx: true,
   holdAnim: 'spin',
   cooldown: 0.2,
