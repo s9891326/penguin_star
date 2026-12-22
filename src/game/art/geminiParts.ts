@@ -8,7 +8,10 @@ import type { PartKind } from './penguinParts'
 
 export const PENGUIN_ART_DIR = 'art/penguin'
 
-/** 藍企鵝、黑企鵝共用的部件（眼、喙、腮紅、腳、能力帽）檔名前綴是 shared。 */
+/**
+ * 藍企鵝、黑企鵝共用的部件（眼、喙、腮紅、腳）檔名前綴是 shared；
+ * 能力帽藍企鵝用 shared，黑企鵝用深色版 black_hat_*（scripts/black_hats.py）。
+ */
 export function geminiPartFile(
   palette: string,
   part: PartKind,
@@ -21,7 +24,9 @@ export function geminiPartFile(
     case 'scarf':
       return `${palette}_${part}`
     case 'hat':
-      return variant === 'cowboy' ? `${palette}_hat_cowboy` : `shared_hat_${variant}`
+      return variant === 'cowboy' || palette === 'black'
+        ? `${palette}_hat_${variant}`
+        : `shared_hat_${variant}`
     case 'foot':
     case 'blush':
       return `shared_${part}`
@@ -76,3 +81,7 @@ export const PART_LAYOUT: Record<string, PartLayout> = {
   shared_hat_bomb: { w: 54, px: 0.5, py: 0.85 },
   shared_hat_umbrella: { w: 54, px: 0.5, py: 0.86 },
 }
+
+// 黑企鵝的能力帽是同一張圖換色，大小與軸心照抄
+for (const [name, layout] of Object.entries(PART_LAYOUT))
+  if (name.startsWith('shared_hat_')) PART_LAYOUT[name.replace('shared_', 'black_')] = layout

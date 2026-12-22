@@ -135,7 +135,7 @@ describe('progressStore：存檔欄位與持久化', () => {
     s().newGame(2)
     s().recordClear('w1-1', { stars: 3, shards: [1, 2], time: 42 })
     const raw = JSON.parse(storage.data.get('penguin-star-progress')!)
-    expect(raw.version).toBe(1)
+    expect(raw.version).toBe(2)
     expect(raw.state.activeSlot).toBeUndefined()
 
     vi.resetModules() // 模擬關掉瀏覽器再打開
@@ -143,6 +143,25 @@ describe('progressStore：存檔欄位與持久化', () => {
     expect(reopened.activeSlot).toBeNull()
     expect(reopened.slots[2]?.levels['w1-1'].shards).toEqual([1, 2])
     expect(reopened.slots[0]).toBeNull()
+  })
+
+  it('換角色：沒解鎖不給換，解鎖後記在存檔；v1 舊檔補上藍企鵝', async () => {
+    s().newGame(0)
+    s().selectCharacter('black')
+    expect(s().slots[0]?.character).toBe('blue')
+    s().unlockCharacter('black')
+    s().selectCharacter('black')
+    expect(s().slots[0]?.character).toBe('black')
+
+    const old = { ...s().slots[0], character: undefined }
+    storage.data.set(
+      'penguin-star-progress',
+      JSON.stringify({ state: { slots: [old] }, version: 1 }),
+    )
+    vi.resetModules()
+    const reopened = (await import('./progressStore')).useProgressStore.getState()
+    expect(reopened.slots[0]?.character).toBe('blue')
+    expect(reopened.slots[0]?.unlockedCharacters).toEqual(['blue', 'black'])
   })
 
   it('存檔被改壞也能開起來', async () => {

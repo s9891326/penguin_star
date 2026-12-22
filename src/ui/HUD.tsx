@@ -1,4 +1,4 @@
-import { MAX_HP, useSessionStore } from '../store/sessionStore'
+import { useSessionStore } from '../store/sessionStore'
 import type { BossInfo } from '../store/sessionStore'
 
 const ART = `${import.meta.env.BASE_URL}art`
@@ -21,6 +21,8 @@ function BossBar({ boss }: { boss: BossInfo }) {
 /** 遊戲中的 HUD：左下頭像 + 血條 + 能力帽、左上殘機與星星。放在 .game-frame 裡。 */
 export function HUD() {
   const hp = useSessionStore((s) => s.hp)
+  const maxHp = useSessionStore((s) => s.maxHp)
+  const character = useSessionStore((s) => s.character)
   const lives = useSessionStore((s) => s.lives)
   const stars = useSessionStore((s) => s.stars)
   const abilityId = useSessionStore((s) => s.abilityId)
@@ -31,13 +33,15 @@ export function HUD() {
   const hint = useSessionStore((s) => s.hint)
 
   const hatName = abilityName ?? (hatFull ? '鼓鼓的帽子' : '牛仔帽')
-  const hatImage = abilityId ? `shared_hat_${abilityId}` : 'blue_hat_cowboy'
+  const hatImage = abilityId
+    ? `${character === 'blue' ? 'shared' : character}_hat_${abilityId}`
+    : `${character}_hat_cowboy`
 
   return (
     <div className="hud">
       <div className="hud-counts">
         <div className="hud-count" aria-label={`殘機 ${lives}`}>
-          <img src={`${ART}/portraits/blue_normal.png`} alt="" className="hud-life" />
+          <img src={`${ART}/portraits/${character}_normal.png`} alt="" className="hud-life" />
           <span>{lives}</span>
         </div>
         <div className="hud-count" aria-label={`星星 ${stars}`}>
@@ -52,7 +56,7 @@ export function HUD() {
         <div className="hud-status">
           <span className="hud-name">{hatName}</span>
           <div className="hud-hp" aria-label={`血量 ${hp}`}>
-            {Array.from({ length: MAX_HP }, (_, i) => (
+            {Array.from({ length: maxHp }, (_, i) => (
               <span key={i} className={i < hp ? (hp <= 2 ? 'low' : 'on') : ''} />
             ))}
           </div>

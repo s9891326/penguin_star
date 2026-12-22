@@ -625,3 +625,12 @@ SVG 原稿在 `art_src/svg/enemies/`。
 | crystal_closed | `public/art/enemies/` | 72×110 | 紫黑色菱形水晶，外殼合上 | 和打開狀態輪廓一致、顏色明顯較暗 |
 | crystal_open | `public/art/enemies/` | 72×110 | 外殼張開，露出黃粉色發光核心 | 一眼看得出現在打得到 |
 | fog_rock | `public/art/enemies/` | 32×32 | 灰紫色隕石、有坑洞 | 和圓形彈幕分得開 |
+
+## §22 黑企鵝能力帽與開心頭像（P12）
+
+| 檔名 | 路徑 | 遊戲內尺寸 | 做法 | 檢查重點 |
+|---|---|---|---|---|
+| black_hat_<能力> ×8 | `public/art/penguin/` | 同 shared_hat_<能力> | `python scripts/black_hats.py`：帽身壓深，帽頂裝飾維持原色 | 能一眼分出是哪個能力；沒有色帶接縫 |
+| black_happy | `public/art/portraits/` | 256×256 | `art_src/svg/portraits/black_happy.svg`（在 black_normal 上改眼睛成「^ ^」、加腮紅）→ `render_svg.py` → 套回原圖透明度 | 輪廓、配色與其他黑企鵝頭像一致 |
+
+`black_happy.svg` 內嵌了 `black_normal.png`；套回透明度：不透明像素取渲染結果，其餘取原圖。

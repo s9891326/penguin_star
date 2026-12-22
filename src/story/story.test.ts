@@ -22,6 +22,9 @@ describe('劇本驗證', () => {
       'w6_baron',
       'w6_ride',
       'ending',
+      'black_w1',
+      'black_w4',
+      'black_w6',
     ])
     for (const script of SCRIPTS) {
       let cursor: Cursor = START

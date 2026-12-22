@@ -981,3 +981,56 @@ body,
     transform: translateY(-100%);
   }
 }
+
+/* ───────── 選角 ───────── */
+.character-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+
+.character-cards {
+  display: flex;
+  gap: 1cqw;
+}
+
+.pause-card button.character-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4cqw;
+  width: 20cqw;
+  background: #fff;
+  font-size: 2cqw;
+}
+
+.pause-card button.character-card[aria-pressed='true'] {
+  background: #ffe6a8;
+  box-shadow: 0 0 0 0.5cqw #e2574c;
+}
+
+.character-card small {
+  font-size: 1.3cqw;
+}
+
+.character-art {
+  width: 11cqw;
+  height: 11cqw;
+}
+
+.character-card.locked .character-art {
+  filter: brightness(0);
+}
+
+/* 黑企鵝通關標記：節點右上角的紅領巾色小圓點 */
+.map-black-mark {
+  position: absolute;
+  top: -0.6cqw;
+  right: -0.6cqw;
+  width: 1.6cqw;
+  height: 1.6cqw;
+  border: 0.3cqw solid #2b2d3a;
+  border-radius: 50%;
+  background: #d9383a;
+}

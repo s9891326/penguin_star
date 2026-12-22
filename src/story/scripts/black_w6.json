@@ -1,0 +1,13 @@
+{
+  "id": "black_w6",
+  "commands": [
+    { "type": "show", "character": "black", "side": "center" },
+    { "type": "playAnim", "character": "black", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "serious",
+      "text": "男爵，上次被你關起來的帳，我們好好算一算。"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "black_w1",
+  "commands": [
+    { "type": "show", "character": "black", "side": "center" },
+    { "type": "playAnim", "character": "black", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "normal",
+      "text": "雪松小鎮……這次換我巡邏。"
+    },
+    { "type": "playAnim", "character": "black", "anim": "cheer" },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "happy",
+      "text": "搭檔走過的路，我跑起來應該快一點。"
+    }
+  ]
+}

@@ -12,6 +12,17 @@ function setup() {
 }
 
 describe('DamageSystem', () => {
+  it('影子衝刺中打不中，也不會進入無敵閃爍', () => {
+    let hits = 0
+    const target = { invincible: true, hurt: () => {}, rig: { setAlpha: () => {} } }
+    const sys = new DamageSystem(target, () => hits++)
+    expect(sys.tryHit(1)).toBe(false)
+    expect(hits).toBe(0)
+    expect(sys.invulnerable).toBe(false)
+    target.invincible = false
+    expect(sys.tryHit(1)).toBe(true)
+  })
+
   it('被打中：擊退一次、通知扣血、進入無敵', () => {
     const { log, sys } = setup()
     expect(sys.tryHit(1)).toBe(true)

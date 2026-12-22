@@ -1,0 +1,20 @@
+{
+  "id": "black_w4",
+  "commands": [
+    { "type": "show", "character": "black", "side": "center" },
+    { "type": "playAnim", "character": "black", "anim": "idle" },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "serious",
+      "text": "珊瑚冰宮。我的帽子就是在這裡弄掉的。"
+    },
+    { "type": "playAnim", "character": "black", "anim": "idea" },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "normal",
+      "text": "……別跟搭檔說我找了很久。"
+    }
+  ]
+}

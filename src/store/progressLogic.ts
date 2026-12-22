@@ -21,6 +21,8 @@ export interface SaveSlot {
   /** 已取得的極光碎片（世界編號，BOSS 掉落） */
   auroraShards: number[]
   unlockedCharacters: CharacterId[]
+  /** 目前選的角色（標題畫面 / 世界地圖可換） */
+  character: CharacterId
   /** 劇情旗標（P7 以後使用） */
   flags: Record<string, boolean>
 }
@@ -38,6 +40,7 @@ export function newSlot(now: number): SaveSlot {
     levels: {},
     auroraShards: [],
     unlockedCharacters: ['blue'],
+    character: 'blue',
     flags: {},
   }
 }
@@ -65,6 +68,14 @@ export function applyClear(
   return { ...slot, updatedAt: now, levels: { ...slot.levels, [levelId]: record } }
 }
 
+/** 存檔目前用哪個角色（沒存檔、或選到還沒解鎖的都退回藍企鵝）。 */
+export const characterOf = (slot: SaveSlot | null): CharacterId =>
+  slot && slot.unlockedCharacters.includes(slot.character) ? slot.character : 'blue'
+
+/** 這個角色通關過這一關嗎（有最佳時間就是）。 */
+export const clearedBy = (slot: SaveSlot | null, levelId: string, c: CharacterId): boolean =>
+  slot?.levels[levelId]?.bestTime[c] !== undefined
+
 export const isCleared = (slot: SaveSlot | null, levelId: string): boolean =>
   !!slot && levelId in slot.levels
 
@@ -89,7 +100,7 @@ export function latestSlotIndex(slots: (SaveSlot | null)[]): number | null {
 // ───────────── 讀檔 / 版本遷移 ─────────────
 
 /** 目前的存檔版本。改結構時 +1，並在 migrateProgress 補上舊版轉換。 */
-export const PROGRESS_VERSION = 1
+export const PROGRESS_VERSION = 2
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
 const numberList = (v: unknown): number[] =>
@@ -128,6 +139,7 @@ function sanitizeSlot(raw: unknown): SaveSlot | null {
     levels,
     auroraShards: numberList(raw.auroraShards),
     unlockedCharacters: characters.includes('blue') ? characters : ['blue', ...characters],
+    character: raw.character === 'black' ? 'black' : 'blue',
     flags,
   }
 }
@@ -138,7 +150,7 @@ export function sanitizeSlots(raw: unknown): (SaveSlot | null)[] {
   return Array.from({ length: SLOT_COUNT }, (_, i) => sanitizeSlot(list[i]))
 }
 
-/** zustand persist 的 migrate：目前只有 v1，之後改結構時依 version 逐版轉換。 */
+/** zustand persist 的 migrate：v1 → v2 只多了 character，由 sanitizeSlots 補預設值。 */
 export function migrateProgress(persisted: unknown): { slots: (SaveSlot | null)[] } {
   return { slots: sanitizeSlots(isObject(persisted) ? persisted.slots : null) }
 }

@@ -11,9 +11,11 @@ import {
 } from '../game/levels/worlds'
 import { formatTime } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
-import { hasShard, isCleared, shardCount } from '../store/progressLogic'
+import { CHARACTERS } from '../game/entities/characters'
+import { characterOf, clearedBy, hasShard, isCleared, shardCount } from '../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
-import { pendingStory } from '../story'
+import { blackStory, pendingStory } from '../story'
+import { CharacterPicker } from './CharacterPicker'
 import { CutscenePlayer } from './CutscenePlayer'
 import { Ending } from './Ending'
 import { PenguinCanvas } from './PenguinCanvas'
@@ -43,14 +45,25 @@ export function WorldMap() {
   const [replaying, setReplaying] = useState(false)
   /** 結局過場播完，接片尾名單 */
   const [ending, setEnding] = useState(false)
-  const busy = story !== null || replaying || ending
+  const [picking, setPicking] = useState(false)
+  /** 黑企鵝的專屬台詞播完後要進的關卡 */
+  const [pendingLevel, setPendingLevel] = useState<string | null>(null)
+  const activeSlot = useProgressStore((s) => s.activeSlot)
+  const character = characterOf(slot)
+  const blackUnlocked = !!slot?.unlockedCharacters.includes('black')
+  const busy = story !== null || replaying || ending || picking
 
   const cleared = (id: string) => isCleared(slot, id)
   const arrived = walker.p === selected
   const node = LEVEL_NODES[selected]
 
   const enter = (index: number) => {
-    if (isPlayable(index, cleared)) useAppStore.getState().startLevel(LEVEL_NODES[index].id)
+    if (!isPlayable(index, cleared)) return
+    const { id } = LEVEL_NODES[index]
+    const lines = character === 'black' ? blackStory(slot, id) : null
+    if (!lines) return useAppStore.getState().startLevel(id)
+    setPendingLevel(id)
+    setStory(lines)
   }
 
   // 企鵝朝選取的節點走
@@ -88,17 +101,18 @@ export function WorldMap() {
       else if (e.key === 'Escape') useAppStore.getState().go('title')
       else if (e.key === 'Enter' || e.key.toLowerCase() === 'z' || e.key === ' ') {
         e.preventDefault()
-        if (isPlayable(selected, (id) => isCleared(slot, id)) && walker.p === selected)
-          useAppStore.getState().startLevel(LEVEL_NODES[selected].id)
+        if (walker.p === selected) enter(selected)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+    // enter 只讀 slot 推得出的值
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slot, selected, walker.p, busy])
 
   const penguin = pointAt(NODE_POINTS, walker.p)
   const record = slot?.levels[node.id]
-  const bestTime = record?.bestTime.blue
+  const bestTime = record?.bestTime[character]
   const status = !isUnlocked(selected, cleared)
     ? '尚未解鎖'
     : node.file === null
@@ -168,6 +182,9 @@ export function WorldMap() {
                 onClick={() => (i === selected && arrived ? enter(i) : setSelected(i))}
               >
                 <b>{n.label}</b>
+                {blackUnlocked && clearedBy(slot, n.id, 'black') && (
+                  <span className="map-black-mark" title="黑企鵝也通關了" />
+                )}
                 {n.kind === 'level' && (
                   <span className="map-shards">
                     {SHARD_SLOTS.map((s) => (
@@ -186,7 +203,11 @@ export function WorldMap() {
             style={{ left: `${penguin.x}%`, top: `${penguin.y}%` }}
             aria-hidden="true"
           >
-            <PenguinCanvas action={arrived ? 'idle' : 'walk'} facing={walker.facing} />
+            <PenguinCanvas
+              action={arrived ? 'idle' : 'walk'}
+              facing={walker.facing}
+              palette={character}
+            />
           </div>
 
           <div className="map-info">
@@ -197,6 +218,7 @@ export function WorldMap() {
             <span>
               {status}
               {bestTime !== undefined && ` · 最佳 ${formatTime(bestTime)}`}
+              {blackUnlocked && clearedBy(slot, node.id, 'black') && ' · 黑企鵝也通關了'}
             </span>
             <button
               disabled={!arrived || !isPlayable(selected, cleared)}
@@ -208,6 +230,7 @@ export function WorldMap() {
           <div className="map-top">
             <button onClick={() => useAppStore.getState().go('title')}>返回標題</button>
             <button onClick={() => setReplaying(true)}>劇情回顧</button>
+            <button onClick={() => setPicking(true)}>警長：{CHARACTERS[character].name}</button>
             <span>←→ 選擇 · Enter 進入 · Esc 返回</span>
           </div>
         </div>
@@ -217,8 +240,16 @@ export function WorldMap() {
             onDone={() => {
               setEnding(story === 'ending')
               setStory(null)
+              if (pendingLevel) useAppStore.getState().startLevel(pendingLevel)
             }}
           />
+        )}
+        {picking && (
+          <div className="pause-menu">
+            <div className="pause-card title-menu wide">
+              <CharacterPicker slot={slot} index={activeSlot} onBack={() => setPicking(false)} />
+            </div>
+          </div>
         )}
         {ending && <Ending onDone={() => setEnding(false)} />}
         {replaying && <StoryReplay onClose={() => setReplaying(false)} />}

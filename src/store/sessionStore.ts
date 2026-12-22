@@ -1,6 +1,7 @@
 import { create } from 'zustand'
+import { CHARACTERS } from '../game/entities/characters'
+import type { CharacterId } from './progressLogic'
 
-export const MAX_HP = 6
 export const START_LIVES = 3
 export const STARS_PER_LIFE = 100
 
@@ -13,6 +14,9 @@ export interface BossInfo {
 }
 
 interface SessionData {
+  /** 這一輪操作的角色，血量上限跟著它 */
+  character: CharacterId
+  maxHp: number
   hp: number
   lives: number
   stars: number
@@ -40,11 +44,14 @@ interface SessionActions {
   collectShard(index: number): void
   setBoss(boss: BossInfo | null): void
   setHint(hint: string | null): void
-  reset(): void
+  /** 重置一輪；不給角色 = 沿用目前的 */
+  reset(character?: CharacterId): void
 }
 
-const initial = (): SessionData => ({
-  hp: MAX_HP,
+const initial = (character: CharacterId = 'blue'): SessionData => ({
+  character,
+  maxHp: CHARACTERS[character].maxHp,
+  hp: CHARACTERS[character].maxHp,
   lives: START_LIVES,
   stars: 0,
   abilityName: null,
@@ -60,7 +67,7 @@ const initial = (): SessionData => ({
 export const useSessionStore = create<SessionData & SessionActions>((set) => ({
   ...initial(),
   takeDamage: (amount = 1) => set((s) => ({ hp: Math.max(0, s.hp - amount) })),
-  heal: (amount = 1) => set((s) => ({ hp: Math.min(MAX_HP, s.hp + amount) })),
+  heal: (amount = 1) => set((s) => ({ hp: Math.min(s.maxHp, s.hp + amount) })),
   addStars: (amount = 1) =>
     set((s) => {
       const total = s.stars + amount
@@ -69,12 +76,12 @@ export const useSessionStore = create<SessionData & SessionActions>((set) => ({
         lives: s.lives + Math.floor(total / STARS_PER_LIFE),
       }
     }),
-  loseLife: () => set((s) => ({ lives: s.lives - 1, hp: MAX_HP, gameOver: s.lives - 1 <= 0 })),
+  loseLife: () => set((s) => ({ lives: s.lives - 1, hp: s.maxHp, gameOver: s.lives - 1 <= 0 })),
   setAbility: (abilityId, abilityName) => set({ abilityId, abilityName }),
   setHatFull: (hatFull) => set({ hatFull }),
   collectShard: (index) =>
     set((s) => (s.shards.includes(index) ? s : { shards: [...s.shards, index] })),
   setBoss: (boss) => set({ boss }),
   setHint: (hint) => set({ hint }),
-  reset: () => set(initial()),
+  reset: (character) => set((s) => initial(character ?? s.character)),
 }))

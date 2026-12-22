@@ -5,6 +5,7 @@ import type { LevelResultData } from '../game/systems/levelRun'
 import { useAppStore } from '../store/appStore'
 import { LEVEL_NODES } from '../game/levels/worlds'
 import { useProgressStore } from '../store/progressStore'
+import { useSessionStore } from '../store/sessionStore'
 
 const SHARD_SLOTS = [1, 2, 3]
 
@@ -20,7 +21,7 @@ export function LevelResult() {
       // 從世界地圖進來的關卡才寫進存檔
       const { levelId } = useAppStore.getState()
       if (levelId) {
-        useProgressStore.getState().recordClear(levelId, r)
+        useProgressStore.getState().recordClear(levelId, r, useSessionStore.getState().character)
         const world = LEVEL_NODES.find((n) => n.id === levelId)?.world
         if (r.aurora && world) useProgressStore.getState().addAuroraShard(world)
         if (r.final) {

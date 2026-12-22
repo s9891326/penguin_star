@@ -153,6 +153,17 @@
 
 ---
 
+### 4.7 選角與黑企鵝實作（P12）
+
+- `entities/characters.ts`：角色資料（調色盤、速度倍率 1 / 1.2、拍翅 5 / 3、血量 6 / 5、套索射程 1 / 0.75、收回速度 1 / 1.35、專屬動作）；`Player` 只讀資料。盪勾環的射程兩人相同，W2 路線才不受影響。
+- **影子衝刺**：觸發方式同滑行（跑動中按 ↓），360 px/s、0.22 秒、冷卻 0.8 秒（`playerTuning.ts`），衝刺中打不中、留下殘影；跳躍可以取消。掉進深淵照樣扣命。
+- **存檔**（version 2）：每個欄位記 `character`；標題畫面改的是「繼續」會讀的欄位，世界地圖可隨時換。關卡進度、碎片、星星兩人共用，最佳時間與通關標記分角色。
+- **劇情**：黑企鵝第一次進 W1-1、W4-1、W6 BOSS 前播專屬台詞；W6 關卡中途的劇情（藍企鵝視角）用黑企鵝重玩時略過。
+- **通過性**：`characters.test.ts` 保證兩個角色的跳躍 + 拍翅高度不低於 `routes.test.ts` 假設的 7 格。
+- **美術**：黑企鵝能力帽是藍企鵝帽圖的深色版（`scripts/black_hats.py`）；開心頭像 `black_happy` 由 `art_src/svg/portraits/black_happy.svg` 產生。
+
+---
+
 ## 5. 世界與關卡
 
 每個世界：3 個一般關卡 + 1 個 BOSS 關。
@@ -277,7 +288,7 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
 - **畫面流程**：`App.tsx` 依 `store/appStore.ts` 的 `screen`（title / slots / map / level）切換 React 畫面：標題（`ui/TitleScreen.tsx`）→ 選存檔（`SaveSlots.tsx`，3 格，空的開新遊戲、有資料繼續或刪除〔按兩下確認〕）→ 世界地圖（`WorldMap.tsx`）→ 關卡（`LevelScreen.tsx`，內含 HUD / 暫停 / 結算）→ 回世界地圖。標題的「繼續」直接進最近玩過的存檔。開發頁 `?dev=character|tuning|boot` 不受影響（`?dev=boot` 是 P0 的 EventBus 範例）。
 - **世界與節點** `game/levels/worlds.ts`（純資料 / 邏輯）：W1–W6 各 3 關 + BOSS = 24 個節點（`w1-1`…`w1-boss`），線性解鎖（前一個節點通關才開）。節點的 `file` 是 `public/levels/<名稱>.tmj`，`null` = 還沒做（地圖上顯示「這一關還在製作中」、不能進入）。**目前只有 W1-1 暫時指到 P5 的 `test` 關卡**，P8 做出正式地圖後換掉（程式內有 TODO）。節點座標用 3 欄 × 2 列蛇形排版自動算出。
 - **世界地圖操作**：←→（或 ↑↓）選已解鎖的節點、Enter / Z / 空白 進入、Esc 回標題，也可用滑鼠點。企鵝（`PenguinCanvas`：一個小 Phaser 畫布，背景透明）沿路線走到選取的節點，走路時播 `walk`、到站播 `idle`。通關後回地圖，企鵝會從剛玩的節點走向下一個節點。節點顯示通關（金色）與 3 個警徽碎片（藍色 = 已收集）。
-- **存檔** `store/progressStore.ts`（zustand persist → localStorage `penguin-star-progress`，version 1）：`slots` 共 3 格，每格 `SaveSlot`（`store/progressLogic.ts`，純邏輯）：`levels[節點id] = { shards[], bestStars, bestTime{blue,black} }`、`auroraShards[]`、`unlockedCharacters[]`、`flags{}`（劇情旗標，P7 用）。通關時 `LevelResult` 呼叫 `recordClear`：碎片累積、星星取最高、時間取最快（依角色分開，目前一律記 `blue`，P12 起依選角）。`activeSlot`（目前遊玩的欄位）不存檔。**改結構時**：調高 `PROGRESS_VERSION` 並在 `migrateProgress` 補舊版轉換；讀檔一律經 `sanitizeSlots`，壞掉的存檔會退回空欄位，不會讓遊戲開不起來。開發頁（沒選存檔）通關不會寫檔。
+- **存檔** `store/progressStore.ts`（zustand persist → localStorage `penguin-star-progress`，version 2）：`slots` 共 3 格，每格 `SaveSlot`（`store/progressLogic.ts`，純邏輯）：`levels[節點id] = { shards[], bestStars, bestTime{blue,black} }`、`auroraShards[]`、`unlockedCharacters[]`、`flags{}`（劇情旗標，P7 用）。通關時 `LevelResult` 呼叫 `recordClear`：碎片累積、星星取最高、時間取最快（依角色分開，目前依選角分開記）。`activeSlot`（目前遊玩的欄位）不存檔。**改結構時**：調高 `PROGRESS_VERSION` 並在 `migrateProgress` 補舊版轉換；讀檔一律經 `sanitizeSlots`，壞掉的存檔會退回空欄位，不會讓遊戲開不起來。開發頁（沒選存檔）通關不會寫檔。
 - **設定** `store/settingsStore.ts`（persist `penguin-star-settings`）：音量、畫面晃動、減少閃爍（受傷無敵期間不閃爍、改固定半透明）、按鍵。按鍵綁定的純邏輯在 `systems/keyBindings.ts`（預設鍵、`KeyboardEvent.code` → Phaser 鍵名、衝突檢查）；`GameInput` 建立時讀取，所以在標題設定改的按鍵於下次進關卡生效。暫停（Esc / P）固定不可改，R / H（開發用重來 / 受傷）為保留鍵；關卡內的暫停選單只有音量 / 畫面晃動 / 減少閃爍，完整設定（含按鍵）在標題畫面。
 - 標題畫面的「選擇警長」留到 P12。
 
@@ -445,7 +456,7 @@ docs/ART_PROMPTS.md           # 美術規格（共用風格前綴 + 每張圖一
 - **暗霧星靈** `bosses/MistSpirit.ts`（14 血，最終戰第一階段）：黑霧彈幕＋可套霧球、分身、觸手（偷走能力帽，打中星靈後歸還）。
 - **中途劇情**：打倒這兩隻後場景暫停，`ui/Interlude.tsx` 播劇情（男爵 → `w6_final`；星靈 → `FinalShooterScene`），接著同一輪繼續。
 - **流星射擊戰** `scenes/FinalShooterScene.ts`（邏輯 `systems/shooter.ts`）：方向鍵飛行、按住動作鍵或跳躍鍵連射；黑霧水晶（30 血）外殼合上時打不到、打開時才扣血，半血後合上時間變短、彈幕變密；招式：瞄準散射、隕石（可打掉）、環狀彈。血量／殘機沿用關卡內的系統，輸了從射擊戰重打。
-- **結局**：打碎水晶 → 結算卡「看結局」→ 存檔設 `blackPenguinUnlocked`、解鎖角色 `black`、記通關時間（記在 `w6-boss`）→ 地圖播 `ending` → `ui/Ending.tsx`（片尾名單可略過 → 「黑企鵝加入了！」）。實際選角在 P12。
+- **結局**：打碎水晶 → 結算卡「看結局」→ 存檔設 `blackPenguinUnlocked`、解鎖角色 `black`、記通關時間（記在 `w6-boss`）→ 地圖播 `ending` → `ui/Ending.tsx`（片尾名單可略過 → 「黑企鵝加入了！」）。選角見 §4.7。
 
 ---
 

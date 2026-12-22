@@ -130,7 +130,7 @@ export class FinalShooterScene extends Phaser.Scene {
 
   private buildShip() {
     this.meteor = this.add.image(0, 6, 'shooter-meteor').setScale(1 / ART_SCALE)
-    this.rig = new PenguinRig(this, 0, 4, 'blue').setScale(0.7)
+    this.rig = new PenguinRig(this, 0, 4, useSessionStore.getState().character).setScale(0.7)
     this.ship = this.add.container(80, GAME_HEIGHT / 2, [this.meteor, this.rig]).setDepth(5)
     this.damageSystem = new DamageSystem(
       { hurt: () => {}, rig: this.ship },
@@ -306,8 +306,7 @@ export class FinalShooterScene extends Phaser.Scene {
       if (h.hp) h.view.angle -= 90 * dt
       const hit = Math.hypot(h.view.x - ship.x, h.view.y - ship.y + 8) < h.r + SHIP_RADIUS
       if (hit) this.damageSystem?.tryHit(-1)
-      const gone =
-        (hit && !h.hp) || h.view.x < -40 || h.view.y < -40 || h.view.y > GAME_HEIGHT + 40
+      const gone = (hit && !h.hp) || h.view.x < -40 || h.view.y < -40 || h.view.y > GAME_HEIGHT + 40
       if (gone) h.view.destroy()
       if (this.done) return
     }

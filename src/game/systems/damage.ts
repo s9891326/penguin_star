@@ -4,6 +4,8 @@ const BLINK_HZ = 6
 
 export interface Hurtable {
   hurt(knockDir: 1 | -1): void
+  /** 這一刻打不中（影子衝刺中） */
+  readonly invincible?: boolean
   rig: { setAlpha(a: number): unknown }
 }
 
@@ -34,7 +36,7 @@ export class DamageSystem {
 
   /** 嘗試造成一次傷害；無敵中回傳 false。 */
   tryHit(knockDir: 1 | -1): boolean {
-    if (this.left > 0) return false
+    if (this.left > 0 || this.target.invincible) return false
     this.left = INVULN_TIME
     this.target.hurt(knockDir)
     this.onHit(knockDir)

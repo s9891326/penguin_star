@@ -8,10 +8,26 @@ import w5_clear from './scripts/w5_clear.json'
 import w6_baron from './scripts/w6_baron.json'
 import w6_ride from './scripts/w6_ride.json'
 import ending from './scripts/ending.json'
+import black_w1 from './scripts/black_w1.json'
+import black_w4 from './scripts/black_w4.json'
+import black_w6 from './scripts/black_w6.json'
 import { validateScript } from './schema'
 import type { StoryScript } from './schema'
 
-const RAW = [prologue, w1_clear, w2_clear, w3_clear, w4_clear, w5_clear, w6_baron, w6_ride, ending]
+const RAW = [
+  prologue,
+  w1_clear,
+  w2_clear,
+  w3_clear,
+  w4_clear,
+  w5_clear,
+  w6_baron,
+  w6_ride,
+  ending,
+  black_w1,
+  black_w4,
+  black_w6,
+]
 
 /** 全部劇本（載入時就驗證，寫錯會立刻丟出指名的錯誤）。 */
 export const SCRIPTS: StoryScript[] = RAW.map(validateScript)
@@ -29,6 +45,9 @@ export const SCRIPT_TITLES: Record<string, string> = {
   w6_baron: 'W6 男爵清醒',
   w6_ride: 'W6 流星出擊',
   ending: '結局：歡迎回來',
+  black_w1: '黑企鵝：雪松小鎮',
+  black_w4: '黑企鵝：珊瑚冰宮',
+  black_w6: '黑企鵝：再訪要塞',
 }
 
 /** 看過的劇情記在存檔旗標 story:<id>。 */
@@ -56,6 +75,18 @@ export function pendingStory(slot: SlotLike | null): string | null {
   // W6 的男爵清醒、流星出擊是在關卡中途播的；打倒最終 BOSS 回到地圖才播結局
   if ('w6-boss' in slot.levels && !hasSeen(slot, 'ending')) return 'ending'
   return null
+}
+
+/** 用黑企鵝第一次進這些關卡時，先播的專屬台詞（key = LevelNode.id）。 */
+const BLACK_LINES: Record<string, string> = {
+  'w1-1': 'black_w1',
+  'w4-1': 'black_w4',
+  'w6-boss': 'black_w6',
+}
+
+export function blackStory(slot: SlotLike | null, levelId: string): string | null {
+  const id = BLACK_LINES[levelId]
+  return slot && id && !hasSeen(slot, id) ? id : null
 }
 
 /** 這個存檔看過、可以重看的劇情（依劇本順序）。 */

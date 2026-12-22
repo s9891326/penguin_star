@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import { EventBus, Events } from '../../bridge/EventBus'
 import { useAppStore } from '../../store/appStore'
 import { useSessionStore } from '../../store/sessionStore'
+import { characterOf } from '../../store/progressLogic'
+import { selectActiveSlot, useProgressStore } from '../../store/progressStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { HatState } from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
@@ -295,7 +297,7 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.fadeIn(FADE_MS, 0, 0, 0)
     } else {
       resetRun(this.levelName)
-      session.reset()
+      session.reset(characterOf(selectActiveSlot(useProgressStore.getState())))
     }
     // 打倒過的小頭目，這一輪再進房間不會重來
     this.bossDefeated = this.level.boss !== null && run.collected.has(this.level.boss.key)
@@ -1019,7 +1021,7 @@ export class LevelScene extends Phaser.Scene {
       this.entry.y,
       this.gameInput,
       geometry,
-      'blue',
+      useSessionStore.getState().character,
       link,
     )
     this.player = player
@@ -1044,10 +1046,8 @@ export class LevelScene extends Phaser.Scene {
     )
     this.physics.add.overlap(player.zone, this.pickupGroup, (_p, img) => this.collectPickup(img))
 
-    player.events.on(
-      'hatLost',
-      (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) =>
-        this.dropHat(e.abilityId, e.x, e.y, -e.facing * 70),
+    player.events.on('hatLost', (e: { abilityId: string; x: number; y: number; facing: 1 | -1 }) =>
+      this.dropHat(e.abilityId, e.x, e.y, -e.facing * 70),
     )
     player.events.on('abilityChanged', (id: string | null) => {
       useSessionStore.getState().setAbility(id, id ? (getAbility(id)?.name ?? null) : null)
@@ -1104,6 +1104,8 @@ export class LevelScene extends Phaser.Scene {
     if (this.level.boss?.mid) return this.unlockDoors(this.level.boss.key)
     const interlude = this.level.boss && INTERLUDES[this.level.boss.kind]
     if (interlude) {
+      // 中途劇情是藍企鵝的故事；用黑企鵝重玩時直接接下一段
+      if (this.player?.palette === 'black') return this.onInterludeDone(interlude)
       this.clearHint()
       this.scene.pause()
       EventBus.emit(Events.Interlude, interlude)

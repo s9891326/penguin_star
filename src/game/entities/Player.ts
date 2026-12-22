@@ -9,6 +9,9 @@ import type { PaletteId } from '../art/palettes'
 import { PenguinRig } from '../art/PenguinRig'
 import { DEFAULT_HAT } from '../art/penguinParts'
 import { burst, dust } from '../systems/fx'
+import { CHARACTERS } from './characters'
+import type { Character } from './characters'
+import type { CharacterId } from '../../store/progressLogic'
 import type { GameInput } from '../systems/input'
 import { Lasso } from '../systems/lasso'
 import { vineAt } from '../systems/forest'
@@ -31,6 +34,8 @@ export const CROUCH_H = 18
 const RIG_SCALE = 0.75
 /** 跑步時每隔幾秒揚起一團煙塵 */
 const RUN_DUST_INTERVAL = 0.16
+/** 影子衝刺每隔幾秒留下一個殘影 */
+const GHOST_INTERVAL = 0.045
 
 /**
  * 玩家：Arcade 碰撞盒（Zone）+ PenguinRig 外觀。重力由自己施加（才能在水中、受傷時改變）。
@@ -40,6 +45,7 @@ export class Player implements AbilityHost {
   readonly scene: Phaser.Scene
   readonly zone: Phaser.GameObjects.Zone
   readonly rig: PenguinRig
+  readonly character: Character
   readonly palette: PaletteId
   /** 事件：hatLost({abilityId,x,y,facing})、abilityChanged(id|null)、hatState(state) */
   readonly events = new Phaser.Events.EventEmitter()
@@ -79,6 +85,10 @@ export class Player implements AbilityHost {
   private dropTimer = 0
   private jumping = false
   private sliding = false
+  /** 影子衝刺：剩餘時間、冷卻、下一個殘影 */
+  private shadowLeft = 0
+  private shadowCooldown = 0
+  private ghostTimer = 0
   private crouched = false
   private wasOnFloor = false
   private onOneWayOnly = false
@@ -100,20 +110,21 @@ export class Player implements AbilityHost {
     feetY: number,
     input: GameInput,
     geo: Geometry,
-    palette: PaletteId = 'blue',
+    character: CharacterId = 'blue',
     link: PlayerLink = NO_LINK,
   ) {
     this.scene = scene
     this.input = input
     this.geo = geo
     this.link = link
-    this.palette = palette
+    this.character = CHARACTERS[character]
+    this.palette = this.character.palette
     this.zone = scene.add.zone(x, feetY - BODY_H / 2, BODY_W, BODY_H)
     scene.physics.add.existing(this.zone)
     this.body = this.zone.body as Phaser.Physics.Arcade.Body
     this.body.setAllowGravity(false)
     this.body.setCollideWorldBounds(true)
-    this.rig = new PenguinRig(scene, x, feetY, palette).setScale(RIG_SCALE).setDepth(5)
+    this.rig = new PenguinRig(scene, x, feetY, this.palette).setScale(RIG_SCALE).setDepth(5)
     this.rope = scene.add.graphics().setDepth(6)
     this.shieldView = scene.add.graphics().setDepth(6)
     this.syncRig()
@@ -160,6 +171,11 @@ export class Player implements AbilityHost {
   /** 正掛在勾環上盪嗎？ */
   get swinging() {
     return this.swing !== null
+  }
+
+  /** 影子衝刺中不會受傷。 */
+  get invincible() {
+    return this.sliding && this.character.special === 'shadowDash'
   }
 
   /** 雨傘舉著嗎？（落石、從上方來的彈會被擋住） */
@@ -256,6 +272,7 @@ export class Player implements AbilityHost {
     this.actionBuffer = 0
     this.stretch = 0
     this.stretchV = 0
+    this.shadowCooldown = 0
     this.runTime = 0
     this.facing = 1
     this.rig.play('idle')
@@ -347,6 +364,7 @@ export class Player implements AbilityHost {
     this.buffer = inp.justPressed('jump') ? t.jumpBuffer : Math.max(0, this.buffer - dt)
     this.dropTimer = Math.max(0, this.dropTimer - dt)
     this.flapAnim = Math.max(0, this.flapAnim - dt)
+    this.shadowCooldown = Math.max(0, this.shadowCooldown - dt)
     if (onFloor) this.flapsLeft = this.flapCap
 
     // ───────── 套索 / 帽子 / 能力 ─────────
@@ -369,20 +387,39 @@ export class Player implements AbilityHost {
       this.coyote = t.coyoteTime
     }
 
-    // ───────── 滑行 / 蹲下 ─────────
+    // ───────── 滑行 / 影子衝刺 / 蹲下 ─────────
+    const shadow = this.character.special === 'shadowDash'
     if (
       onFloor &&
       canDuck &&
       inp.justPressed('down') &&
       !this.sliding &&
-      Math.abs(b.velocity.x) >= t.slideMinSpeed
+      !(shadow && this.shadowCooldown > 0) &&
+      Math.abs(b.velocity.x) >= t.slideMinSpeed * this.character.speedMul
     ) {
       this.sliding = true
       this.facing = b.velocity.x > 0 ? 1 : -1
-      b.velocity.x = this.facing * t.slideSpeed * (this.onIce ? t.iceSlideBoost : 1)
+      if (shadow) {
+        this.shadowLeft = t.shadowDashTime
+        this.shadowCooldown = t.shadowDashCooldown
+        this.ghostTimer = 0
+      }
+      const speed = shadow ? t.shadowDashSpeed : t.slideSpeed
+      b.velocity.x = this.facing * speed * (this.onIce ? t.iceSlideBoost : 1)
       this.setCrouched(true)
     }
-    if (this.sliding) {
+    if (this.sliding && shadow) {
+      this.shadowLeft -= dt
+      b.velocity.x = this.facing * t.shadowDashSpeed
+      if ((this.ghostTimer -= dt) <= 0) {
+        this.ghostTimer = GHOST_INTERVAL
+        this.leaveGhost()
+      }
+      if (!onFloor || this.shadowLeft <= 0) {
+        this.sliding = false
+        b.velocity.x = this.facing * t.walkSpeed * this.character.speedMul
+      }
+    } else if (this.sliding) {
       b.velocity.x = approach(b.velocity.x, 0, (this.onIce ? t.iceSlideDecel : t.slideDecel) * dt)
       if (!onFloor || Math.abs(b.velocity.x) < t.slideEndSpeed) this.sliding = false
     }
@@ -399,7 +436,8 @@ export class Player implements AbilityHost {
       else this.runTime += dt
 
       const full = this.hat.kind === 'full' ? t.hatFullSpeedMul : 1
-      const maxV = (this.runTime >= t.runAfter ? t.runSpeed : t.walkSpeed) * full
+      const base = this.runTime >= t.runAfter ? t.runSpeed : t.walkSpeed
+      const maxV = base * full * this.character.speedMul
       const accel = onFloor ? (this.onIce ? t.iceAccel : t.groundAccel) : t.airAccel
       const decel = onFloor ? (this.onIce ? t.iceDecel : t.groundDecel) : t.airDecel
       const vx = b.velocity.x
@@ -461,7 +499,10 @@ export class Player implements AbilityHost {
     else if (this.crouched) this.state = 'crouch'
     else if (Math.abs(b.velocity.x) > 8 || dir !== 0) {
       this.state =
-        this.runTime >= t.runAfter && Math.abs(b.velocity.x) > t.walkSpeed * 1.05 ? 'run' : 'walk'
+        this.runTime >= t.runAfter &&
+        Math.abs(b.velocity.x) > t.walkSpeed * this.character.speedMul * 1.05
+          ? 'run'
+          : 'walk'
     } else this.state = 'idle'
 
     this.finish(onFloor)
@@ -482,7 +523,11 @@ export class Player implements AbilityHost {
     this.dropTimer = 0
 
     if (dir !== 0) this.facing = dir as 1 | -1
-    b.velocity.x = approach(b.velocity.x, dir * t.swimSpeed, t.swimAccel * dt)
+    b.velocity.x = approach(
+      b.velocity.x,
+      dir * t.swimSpeed * this.character.speedMul,
+      t.swimAccel * dt,
+    )
     const up = inp.isDown('up') || inp.isDown('jump')
     const targetY = up ? -t.swimUp : inp.isDown('down') ? t.swimDown : t.swimSink
     b.velocity.y = approach(b.velocity.y, targetY, t.swimAccel * dt)
@@ -504,7 +549,7 @@ export class Player implements AbilityHost {
 
   /** 拍翅次數上限：帽子鼓鼓時變少。 */
   private get flapCap() {
-    const max = Math.round(tuning.flapMax)
+    const max = Math.round(tuning.flapMax) + this.character.flapDelta
     return this.hat.kind === 'full' ? Math.min(max, Math.round(tuning.hatFullFlapMax)) : max
   }
 
@@ -532,11 +577,26 @@ export class Player implements AbilityHost {
 
     this.spinTime = this.overrides[0]?.name === 'spin' ? this.spinTime + dt : 0
     this.dustTimer -= dt
-    const fast = onFloor && Math.abs(this.body.velocity.x) > tuning.walkSpeed * 1.05
+    const fast =
+      onFloor && Math.abs(this.body.velocity.x) > tuning.walkSpeed * this.character.speedMul * 1.05
     if (fast && this.dustTimer <= 0) {
       this.dustTimer = this.sliding ? RUN_DUST_INTERVAL / 2 : RUN_DUST_INTERVAL
       dust(this.scene, this.x, this.body.bottom, this.body.velocity.x > 0 ? -1 : 1)
     }
+  }
+
+  /** 影子衝刺的殘影：同一個姿勢的半透明分身，很快淡掉。 */
+  private leaveGhost() {
+    const ghost = new PenguinRig(this.scene, this.rig.x, this.rig.y, this.palette)
+    ghost.setFacing(this.facing > 0 ? 'right' : 'left').play('slide')
+    ghost.speed = 0
+    ghost.setScale(RIG_SCALE).setDepth(4).setAlpha(0.45)
+    this.scene.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      duration: 220,
+      onComplete: () => ghost.destroy(),
+    })
   }
 
   /** 套索的出手點：胸口高度、面向方向一點點。 */
@@ -739,10 +799,10 @@ export class Player implements AbilityHost {
     const { caught } = lasso.update(
       dt,
       {
-        range: t.lassoRange,
+        range: t.lassoRange * this.character.lassoRangeMul,
         outSpeed: t.lassoOutSpeed,
-        pullSpeed: t.lassoPullSpeed,
-        backSpeed: t.lassoBackSpeed,
+        pullSpeed: t.lassoPullSpeed * this.character.lassoReturnMul,
+        backSpeed: t.lassoBackSpeed * this.character.lassoReturnMul,
       },
       (len) => this.probeGrab(reached, len),
       (len) => {

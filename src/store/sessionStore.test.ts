@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MAX_HP, START_LIVES, useSessionStore } from './sessionStore'
+import { START_LIVES, useSessionStore } from './sessionStore'
 
 const s = () => useSessionStore.getState()
+
+const MAX_HP = 6
 
 describe('sessionStore', () => {
   beforeEach(() => s().reset())
@@ -42,6 +44,17 @@ describe('sessionStore', () => {
     s().reset()
     expect(s().gameOver).toBe(false)
     expect(s().lives).toBe(START_LIVES)
+  })
+
+  it('黑企鵝血量上限 5，之後的重置沿用同一個角色', () => {
+    s().reset('black')
+    expect(s().hp).toBe(5)
+    s().heal(3)
+    expect(s().hp).toBe(5)
+    s().reset()
+    expect(s().character).toBe('black')
+    s().reset('blue')
+    expect(s().maxHp).toBe(MAX_HP)
   })
 
   it('能力與鼓帽狀態給 HUD 顯示', () => {

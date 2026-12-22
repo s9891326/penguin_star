@@ -29,6 +29,10 @@ export const DEFAULT_TUNING = {
   slideSpeed: 230,
   slideDecel: 380,
   slideEndSpeed: 50,
+  // 影子衝刺（黑企鵝取代滑行）
+  shadowDashSpeed: 360,
+  shadowDashTime: 0.22,
+  shadowDashCooldown: 0.8,
   // 冰面
   iceAccel: 220,
   iceDecel: 90,
@@ -148,6 +152,14 @@ export const TUNING_GROUPS: { title: string; fields: TuningField[] }[] = [
       f('slideSpeed', '滑行初速', 100, 400, 5),
       f('slideDecel', '滑行減速', 100, 1000, 10),
       f('slideEndSpeed', '結束速度', 10, 100, 5),
+    ],
+  },
+  {
+    title: '影子衝刺（黑企鵝）',
+    fields: [
+      f('shadowDashSpeed', '衝刺速度', 150, 600, 10),
+      f('shadowDashTime', '衝刺時間(秒)', 0.1, 0.5, 0.01),
+      f('shadowDashCooldown', '冷卻(秒)', 0, 2, 0.1),
     ],
   },
   {

@@ -23,6 +23,8 @@ interface ProgressState {
   addAuroraShard(world: number): void
   setFlag(key: string, value?: boolean): void
   unlockCharacter(id: CharacterId): void
+  /** 換角色（slot 沒給 = 目前存檔）；沒解鎖的不給換 */
+  selectCharacter(id: CharacterId, slot?: number): void
 }
 
 /** 改目前存檔：沒選存檔就略過。 */
@@ -41,6 +43,15 @@ const withActive =
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set) => ({
+      selectCharacter: (id, index) =>
+        set((s) => {
+          const i = index ?? s.activeSlot
+          const slot = i === null ? null : s.slots[i]
+          if (i === null || !slot || !slot.unlockedCharacters.includes(id)) return {}
+          const slots = [...s.slots]
+          slots[i] = { ...slot, character: id }
+          return { slots }
+        }),
       slots: sanitizeSlots(null),
       activeSlot: null,
       newGame: (slot) =>

@@ -13,7 +13,7 @@ export type ActorId = (typeof ACTORS)[number]
 /** 頭像表情；每張對應 public/art/portraits/<角色>_<表情>.png（提示詞見 docs/ART_PROMPTS.md） */
 export const EXPRESSIONS: Record<Exclude<SpeakerId, 'narrator'>, readonly string[]> = {
   blue: ['normal', 'happy', 'surprised', 'worried', 'idea'],
-  black: ['normal', 'serious', 'surprised'],
+  black: ['normal', 'serious', 'surprised', 'happy'],
   baron: ['normal', 'laugh'],
   spirit: ['normal'],
 }
