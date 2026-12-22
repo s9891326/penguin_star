@@ -30,6 +30,7 @@ import {
 } from '../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
 import { blackStory, pendingStory } from '../story'
+import { AchievementList } from './AchievementList'
 import { CharacterPicker } from './CharacterPicker'
 import { CoopKeys } from './CoopKeys'
 import { CutscenePlayer } from './CutscenePlayer'
@@ -62,6 +63,7 @@ export function WorldMap() {
   const [replaying, setReplaying] = useState(false)
   /** 結局過場播完，接片尾名單 */
   const [ending, setEnding] = useState(false)
+  const [showAchievements, setShowAchievements] = useState(false)
   const [picking, setPicking] = useState(false)
   /** 黑企鵝的專屬台詞播完後要進的關卡 */
   const [pendingLevel, setPendingLevel] = useState<string | null>(null)
@@ -70,7 +72,7 @@ export function WorldMap() {
   const blackUnlocked = canCoop(slot)
   const coop = useAppStore((s) => s.coop) && blackUnlocked
   const timeTrial = useAppStore((s) => s.timeTrial)
-  const busy = story !== null || replaying || ending || picking
+  const busy = story !== null || replaying || ending || picking || showAchievements
 
   const cleared = (id: string) => isCleared(slot, id)
   const darkOpen = darkSideOpen(slot)
@@ -266,6 +268,7 @@ export function WorldMap() {
           <div className="map-top">
             <button onClick={() => useAppStore.getState().go('title')}>返回標題</button>
             <button onClick={() => setReplaying(true)}>劇情回顧</button>
+            <button onClick={() => setShowAchievements(true)}>成就</button>
             <button onClick={() => setPicking(true)}>警長：{CHARACTERS[character].name}</button>
             {blackUnlocked && !isTouchDevice() && (
               <button aria-pressed={coop} onClick={() => useAppStore.getState().setCoop(!coop)}>
@@ -320,6 +323,9 @@ export function WorldMap() {
           </div>
         )}
         {ending && <Ending onDone={() => setEnding(false)} />}
+        {showAchievements && slot && (
+          <AchievementList slot={slot} onClose={() => setShowAchievements(false)} />
+        )}
         {replaying && <StoryReplay onClose={() => setReplaying(false)} />}
       </div>
     </div>

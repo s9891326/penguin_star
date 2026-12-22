@@ -77,6 +77,9 @@ test('雙人合作：開關、兩組按鍵各自操作、兩條血條', async ({
   await page.waitForTimeout(800)
   await page.keyboard.up('ArrowRight')
   expect(await x('penguin')).toBeGreaterThan(a + 50)
+
+  await finishLevel(page)
+  await expect(page.locator('.result-achievements b')).toHaveText('★ 新手警長、最佳拍檔')
   expect(errors).toEqual([])
 })
 
@@ -134,6 +137,7 @@ test('計時挑戰：只能挑通關過的關卡、碼錶、名次寫進排行�
 type DevWindow = {
   __scene: {
     boss?: { damage(n: number): void }
+    startFinish(): void
     game: { scene: { getScene(key: string): { win(): void } } }
   }
   __session: {
@@ -141,6 +145,49 @@ type DevWindow = {
     setState(state: object): void
   }
 }
+
+/** 直接觸發踩到終點的流程（結算資料由場景自己算） */
+const finishLevel = (page: Page) =>
+  page.evaluate(() => (globalThis as unknown as DevWindow).__scene.startFinish())
+
+test('成就：受過傷不算無傷、結算只報一次新的、清單會存檔', async ({ page }) => {
+  const errors = watchErrors(page)
+  await enterFirstLevel(page)
+  const fresh = page.locator('.result-achievements b')
+  await page.keyboard.press('h', { delay: 150 }) // H = 受傷
+  await expect(page.getByLabel('血量 5', { exact: true })).toBeVisible()
+  await finishLevel(page)
+  await expect(fresh).toHaveText('★ 新手警長')
+
+  await page.getByRole('button', { name: '再玩一次' }).click()
+  await expect(page.getByLabel('血量 6', { exact: true })).toBeVisible()
+  await page.waitForTimeout(1000)
+  await finishLevel(page)
+  await expect(fresh).toHaveText('★ 毫髮無傷')
+  await page.screenshot({ path: 'test-results/achievement-result.png' })
+
+  await page.getByRole('button', { name: '再玩一次' }).click()
+  await expect(page.getByLabel('血量 6', { exact: true })).toBeVisible()
+  await page.waitForTimeout(1000)
+  await finishLevel(page)
+  await expect(page.getByRole('heading', { name: '過關！' })).toBeVisible()
+  await expect(fresh).toHaveCount(0)
+
+  await page.getByRole('button', { name: '回地圖' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: '繼續' }).click()
+  await page.getByRole('button', { name: '成就' }).click()
+  await expect(page.getByText('已達成 2 / 14')).toBeVisible()
+  await expect(page.locator('.achievement-card li:not(.locked)')).toHaveText([
+    /新手警長/,
+    /毫髮無傷/,
+  ])
+  await expect(page.getByText('（0 / 54）')).toBeVisible()
+  await page.screenshot({ path: 'test-results/achievement-list.png' })
+  await page.getByRole('button', { name: '返回', exact: true }).click()
+  await expect(page.locator('.achievement-card')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
 
 /** 放一份破關存檔，從世界地圖進入 BOSS 連戰 */
 async function enterBossRush(page: Page) {
@@ -209,6 +256,7 @@ test('BOSS 連戰：8 場接著打、每場補血、全勝上榜', async ({ page
   await expect(page.getByText('8 / 8', { exact: true })).toBeVisible()
   await expect(page.getByText('第 1 名')).toBeVisible()
   await expect(page.locator('.trial-board li')).toHaveCount(1)
+  await expect(page.locator('.result-achievements b')).toHaveText('★ 守護星空、連戰連勝')
   await page.getByRole('button', { name: '再挑戰一次' }).click()
   await expect(clock).toHaveText(/^第 1 \/ 8 場 0:0/)
   await expect(page.getByLabel('殘機 3')).toBeVisible()

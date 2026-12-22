@@ -26,6 +26,8 @@ export interface LevelResultData {
   timeTrial?: boolean
   /** BOSS 連戰：打倒了幾隻（打完或命用完時結算） */
   rush?: number
+  /** 從進關到過關沒扣過血、也沒掉過命 */
+  flawless?: boolean
 }
 
 /** 關卡中途的劇情：播完接 next 地圖；null = 接流星射擊戰 */
@@ -48,6 +50,8 @@ export interface LevelRun {
   checkpoint: Checkpoint | null
   stars: number
   elapsed: number
+  /** 這一輪扣過血或掉過命（成就用） */
+  hurt: boolean
 }
 
 export const run: LevelRun = {
@@ -59,6 +63,7 @@ export const run: LevelRun = {
   checkpoint: null,
   stars: 0,
   elapsed: 0,
+  hurt: false,
 }
 
 export function resetRun(entryLevel: string, coop = false, timeTrial = false, rush = false) {
@@ -70,6 +75,7 @@ export function resetRun(entryLevel: string, coop = false, timeTrial = false, ru
   run.checkpoint = null
   run.stars = 0
   run.elapsed = 0
+  run.hurt = false
 }
 
 /** 死亡後的重生點：同一張地圖有檢查點就用檢查點，否則回到進入這張地圖的出生點。 */

@@ -329,6 +329,7 @@ export class FinalShooterScene extends Phaser.Scene {
 
   private onHit() {
     const session = useSessionStore.getState()
+    run.hurt = true
     session.takeDamage(1)
     sfx(useSessionStore.getState().hp > 0 ? 'hurt' : 'death')
     if (useSettingsStore.getState().screenShake)
@@ -378,6 +379,7 @@ export class FinalShooterScene extends Phaser.Scene {
       coop: run.coop,
       timeTrial: run.timeTrial,
       rush,
+      flawless: !run.hurt,
     }
     EventBus.emit(Events.LevelComplete, result)
   }

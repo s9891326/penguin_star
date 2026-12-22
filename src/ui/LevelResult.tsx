@@ -3,10 +3,12 @@ import { EventBus, Events } from '../bridge/EventBus'
 import { RUSH_FIGHTS } from '../game/systems/bossRush'
 import { formatTime } from '../game/systems/levelRun'
 import type { LevelResultData } from '../game/systems/levelRun'
+import { achievementFlag, earnedFeats, newAchievements } from '../store/achievements'
+import type { Achievement } from '../store/achievements'
 import { useAppStore } from '../store/appStore'
 import { LEVEL_NODES } from '../game/levels/worlds'
 import { useLeaderboardStore } from '../store/leaderboardStore'
-import { useProgressStore } from '../store/progressStore'
+import { selectActiveSlot, useProgressStore } from '../store/progressStore'
 import { useSessionStore } from '../store/sessionStore'
 import { TrialBoard } from './TrialBoard'
 
@@ -18,6 +20,8 @@ export function LevelResult() {
 
   /** 計時挑戰的名次；null = 沒進榜 */
   const [rank, setRank] = useState<number | null>(null)
+  /** 這次新達成的成就 */
+  const [earned, setEarned] = useState<Achievement[]>([])
   const character = useSessionStore((s) => s.character)
   const playing = useAppStore((s) => s.levelId)
   const inCampaign = playing !== null
@@ -53,6 +57,13 @@ export function LevelResult() {
           useProgressStore.getState().setFlag('blackPenguinUnlocked')
           useProgressStore.getState().unlockCharacter('black')
         }
+      }
+      // 進度都寫進存檔之後才判斷成就
+      const slot = selectActiveSlot(useProgressStore.getState())
+      if (levelId && slot) {
+        const fresh = newAchievements(slot, earnedFeats(levelId, r))
+        for (const a of fresh) useProgressStore.getState().setFlag(achievementFlag(a.id))
+        setEarned(fresh)
       }
     }
     EventBus.on(Events.LevelComplete, onComplete)
@@ -110,6 +121,12 @@ export function LevelResult() {
             </div>
             <TrialBoard levelId={playing} character={character} highlight={rank} />
           </>
+        )}
+        {earned.length > 0 && (
+          <div className="result-row result-achievements">
+            <span>新成就</span>
+            <b>★ {earned.map((a) => a.name).join('、')}</b>
+          </div>
         )}
         {/* 破關：直接回地圖看結局（地圖會自動播） */}
         {!toEnding && (

@@ -597,6 +597,7 @@ export class LevelScene extends Phaser.Scene {
     useSessionStore.getState().setTimeLeft(now)
     if (now <= 5) sfx('tick')
     if (now === 0) {
+      run.hurt = true
       useSessionStore.getState().loseLife()
       this.startDeath(false)
     }
@@ -660,6 +661,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private onPlayerHit(seat: Seat) {
+    run.hurt = true
     useSessionStore.getState().takeDamage(1, seat.index)
     this.shake(120, 0.004)
     this.hitStop(70)
@@ -671,6 +673,7 @@ export class LevelScene extends Phaser.Scene {
   /** 血量歸零或掉進深淵：扣一條命。隊友還在場上就等著復活，否則整隊回檢查點。 */
   private knockOut(seat: Seat, fell: boolean) {
     if (this.dyingTimer > 0 || seat.away) return
+    run.hurt = true
     useSessionStore.getState().loseLife(seat.index)
     if (this.active().length < 2 || useSessionStore.getState().gameOver)
       return this.startDeath(fell)
@@ -844,6 +847,7 @@ export class LevelScene extends Phaser.Scene {
       coop: run.coop,
       timeTrial: run.timeTrial,
       rush: run.rush ?? undefined,
+      flawless: !run.hurt,
     }
     EventBus.emit(Events.LevelComplete, result)
   }

@@ -469,6 +469,15 @@ body,
   font-size: 1.7cqw;
 }
 
+.achievement-card {
+  width: 62cqw;
+}
+
+.achievement-card .codex-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .pause-card label {
   display: flex;
   flex-direction: column;
@@ -500,6 +509,19 @@ body,
 
 .result-aurora {
   color: #1fae82;
+}
+
+.result-achievements {
+  max-width: 40cqw;
+}
+
+.result-achievements span {
+  flex-shrink: 0;
+}
+
+.result-achievements b {
+  color: #c77700;
+  text-align: right;
 }
 
 /* 教學提示：畫面下方的氣泡 */
@@ -901,6 +923,11 @@ body,
   color: #4db6e8;
 }
 
+/* 地圖上的企鵝有 z-index，不能蓋到選單上 */
+.map-screen {
+  isolation: isolate;
+}
+
 .map-penguin {
   position: absolute;
   width: 7.5cqw;
@@ -946,14 +973,14 @@ body,
   left: 1.5cqw;
   display: flex;
   align-items: center;
-  gap: 0.6cqw;
+  gap: 0.5cqw;
   font-size: 1.5cqw;
   white-space: nowrap;
   color: #3a2a20;
 }
 
 .map-top button {
-  padding: 0.6cqw 0.85cqw;
+  padding: 0.6cqw 0.55cqw;
 }
 
 /* ───────── 劇情（P7）：過場播放器與對話框 ───────── */

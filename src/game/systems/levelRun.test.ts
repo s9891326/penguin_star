@@ -21,8 +21,15 @@ describe('resetRun', () => {
     run.checkpoint = { level: 'a', x: 1, y: 2 }
     run.stars = 5
     run.elapsed = 9
+    run.hurt = true
     resetRun('w1')
-    expect(run).toMatchObject({ entryLevel: 'w1', checkpoint: null, stars: 0, elapsed: 0 })
+    expect(run).toMatchObject({
+      entryLevel: 'w1',
+      checkpoint: null,
+      stars: 0,
+      elapsed: 0,
+      hurt: false,
+    })
     expect(run.collected.size).toBe(0)
   })
   it('BOSS 連戰從第一場開始，換回一般關卡就清掉', () => {
