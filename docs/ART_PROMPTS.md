@@ -571,6 +571,7 @@ Centered, filling about 80% of the image. Solid magenta (#FF00FF) background, no
 | `cog_orb.png` | 16×16 | 齒輪球（BOSS 變出來、可套） | `a small round brass cog ball (#D9A05B) with eight little gear teeth around it, a small iron-grey hub (#7D8BA8) in the middle and a white highlight; 1:1. Small and easy to recognize, because the player lassos it` |
 
 - **提示詞骨架**：同 §8.1 / §15 / §17（共用風格前綴 + `A single enemy character sprite for a 2D platformer, side view, facing right...` + 洋紅底、無陰影、無漸層、無文字）。
+- **發條海鷗例外**：採用 SVG 版（`art_src/compare/clockgull_claude_v2.svg` 輸出成洋紅底的 `art_src/enemies/clockgull.png`），Gemini 原圖留在 `art_src/compare/clockgull_gemini_raw.png`。改圖要改 SVG 再重新輸出，不要用 Gemini 圖蓋掉。
 - **檢查重點**：海鷗縮到 26 px 仍看得出發條鑰匙；齒輪兵的齒輪頭要有明顯鋸齒；布穀鳥朝右、貼底置中（碰撞盒約 56×44）；齒輪球和 W1 小雪球、W2 滾草球、W3 魔法球、W4 河豚球一樣是「小而可套」。
 - **對應 ROADMAP**：P10 W5 的「新敵人」「BOSS」在這四張放好並載入驗證前不打勾。
 
