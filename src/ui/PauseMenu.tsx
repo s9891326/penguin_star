@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { EventBus, Events } from '../bridge/EventBus'
+import { isTouchDevice } from '../game/systems/touch'
 import { useAppStore } from '../store/appStore'
 import { AbilityCodex } from './AbilityCodex'
+import { FullscreenButton } from './Fullscreen'
 import { SettingsPanel } from './SettingsPanel'
 
 /**
@@ -53,6 +55,7 @@ export function PauseMenu() {
             </button>
             <button onClick={() => setView('codex')}>能力圖鑑</button>
             <button onClick={() => setView('settings')}>設定</button>
+            {isTouchDevice() && <FullscreenButton />}
           </>
         ) : view === 'codex' ? (
           <AbilityCodex onBack={() => setView('main')} />

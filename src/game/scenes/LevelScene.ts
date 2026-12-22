@@ -57,6 +57,7 @@ import { DamageSystem } from '../systems/damage'
 import { burst, shockRing, snowfall } from '../systems/fx'
 import { formatHint, markHintSeen, shouldShowHint } from '../systems/hints'
 import { GameInput } from '../systems/input'
+import { isTouchDevice } from '../systems/touch'
 import { LIGHT, playerLight, WIND_SPEED } from '../systems/forest'
 import { resetRun, respawnPoint, run } from '../systems/levelRun'
 import { levelTrack, playTrack } from '../systems/music'
@@ -249,6 +250,10 @@ export class LevelScene extends Phaser.Scene {
   }
 
   preload() {
+    const onProgress = (v: number) => EventBus.emit(Events.LevelLoading, v)
+    this.load.on('progress', onProgress)
+    this.load.once('complete', () => this.load.off('progress', onProgress))
+
     const key = mapKey(this.levelName)
     const queueBackground = () => {
       const data = this.cache.tilemap.get(key)?.data as TiledMap | undefined
@@ -359,7 +364,9 @@ export class LevelScene extends Phaser.Scene {
     })
 
     void loadPenguinTextures(this.textures).then(() => {
-      if (!this.gone) this.buildPlayer()
+      if (this.gone) return
+      this.buildPlayer()
+      EventBus.emit(Events.LevelLoading, null)
     })
   }
 
@@ -403,6 +410,8 @@ export class LevelScene extends Phaser.Scene {
 
     run.elapsed += dt
     player.update(delta)
+    // 給冒煙測試（e2e/）讀位置用，正式版不會有
+    if (import.meta.env.DEV) document.body.dataset.penguin = `${Math.round(player.x)},${Math.round(player.feetY)}`
     this.damage?.update(dt)
     if (player.feetY > this.level.height + 48) this.startDeath(true) // 掉進深淵
 
@@ -1170,7 +1179,9 @@ export class LevelScene extends Phaser.Scene {
     useSessionStore
       .getState()
       .setHint(
-        zone && this.hintShown ? formatHint(zone.text, useSettingsStore.getState().keys) : null,
+        zone && this.hintShown
+          ? formatHint(zone.text, useSettingsStore.getState().keys, isTouchDevice())
+          : null,
       )
   }
 

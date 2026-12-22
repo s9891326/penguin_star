@@ -3,7 +3,9 @@ import { useAppStore } from '../store/appStore'
 import { openSlot } from '../store/flow'
 import { characterOf, latestSlotIndex } from '../store/progressLogic'
 import { useProgressStore } from '../store/progressStore'
+import { isTouchDevice } from '../game/systems/touch'
 import { CharacterPicker } from './CharacterPicker'
+import { FullscreenButton } from './Fullscreen'
 import { PenguinCanvas } from './PenguinCanvas'
 import { SettingsPanel } from './SettingsPanel'
 
@@ -30,6 +32,7 @@ export function TitleScreen() {
                 <button onClick={() => useAppStore.getState().go('slots')}>開始遊戲</button>
                 <button onClick={() => setView('character')}>選擇警長</button>
                 <button onClick={() => setView('settings')}>設定</button>
+                {isTouchDevice() && <FullscreenButton />}
               </>
             ) : view === 'character' ? (
               <CharacterPicker slot={slot} index={latest} onBack={() => setView('main')} />

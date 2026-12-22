@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore'
 import Phaser from 'phaser'
 import * as hatState from '../abilities/hatState'
 import { getAbility } from '../abilities/registry'
@@ -595,6 +596,7 @@ export class Player implements AbilityHost {
 
   /** 影子衝刺的殘影：同一個姿勢的半透明分身，很快淡掉。 */
   private leaveGhost() {
+    if (useSettingsStore.getState().lowFx) return
     const ghost = new PenguinRig(this.scene, this.rig.x, this.rig.y, this.palette)
     ghost.setFacing(this.facing > 0 ? 'right' : 'left').play('slide')
     ghost.speed = 0

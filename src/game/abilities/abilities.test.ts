@@ -208,7 +208,11 @@ function fakeHost(opts: { onFloor?: boolean; targets?: HitTarget[] } = {}) {
   // 特效用的假物件：任何方法都回傳自己
   const sprite: unknown = new Proxy({}, { get: () => () => sprite })
   const host: AbilityHost = {
-    scene: { add: { image: () => sprite, graphics: () => sprite }, tweens: { add() {} } } as never,
+    scene: {
+      add: { image: () => sprite, graphics: () => sprite },
+      tweens: { add() {} },
+      events: { once() {} },
+    } as never,
     x: 100,
     y: 100,
     facing: 1,

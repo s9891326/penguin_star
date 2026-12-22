@@ -13,6 +13,14 @@ interface SettingsState {
   /** 教學提示：第一次遇到某機制時顯示操作提示 */
   tutorialHints: boolean
   keys: KeyMap
+  /** 低特效模式：粒子減半，不畫雪花、煙塵、拖尾、殘影 */
+  lowFx: boolean
+  /** 觸控按鈕：不透明度、大小倍率、離畫面邊緣的距離（px） */
+  touchOpacity: number
+  touchScale: number
+  touchInset: number
+  setLowFx(on: boolean): void
+  setTouch(patch: Partial<Record<keyof typeof TOUCH_RANGE, number>>): void
   setVolume(v: number): void
   setScreenShake(on: boolean): void
   setReduceFlash(on: boolean): void
@@ -22,8 +30,14 @@ interface SettingsState {
   resetKeys(): void
 }
 
-const clamp01 = (v: unknown, fallback: number) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback
+export const TOUCH_RANGE = {
+  touchOpacity: [0.2, 1],
+  touchScale: [0.7, 1.5],
+  touchInset: [0, 80],
+} as const
+
+const clamp = (v: unknown, [min, max]: readonly [number, number], fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
 
 /** 設定（localStorage 持久化）。 */
 export const useSettingsStore = create<SettingsState>()(
@@ -34,6 +48,12 @@ export const useSettingsStore = create<SettingsState>()(
       reduceFlash: false,
       tutorialHints: true,
       keys: structuredClone(DEFAULT_KEYS),
+      lowFx: false,
+      touchOpacity: 0.6,
+      touchScale: 1,
+      touchInset: 24,
+      setLowFx: (lowFx) => set({ lowFx }),
+      setTouch: (patch) => set(patch),
       setVolume: (volume) => set({ volume }),
       setScreenShake: (screenShake) => set({ screenShake }),
       setReduceFlash: (reduceFlash) => set({ reduceFlash }),
@@ -55,13 +75,21 @@ export const useSettingsStore = create<SettingsState>()(
         reduceFlash: s.reduceFlash,
         tutorialHints: s.tutorialHints,
         keys: s.keys,
+        lowFx: s.lowFx,
+        touchOpacity: s.touchOpacity,
+        touchScale: s.touchScale,
+        touchInset: s.touchInset,
       }),
       // 壞掉或缺欄位的設定退回預設值
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<SettingsState>
         return {
           ...current,
-          volume: clamp01(p.volume, current.volume),
+          volume: clamp(p.volume, [0, 1], current.volume),
+          lowFx: typeof p.lowFx === 'boolean' ? p.lowFx : current.lowFx,
+          touchOpacity: clamp(p.touchOpacity, TOUCH_RANGE.touchOpacity, current.touchOpacity),
+          touchScale: clamp(p.touchScale, TOUCH_RANGE.touchScale, current.touchScale),
+          touchInset: clamp(p.touchInset, TOUCH_RANGE.touchInset, current.touchInset),
           screenShake: typeof p.screenShake === 'boolean' ? p.screenShake : current.screenShake,
           reduceFlash: typeof p.reduceFlash === 'boolean' ? p.reduceFlash : current.reduceFlash,
           tutorialHints:

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { COMMAND_LABELS, codeToKeyName, keyLabel, REBINDABLE } from '../game/systems/keyBindings'
 import type { Command } from '../game/systems/commandState'
-import { useSettingsStore } from '../store/settingsStore'
+import { isTouchDevice } from '../game/systems/touch'
+import { TOUCH_RANGE, useSettingsStore } from '../store/settingsStore'
+
+const TOUCH_SLIDERS = [
+  ['touchOpacity', '觸控按鈕不透明度'],
+  ['touchScale', '觸控按鈕大小'],
+  ['touchInset', '觸控按鈕離邊緣距離'],
+] as const
 
 /** 設定內容（音量、畫面晃動、減少閃爍、按鍵）。放在 .pause-card 裡；showKeys 控制要不要顯示按鍵設定。 */
 export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack: () => void }) {
@@ -16,6 +23,14 @@ export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack:
   const setTutorialHints = useSettingsStore((s) => s.setTutorialHints)
   const rebindKey = useSettingsStore((s) => s.rebindKey)
   const resetKeys = useSettingsStore((s) => s.resetKeys)
+  const lowFx = useSettingsStore((s) => s.lowFx)
+  const setLowFx = useSettingsStore((s) => s.setLowFx)
+  const touchSettings = {
+    touchOpacity: useSettingsStore((s) => s.touchOpacity),
+    touchScale: useSettingsStore((s) => s.touchScale),
+    touchInset: useSettingsStore((s) => s.touchInset),
+  }
+  const setTouch = useSettingsStore((s) => s.setTouch)
 
   const [listening, setListening] = useState<Command | null>(null)
   const [message, setMessage] = useState('')
@@ -76,6 +91,24 @@ export function SettingsPanel({ showKeys, onBack }: { showKeys: boolean; onBack:
         />
         <span>教學提示</span>
       </label>
+      <label className="row">
+        <input type="checkbox" checked={lowFx} onChange={(e) => setLowFx(e.target.checked)} />
+        <span>低特效模式（較舊的裝置）</span>
+      </label>
+      {isTouchDevice() &&
+        TOUCH_SLIDERS.map(([key, label]) => (
+          <label key={key}>
+            <span>{label}</span>
+            <input
+              type="range"
+              min={TOUCH_RANGE[key][0]}
+              max={TOUCH_RANGE[key][1]}
+              step={key === 'touchInset' ? 4 : 0.1}
+              value={touchSettings[key]}
+              onChange={(e) => setTouch({ [key]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
       {showKeys && (
         <div className="key-list">
           <h3>按鍵（點一下再按新的鍵，Esc 取消）</h3>

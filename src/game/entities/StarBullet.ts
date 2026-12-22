@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import { ART_SCALE } from '../art/artScale'
 import { ITEM_TEX } from '../art/enemyArt'
 import { FX } from '../art/fxTextures'
+import { useSettingsStore } from '../../store/settingsStore'
+import { acquireImage, releaseImage } from '../systems/pool'
 import { burst, shockRing, spriteFx } from '../systems/fx'
 import { tuning } from './playerTuning'
 import { overlaps, pointInRects } from './playerLogic'
@@ -34,8 +36,7 @@ export class StarBullet {
     this.dir = dir
     this.link = link
     this.walls = walls
-    this.star = scene.add
-      .image(x, y, ITEM_TEX.star)
+    this.star = acquireImage(scene, x, y, ITEM_TEX.star)
       .setScale(1.5 / ART_SCALE)
       .setDepth(6)
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.step, this)
@@ -48,7 +49,7 @@ export class StarBullet {
     s.rotation += this.dir * 12 * dt
     this.life -= dt
     this.trail -= dt
-    if (this.trail <= 0) {
+    if (this.trail <= 0 && !useSettingsStore.getState().lowFx) {
       this.trail = TRAIL_INTERVAL
       spriteFx(this.scene, FX.star, {
         x: s.x,
@@ -80,6 +81,6 @@ export class StarBullet {
 
   private destroy() {
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.step, this)
-    this.star.destroy()
+    releaseImage(this.star)
   }
 }

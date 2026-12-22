@@ -1034,3 +1034,155 @@ body,
   border-radius: 50%;
   background: #d9383a;
 }
+
+/* ───────── 觸控操作 ───────── */
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: bold 16px sans-serif;
+  color: #3a2a20;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touch-stick,
+.touch-pad {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #3a2a20;
+  border-radius: 50%;
+  background: #fff;
+  opacity: var(--touch-opacity);
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 2; /* 黑邊很窄時按鈕會疊到遊戲畫面上 */
+}
+
+.touch-pad:active {
+  background: #ffd54a;
+}
+
+.touch-stick,
+.touch-pad.jump,
+.touch-pad.action,
+.touch-pad.drop {
+  bottom: calc(var(--touch-inset) + env(safe-area-inset-bottom));
+}
+
+.touch-stick {
+  left: calc(var(--touch-inset) + env(safe-area-inset-left));
+  width: calc(110px * var(--touch-scale));
+  height: calc(110px * var(--touch-scale));
+}
+
+.touch-stick i {
+  width: 45%;
+  height: 45%;
+  border-radius: 50%;
+  background: #3a2a20;
+  pointer-events: none;
+}
+
+.touch-pad {
+  --size: calc(64px * var(--touch-scale));
+  width: var(--size);
+  height: var(--size);
+}
+
+.touch-pad.jump {
+  --size: calc(78px * var(--touch-scale));
+  right: calc(var(--touch-inset) + env(safe-area-inset-right));
+}
+
+.touch-pad.action {
+  right: calc(var(--touch-inset) + env(safe-area-inset-right) + 90px * var(--touch-scale));
+}
+
+.touch-pad.drop {
+  --size: calc(48px * var(--touch-scale));
+  right: calc(var(--touch-inset) + env(safe-area-inset-right) + 14px * var(--touch-scale));
+  margin-bottom: calc(92px * var(--touch-scale));
+  font-size: 13px;
+}
+
+.touch-pad.pause {
+  --size: 44px;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  font-size: 12px;
+}
+
+/* 搖桿佔住左下角，血條移到左上 */
+.app.touch .hud-player {
+  top: 10cqw;
+  bottom: auto;
+}
+
+/* ───────── 直式提示 ───────── */
+.rotate-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #0d1424;
+  color: #fff;
+  font: bold 20px sans-serif;
+}
+
+.rotate-prompt b {
+  font-size: 64px;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-prompt {
+    display: flex;
+  }
+}
+
+/* 矮螢幕（手機橫放）的設定卡片可以捲動 */
+.pause-card {
+  max-height: 96%;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* ───────── 載入畫面 ───────── */
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #0d1424;
+  color: #fff;
+  font: bold 16px sans-serif;
+}
+
+.loading-penguin {
+  width: 160px;
+  height: 160px;
+}
+
+.loading-track {
+  width: min(320px, 70%);
+  height: 14px;
+  border: 3px solid #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.loading-track div {
+  height: 100%;
+  background: #7bf0ff;
+}

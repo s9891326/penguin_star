@@ -2,11 +2,12 @@ import Phaser from 'phaser'
 import { useSettingsStore } from '../../store/settingsStore'
 import { COMMANDS, CommandState, emptyRaw } from './commandState'
 import type { Command } from './commandState'
+import { touch } from './touch'
 
 const STICK_DEADZONE = 0.4
 const START_BUTTON = 9
 
-/** 鍵盤 + 手把整合成抽象指令（GAME_DESIGN §4.1）。每幀開頭呼叫一次 update()。 */
+/** 鍵盤 + 手把 + 觸控整合成抽象指令（GAME_DESIGN §4.1）。每幀開頭呼叫一次 update()。 */
 export class GameInput {
   private state = new CommandState()
   private keys = {} as Record<Command, Phaser.Input.Keyboard.Key[]>
@@ -17,6 +18,7 @@ export class GameInput {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene
+    touch.reset()
     const kb = scene.input.keyboard
     const bindings = useSettingsStore.getState().keys // 設定裡改的按鍵，下次進關卡生效
     for (const c of COMMANDS) {
@@ -28,7 +30,7 @@ export class GameInput {
   update() {
     const raw = emptyRaw()
     const pad = this.scene.input.gamepad?.getPad(0)
-    for (const c of COMMANDS) raw[c] = this.keys[c].some((k) => k.isDown)
+    for (const c of COMMANDS) raw[c] = touch.held[c] || this.keys[c].some((k) => k.isDown)
 
     if (pad?.connected) {
       const x = pad.leftStick.x
@@ -42,6 +44,8 @@ export class GameInput {
       raw.drop ||= pad.Y
       raw.pause ||= pad.buttons[START_BUTTON]?.pressed ?? false
     }
+    for (const c of touch.taps) this.taps.add(c)
+    touch.taps.clear()
     this.state.update(raw, this.taps)
     this.taps = new Set()
   }

@@ -438,12 +438,12 @@
 
 ## P14 手機支援、效能、上線
 
-- [ ] 觸控操作（虛擬搖桿 + 按鈕，可調透明度/位置）
-- [ ] 直式畫面提示旋轉、全螢幕
-- [ ] 效能：物件池、貼圖烘焙成 spritesheet、低階裝置模式
-- [ ] 載入畫面與資源預載
-- [ ] Playwright 冒煙測試（開始遊戲 → 進入 W1-1 → 移動）
-- [ ] GitHub Actions 部署到 GitHub Pages
+- [x] 觸控操作（虛擬搖桿 + 按鈕，可調透明度/位置）— `ui/TouchControls.tsx`；用 Chrome 模擬手機驗證多指操作，**尚未在實機試玩**
+- [x] 直式畫面提示旋轉、全螢幕 — iPhone Safari 不支援網頁全螢幕，按鈕會自動隱藏
+- [ ] 效能：物件池、貼圖烘焙成 spritesheet、低階裝置模式 — 物件池（`systems/pool.ts`）與低特效模式已完成；**spritesheet 烘焙未做，待決定是否要做**
+- [x] 載入畫面與資源預載
+- [x] Playwright 冒煙測試（開始遊戲 → 進入 W1-1 → 移動）— `npm run e2e`（用本機的 Chrome，不在 CI 裡跑）
+- [x] GitHub Actions 部署到 GitHub Pages — push 到 `master` 自動部署到 https://s9891326.github.io/penguin_star/
 
 ```
 【P14 手機支援與上線】

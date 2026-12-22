@@ -22,4 +22,6 @@ export const Events = {
   Interlude: 'interlude',
   /** React -> Phaser：劇情播完了（參數同 Interlude） */
   InterludeDone: 'interlude-done',
+  /** LevelScene → UI：關卡素材載入進度 0~1；null = 可以玩了 */
+  LevelLoading: 'level-loading',
 } as const

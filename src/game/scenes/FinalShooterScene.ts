@@ -11,6 +11,7 @@ import { sfx } from '../systems/audio'
 import { burst } from '../systems/fx'
 import { DamageSystem } from '../systems/damage'
 import { GameInput } from '../systems/input'
+import { acquireImage, releaseImage } from '../systems/pool'
 import { run } from '../systems/levelRun'
 import { playTrack } from '../systems/music'
 import type { LevelResultData } from '../systems/levelRun'
@@ -207,8 +208,7 @@ export class FinalShooterScene extends Phaser.Scene {
       this.shotWait = SHOT_GAP
       sfx('spit')
       this.shots.push({
-        view: this.add
-          .image(at.x + 24, at.y - 8, 'shooter-shot')
+        view: acquireImage(this, at.x + 24, at.y - 8, 'shooter-shot')
           .setScale(1 / ART_SCALE)
           .setDepth(4),
         vx: SHOT_SPEED,
@@ -234,8 +234,7 @@ export class FinalShooterScene extends Phaser.Scene {
     const { x, y } = this.core
     const bullet = (angle: number, speed: number) =>
       this.hazards.push({
-        view: this.add
-          .image(x - 30, y, FX.dot)
+        view: acquireImage(this, x - 30, y, FX.dot)
           .setScale(11 / FX_SIZE)
           .setTint(0xd070ff)
           .setDepth(4),
@@ -253,8 +252,12 @@ export class FinalShooterScene extends Phaser.Scene {
     } else {
       for (let i = 0; i < cfg.rocks; i++)
         this.hazards.push({
-          view: this.add
-            .image(GAME_WIDTH + 30 + i * 60, 50 + Math.random() * 260, 'shooter-rock')
+          view: acquireImage(
+            this,
+            GAME_WIDTH + 30 + i * 60,
+            50 + Math.random() * 260,
+            'shooter-rock',
+          )
             .setScale(1 / ART_SCALE)
             .setDepth(4),
           vx: -90 - Math.random() * 50,
@@ -266,7 +269,7 @@ export class FinalShooterScene extends Phaser.Scene {
   }
 
   private updateShots(dt: number) {
-    for (const s of this.shots) {
+    this.shots = this.shots.filter((s) => {
       s.view.x += s.vx * dt
       s.view.angle += 400 * dt
       let spent = s.view.x > GAME_WIDTH + 10
@@ -279,15 +282,15 @@ export class FinalShooterScene extends Phaser.Scene {
         burst(this, s.view.x, s.view.y, { count: 4, colors: [0xd9b0ff, 0xffffff], spread: 16 })
         if (rock.hp === 0) {
           this.hazards.splice(this.hazards.indexOf(rock), 1)
-          rock.view.destroy()
+          releaseImage(rock.view)
         }
       } else if (Math.hypot(this.core.x - s.view.x, this.core.y - s.view.y) < CORE_RADIUS) {
         spent = true
         this.hitCore(s.view.x, s.view.y)
       }
-      if (spent) s.view.destroy()
-    }
-    this.shots = this.shots.filter((s) => s.view.active)
+      if (spent) releaseImage(s.view)
+      return !spent
+    })
   }
 
   /** 外殼合上時彈開；打開時扣血。 */
@@ -305,6 +308,7 @@ export class FinalShooterScene extends Phaser.Scene {
   }
 
   private updateHazards(ship: Phaser.GameObjects.Container, dt: number) {
+    const kept: Body[] = []
     for (const h of this.hazards) {
       h.view.x += h.vx * dt
       h.view.y += h.vy * dt
@@ -312,10 +316,11 @@ export class FinalShooterScene extends Phaser.Scene {
       const hit = Math.hypot(h.view.x - ship.x, h.view.y - ship.y + 8) < h.r + SHIP_RADIUS
       if (hit) this.damageSystem?.tryHit(-1)
       const gone = (hit && !h.hp) || h.view.x < -40 || h.view.y < -40 || h.view.y > GAME_HEIGHT + 40
-      if (gone) h.view.destroy()
+      if (gone) releaseImage(h.view)
+      else kept.push(h)
       if (this.done) return
     }
-    this.hazards = this.hazards.filter((h) => h.view.active)
+    this.hazards = kept
   }
 
   private onHit() {
@@ -337,7 +342,7 @@ export class FinalShooterScene extends Phaser.Scene {
     this.done = true
     sfx('bossBoom')
     useSessionStore.getState().setBoss(null)
-    for (const h of this.hazards) h.view.destroy()
+    for (const h of this.hazards) releaseImage(h.view)
     this.hazards = []
     this.core.setVisible(false)
     for (let i = 0; i < 8; i++)

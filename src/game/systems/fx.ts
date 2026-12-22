@@ -1,6 +1,8 @@
 import type Phaser from 'phaser'
+import { useSettingsStore } from '../../store/settingsStore'
 import { FX, FX_SIZE } from '../art/fxTextures'
 import type { FxKey } from '../art/fxTextures'
+import { acquireImage, releaseImage } from './pool'
 import { GAME_HEIGHT, GAME_WIDTH, SCREEN_X, SCREEN_Y } from '../view'
 
 export interface SpriteFx {
@@ -27,13 +29,14 @@ export interface SpriteFx {
   ease?: string
 }
 
+const lowFx = () => useSettingsStore.getState().lowFx
+
 /** 放一張特效貼圖，移動、縮放、淡出後自動消失。 */
 export function spriteFx(scene: Phaser.Scene, key: FxKey, o: SpriteFx) {
   const s = o.size / FX_SIZE
   const ratio = o.ratio ?? 1
   const grow = o.grow ?? 0.3
-  const img = scene.add
-    .image(o.x, o.y, key)
+  const img = acquireImage(scene, o.x, o.y, key)
     .setScale(s, s * ratio)
     .setTint(o.color ?? 0xffffff)
     .setAlpha(o.alpha ?? 1)
@@ -52,7 +55,7 @@ export function spriteFx(scene: Phaser.Scene, key: FxKey, o: SpriteFx) {
     alpha: { value: 0, ease: 'Cubic.easeIn' },
     duration: o.life * 1000,
     ease,
-    onComplete: () => img.destroy(),
+    onComplete: () => releaseImage(img),
   })
 }
 
@@ -79,8 +82,9 @@ export function burst(scene: Phaser.Scene, x: number, y: number, opts: BurstOpti
     life = 0.35,
     star = false,
   } = opts
-  for (let i = 0; i < count; i++) {
-    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.8
+  const n = lowFx() ? Math.ceil(count / 2) : count
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 * i) / n + Math.random() * 0.8
     const dist = spread * (0.5 + Math.random() * 0.7)
     spriteFx(scene, star ? FX.star : FX.dot, {
       x,
@@ -120,6 +124,7 @@ export function shockRing(
 
 /** 腳邊的煙塵：dir = 往哪邊飄（0 = 兩側各一團，落地用）。 */
 export function dust(scene: Phaser.Scene, x: number, feetY: number, dir: -1 | 0 | 1, size = 9) {
+  if (lowFx()) return
   for (const d of dir === 0 ? [-1, 1] : [dir])
     spriteFx(scene, FX.puff, {
       x: x + d * 5,
@@ -136,6 +141,7 @@ export function dust(scene: Phaser.Scene, x: number, feetY: number, dir: -1 | 0 
 
 /** 畫面上緩緩飄落的雪花（貼在鏡頭上，不隨地圖捲動）。 */
 export function snowfall(scene: Phaser.Scene, count = 34) {
+  if (lowFx()) return
   for (let i = 0; i < count; i++) {
     const near = Math.random() // 越近越大、越快
     const size = 1.6 + near * 3.2

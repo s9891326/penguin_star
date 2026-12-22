@@ -4,9 +4,22 @@ import type { Command } from './commandState'
 import { keyLabel } from './keyBindings'
 import type { KeyMap } from './keyBindings'
 
+/** 觸控裝置上的提示名稱：和 TouchControls 的按鈕 / 搖桿方向一致 */
+export const TOUCH_LABELS: Record<Command, string> = {
+  left: '←',
+  right: '→',
+  up: '↑',
+  down: '↓',
+  jump: '跳',
+  action: '動作',
+  drop: '丟帽',
+  pause: '暫停',
+}
+
 /** 教學提示文字裡的 {jump}、{action}… 換成目前設定的按鍵名稱（取第一個鍵）。純函式。 */
-export function formatHint(text: string, keys: KeyMap): string {
+export function formatHint(text: string, keys: KeyMap, onTouch = false): string {
   return text.replace(/\{(\w+)\}/g, (whole, command: string) => {
+    if (onTouch) return TOUCH_LABELS[command as Command] ?? whole
     const name = keys[command as Command]?.[0]
     return name ? keyLabel(name) : whole
   })

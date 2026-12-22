@@ -4,6 +4,8 @@ import { PhaserGame } from './game/PhaserGame'
 import { playTrack } from './game/systems/music'
 import { useAppStore } from './store/appStore'
 import { LevelScreen } from './ui/LevelScreen'
+import { Preloader } from './ui/Preloader'
+import { RotatePrompt } from './ui/RotatePrompt'
 import { SaveSlots } from './ui/SaveSlots'
 import { TitleScreen } from './ui/TitleScreen'
 import { WorldMap } from './ui/WorldMap'
@@ -32,7 +34,14 @@ export default function App() {
     )
   }
   if (dev === 'boot') return <Game />
-  return <Screens />
+  return (
+    <>
+      <Preloader>
+        <Screens />
+      </Preloader>
+      <RotatePrompt />
+    </>
+  )
 }
 
 /** 正式流程：標題 → 選存檔 → 世界地圖 → 關卡 → 結算 → 世界地圖 */
