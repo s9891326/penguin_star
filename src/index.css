@@ -147,11 +147,10 @@ body,
 /* ───────── 遊戲畫面疊層（HUD / 暫停選單）：貼齊 16:9 畫布 ───────── */
 .game-frame {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
+  margin: auto; /* 不用 transform 置中：落在半個像素時，border-image 的拼接處會露出細線 */
   width: min(100%, calc(100vh * 16 / 9));
-  aspect-ratio: 16 / 9;
-  transform: translate(-50%, -50%);
+  height: min(100%, calc(100vw * 9 / 16));
   container-type: inline-size;
   pointer-events: none;
   font-family: sans-serif;
@@ -302,8 +301,10 @@ body,
 .trial-board.map-trial {
   position: absolute;
   bottom: 8.9cqw;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 1.2cqw;
@@ -617,8 +618,14 @@ body,
   font-size: 2.1cqw;
 }
 
+/* 緞帶照原圖比例；字對齊緞帶中段（在圖的上半部） */
 .pause-card.result-card h2 {
-  padding: 0.7cqw 8cqw 1.1cqw;
+  box-sizing: border-box;
+  align-self: center;
+  flex-shrink: 0;
+  width: 25cqw;
+  aspect-ratio: 662 / 219;
+  padding-top: 1.3cqw;
   font-size: 2.8cqw;
   background: url('/art/ui/ribbon.webp') center / 100% 100% no-repeat;
   color: #fff;
@@ -712,17 +719,6 @@ body,
   background-image: url('/art/ui/settings.webp');
 }
 
-.title-screen .title-menu.wide {
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.title-screen.view-character .title-menu.wide {
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-
 /* 標準字在圖上，這個標題只給螢幕閱讀器 */
 .title-heading {
   position: absolute;
@@ -779,17 +775,19 @@ body,
   transform: translateY(-50%);
 }
 
-/* 選角與設定面板（世界地圖的選角面板也用，位置見 .wide） */
+/* 選角與設定面板（世界地圖的選角面板也用）：畫面正中央 */
 .title-menu {
   position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
   max-height: 52cqw;
   overflow-y: auto;
   min-width: 28cqw;
 }
 
 .title-menu.wide {
-  top: 2cqw;
-  right: 6cqw;
   padding-top: 1.2cqw;
   padding-bottom: 1.2cqw;
 }
@@ -837,6 +835,11 @@ body,
 .slot-card.empty {
   border-image-source: url('/art/ui/panel_grey.webp');
   color: #fff;
+}
+
+/* 三張卡的按鈕都靠下對齊 */
+.slot-card button:first-of-type {
+  margin-top: auto;
 }
 
 .slot-card small {
@@ -1010,9 +1013,11 @@ body,
 
 .map-info {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: 1.5cqw;
-  transform: translateX(-50%);
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 2cqw;
@@ -1306,8 +1311,8 @@ body,
 /* 黑企鵝通關標記：節點右上角的紅領巾色小圓點 */
 .map-black-mark {
   position: absolute;
-  top: -0.6cqw;
-  right: -0.6cqw;
+  top: -0.25cqw;
+  right: -0.25cqw;
   width: 1.6cqw;
   height: 1.6cqw;
   border: 0.3cqw solid #2b2d3a;

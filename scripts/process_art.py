@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art_src"
@@ -44,18 +44,22 @@ DRAWN_PARTS = [
 ]  # fmt: skip
 DRAWN_RECOLOR = {"black_body": "blue_body", "black_wing": "blue_wing"}
 
+# 帽沿下緣：帽子和頭在這條線切開，切口要補描邊
+HAT_CUT = [
+    (252, 512), (268, 470), (283, 440), (298, 420), (320, 408), (355, 399), (430, 396), (530, 401),
+    (630, 412), (680, 417), (750, 413), (768, 418), (775, 440), (780, 445),
+]  # fmt: skip
+
 # 名稱 → (立繪, 畫布框, 遮罩圖形)。圖形：多邊形是點的清單，橢圓是 (cx, cy, rx, ry)
 PORTRAIT_PARTS = {
     # 帽子上半靠去背，多邊形只要沿著帽沿下緣切開頭部
     "blue_hat_cowboy": ("blue_normal", (130, 105, 895, 535), [[
-        (130, 105), (130, 480), (220, 525), (252, 512), (268, 470), (283, 440), (298, 420), (320, 408),
-        (355, 399), (430, 396), (530, 401), (630, 412), (680, 417), (750, 413), (768, 418), (775, 440),
-        (782, 449), (830, 421), (895, 390), (895, 105),
+        (130, 105), (130, 480), (220, 525), *HAT_CUT, (830, 421), (895, 390), (895, 105),
     ]]),
     "blue_badge": ("blue_normal", (641, 783, 777, 923), [
         (705, 795, 13, 13), (656, 842, 13, 13), (763, 833, 13, 13), (682, 908, 13, 13), (751, 903, 13, 13),
-        [(705, 795), (730, 824), (763, 833), (742, 864), (751, 903), (716, 887), (682, 908), (684, 868),
-         (656, 842), (688, 828)],
+        [(705, 795), (737, 813), (763, 833), (755, 868), (751, 903), (718, 900), (682, 908), (672, 874),
+         (656, 842), (679, 818)],
     ]),
     "shared_eyes_open": ("blue_normal", (400, 470, 790, 620), [(474.5, 545, 45, 51), (716, 539, 35.5, 47.5)]),
     "shared_beak_closed": ("blue_normal", (534, 544, 690, 679), [[
@@ -69,6 +73,8 @@ PORTRAIT_PARTS = {
         (543, 616),
     ]]),
 }  # fmt: skip
+# 這些部件四周有完整的深色描邊：圖形只圈出大概範圍，邊緣沿描邊外側裁
+INK_EDGED = {"blue_badge", "shared_beak_closed", "shared_beak_open"}
 # 笑眼是白底上的深色線條，依明暗去背（左右各一個框）
 HAPPY_EYES = ("blue_happy", (400, 470, 790, 620), [(424, 518, 526, 572), (682, 516, 758, 567)])
 EYE_INK = (59, 42, 34)
@@ -263,6 +269,21 @@ def shape_mask(box, shapes) -> Image.Image:
     return mask.resize((x1 - x0, y1 - y0), Image.LANCZOS)
 
 
+def cut_along_ink(raw: Image.Image, area: Image.Image) -> Image.Image:
+    """沿深色描邊的外側裁下部件：從畫布外圍淹進來，碰到描邊為止；area（往外放寬）擋掉連到描邊的其他線條。"""
+    k = 4
+    big = raw.resize((raw.width * k, raw.height * k), Image.LANCZOS)
+    light = big.convert("L").point(lambda v: 255 if v > 85 else 0)
+    near = area.resize(big.size).filter(ImageFilter.MaxFilter(3 * k + 1)).point(lambda v: 255 if v > 127 else 0)
+    padded = Image.new("L", (big.width + 2, big.height + 2), 255)
+    padded.paste(ImageChops.lighter(light, ImageChops.invert(near)), (1, 1))
+    ImageDraw.floodfill(padded, (0, 0), 128)
+    outside = padded.crop((1, 1, big.width + 1, big.height + 1)).point(lambda v: 255 if v == 128 else 0)
+    big.paste(EYE_INK, mask=outside)  # 縮小時邊緣混到的是描邊色，不是臉的白或藍
+    big.putalpha(ImageChops.invert(outside))
+    return big.resize(raw.size, Image.LANCZOS)
+
+
 def process_portrait(only: str | None) -> list[str]:
     missing = set()
 
@@ -276,8 +297,18 @@ def process_portrait(only: str | None) -> list[str]:
     for name, (source, box, shapes) in PORTRAIT_PARTS.items():
         if (only and only not in name) or not (raw := portrait(source)):
             continue
-        im = key_magenta(raw.crop(box))
-        im.putalpha(ImageChops.multiply(im.getchannel("A"), shape_mask(box, shapes)))
+        if name in INK_EDGED:
+            im = cut_along_ink(raw.crop(box), shape_mask(box, shapes))
+        else:
+            im = key_magenta(raw.crop(box))
+            im.putalpha(ImageChops.multiply(im.getchannel("A"), shape_mask(box, shapes)))
+        if name == "blue_hat_cowboy":
+            k = 4
+            line = Image.new("L", (im.width * k, im.height * k), 0)
+            pts = [((x - box[0]) * k, (y - box[1]) * k) for x, y in HAT_CUT]
+            ImageDraw.Draw(line).line(pts, fill=255, width=12 * k, joint="curve")
+            line = line.resize(im.size, Image.LANCZOS)
+            im.alpha_composite(Image.merge("RGBA", [*(Image.new("L", im.size, c) for c in EYE_INK), line]))
         save(cap_side(im), OUT / "penguin" / f"{name}.png")
 
     source, box, eyes = HAPPY_EYES

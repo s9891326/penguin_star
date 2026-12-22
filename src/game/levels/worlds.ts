@@ -95,9 +95,9 @@ const NODES_PER_WORLD = LEVELS_PER_WORLD + 1
 const ROW_TOP = [8, 46]
 const ROW_HEIGHT = 36
 
-/** 世界區塊在地圖上的位置：3 欄 × 2 列的蛇形（第二列由右往左走）；隱藏世界在地圖背面，自己一整塊。 */
+/** 世界區塊在地圖上的位置：3 欄 × 2 列的蛇形（第二列由右往左走）；隱藏世界在地圖背面，節點要落在 map_dark 圖上的陸地。 */
 export function worldRegion(world: number): { x: number; y: number; w: number; h: number } {
-  if (world === HIDDEN_WORLD) return { x: 12, y: 18, w: 76, h: 56 }
+  if (world === HIDDEN_WORLD) return { x: 24, y: 19, w: 52, h: 54 }
   const i = world - 1
   const row = Math.floor(i / COLS)
   const col = row % 2 === 0 ? i % COLS : COLS - 1 - (i % COLS)
