@@ -148,10 +148,9 @@ export class Player implements AbilityHost {
     this.shieldOn = true
   }
 
-  /** 被移動平台（礦車）、風、水流帶著走：位移 (dx, dy)，外觀同步。 */
+  /** 被風、水流帶著走：位移 (dx, dy)，外觀同步。 */
   nudge(dx: number, dy = 0) {
-    this.zone.x += dx
-    this.zone.y += dy
+    // 只改 body：幀末 postUpdate 會把 body 這一幀的位移加到 zone，兩邊都改就會推成兩倍
     this.body.position.x += dx
     this.body.position.y += dy
     this.body.updateCenter()

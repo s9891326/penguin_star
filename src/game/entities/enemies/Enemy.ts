@@ -30,6 +30,8 @@ export interface EnemyContext {
 
 export interface EnemyDef {
   texture: string
+  /** 圖放大幾倍（預設 1；小頭目沿用一般敵人的圖放大） */
+  scale?: number
   /** 碰撞盒大小（貼底、水平置中） */
   w: number
   h: number
@@ -60,6 +62,8 @@ export abstract class Enemy implements Grabbable {
   protected dir: 1 | -1 = -1
   protected held = false
   private readonly patrol: [number, number]
+  /** 貼圖像素 / 世界單位 */
+  private readonly texel: number
   private hp: number
   private knock = 0
   /** 擺動動畫的相位（走越快擺越快）；每隻錯開 */
@@ -75,17 +79,18 @@ export abstract class Enemy implements Grabbable {
     this.ctx = ctx
     this.def = def
     this.patrol = patrol
+    this.texel = ART_SCALE / (def.scale ?? 1)
     this.abilityId = def.abilityId
     this.hp = def.hp
     const { scene } = ctx
     this.sprite = scene.physics.add
       .sprite(x, feetY, def.texture)
       .setDepth(4)
-      .setScale(1 / ART_SCALE)
+      .setScale(1 / this.texel)
     ctx.group.add(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     // 碰撞盒以貼圖像素計（會跟著 sprite 縮放）
-    const [w, h] = [def.w * ART_SCALE, def.h * ART_SCALE]
+    const [w, h] = [def.w * this.texel, def.h * this.texel]
     this.body.setSize(w, h)
     this.body.setOffset((this.sprite.width - w) / 2, this.sprite.height - h)
     this.body.setCollideWorldBounds(true)
@@ -124,16 +129,16 @@ export abstract class Enemy implements Grabbable {
     const moving = Math.min(1, Math.abs(this.body.velocity.x) / 20)
     const hit = this.knock / KNOCK_TIME
     const squash = Math.sin(this.sway * 2) * 0.035 - hit * 0.22
-    s.setScale((1 - squash) / ART_SCALE, (1 + squash) / ART_SCALE)
-    s.y += (s.height / ART_SCALE / 2) * -squash // 腳底不動
+    s.setScale((1 - squash) / this.texel, (1 + squash) / this.texel)
+    s.y += (s.height / this.texel / 2) * -squash // 腳底不動
     s.angle = this.held ? Math.sin(this.sway) * 8 : Math.sin(this.sway) * 5 * moving
   }
 
   endPose() {
     if (!this.alive) return
     const s = this.sprite
-    s.y += (s.height / ART_SCALE / 2) * (s.scaleY * ART_SCALE - 1)
-    s.setScale(1 / ART_SCALE)
+    s.y += (s.height / this.texel / 2) * (s.scaleY * this.texel - 1)
+    s.setScale(1 / this.texel)
     s.angle = 0
   }
 

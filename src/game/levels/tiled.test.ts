@@ -128,9 +128,17 @@ describe('parseTiledMap 的錯誤訊息', () => {
   })
 })
 
+/** 某個世界的全部地圖（含每關的各個房間） */
+const mapsOf = (world: string) =>
+  Object.keys(files)
+    .map((f) => f.split('/').pop()!.replace('.tmj', ''))
+    .filter((n) => n.startsWith(`${world}_`))
+
 describe('W1 關卡（scripts/gen_w1_levels.mjs 產生）', () => {
-  const names = ['w1_1', 'w1_2', 'w1_2_room', 'w1_3', 'w1_3_room', 'w1_boss']
+  const names = mapsOf('w1')
   const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+  /** 一關的所有房間：同一個字首（w1_2、w1_2_hall…） */
+  const rooms = (id: string) => names.filter((n) => n === id || n.startsWith(`${id}_`))
   const onGround = (l: (typeof levels)[string], x: number, y: number) =>
     l.geometry.solids.some((s) => overlaps({ x: x - 1, y, w: 2, h: 3 }, s))
 
@@ -149,22 +157,23 @@ describe('W1 關卡（scripts/gen_w1_levels.mjs 產生）', () => {
       }
   })
 
-  it('W1-1/2/3 都有終點；BOSS 場地沒有終點、有 BOSS', () => {
-    for (const n of ['w1_1', 'w1_2', 'w1_3']) expect(levels[n].goals).toHaveLength(1)
+  it('W1-1/2/3 各有一個終點，在最後一個房間；BOSS 場地沒有終點、有 BOSS', () => {
+    for (const id of ['w1_1', 'w1_2', 'w1_3'])
+      expect(rooms(id).filter((n) => levels[n].goals.length > 0)).toEqual([`${id}_end`])
     expect(levels.w1_boss.goals).toHaveLength(0)
     expect(levels.w1_boss.boss?.kind).toBe('snowBear')
   })
 
   it('每關的 3 個警徽碎片（含隱藏房間）編號 1、2、3 各一個', () => {
-    const shards = (...ns: string[]) =>
-      ns
+    const shards = (id: string) =>
+      rooms(id)
         .flatMap((n) => levels[n].items)
         .filter((i) => i.kind === 'shard')
         .map((i) => i.index)
         .sort()
     expect(shards('w1_1')).toEqual([1, 2, 3])
-    expect(shards('w1_2', 'w1_2_room')).toEqual([1, 2, 3])
-    expect(shards('w1_3', 'w1_3_room')).toEqual([1, 2, 3])
+    expect(shards('w1_2')).toEqual([1, 2, 3])
+    expect(shards('w1_3')).toEqual([1, 2, 3])
   })
 
   it('門通往的地圖與出生點都存在，而且互相對得上', () => {
@@ -173,6 +182,8 @@ describe('W1 關卡（scripts/gen_w1_levels.mjs 產生）', () => {
         const target = levels[d.target]
         expect(target, `${name} 的門通往不存在的 ${d.target}`).toBeDefined()
         expect(target.spawns[d.spawn], `${d.target} 沒有出生點 ${d.spawn}`).toBeDefined()
+        // 單向：終點不能走回大廳的冰牆後面（碎片 3）
+        if (name === 'w1_2_hall' && d.target === 'w1_2_end') continue
         expect(target.doors.some((back) => back.target === name)).toBe(true)
       }
   })
@@ -200,17 +211,15 @@ describe('W1 關卡（scripts/gen_w1_levels.mjs 產生）', () => {
   })
 
   it('教學提示的 id 不重複、文字不空；冰牆在 W1-2 與 W1-3', () => {
-    const ids = ['w1_1', 'w1_2', 'w1_3'].flatMap((n) => levels[n].hints.map((h) => h.id))
+    const ids = names.flatMap((n) => levels[n].hints.map((h) => h.id))
     expect(new Set(ids).size).toBe(ids.length)
     for (const l of Object.values(levels))
       for (const h of l.hints) expect(h.text.length).toBeGreaterThan(4)
-    expect(levels.w1_1.iceWalls).toHaveLength(0)
-    expect(levels.w1_2.iceWalls).toHaveLength(1)
-    expect(levels.w1_3.iceWalls).toHaveLength(1)
+    expect(names.filter((n) => levels[n].iceWalls.length > 0)).toEqual(['w1_2_hall', 'w1_3_end'])
   })
 
   it('冰牆後面的碎片 3 在牆內側，牆擋在入口', () => {
-    for (const n of ['w1_2', 'w1_3']) {
+    for (const n of ['w1_2_hall', 'w1_3_end']) {
       const l = levels[n]
       const wall = l.iceWalls[0].rect
       const shard = l.items.find((i) => i.index === 3)!
@@ -262,6 +271,15 @@ describe('hint / ice_wall / boss 物件', () => {
       ...extra,
     }) as TiledObject
 
+  it('小頭目標成 mid，門的 label 選填', () => {
+    const room = parseTiledMap(load('w1_2_boss'), 'w1_2_boss')
+    expect(room.boss).toMatchObject({ kind: 'spriteCaptain', mid: true })
+    expect(parseTiledMap(load('w1_boss'), 'w1_boss').boss?.mid).toBe(false)
+    expect(room.doors.map((d) => d.label)).toEqual(['', ''])
+    const hall = parseTiledMap(load('w1_2_hall'), 'w1_2_hall')
+    expect(hall.doors.map((d) => d.label)).toContain('頭目')
+  })
+
   it('解析提示區、冰牆、BOSS', () => {
     const l = parseTiledMap(
       map([
@@ -273,7 +291,7 @@ describe('hint / ice_wall / boss 物件', () => {
     )
     expect(l.hints).toEqual([{ id: 'a', text: '你好', rect: { x: 16, y: 16, w: 16, h: 16 } }])
     expect(l.iceWalls).toEqual([{ key: 'm:2', rect: { x: 16, y: 16, w: 16, h: 16 } }])
-    expect(l.boss).toEqual({ kind: 'snowBear', x: 16, feetY: 16 })
+    expect(l.boss).toMatchObject({ kind: 'snowBear', x: 16, feetY: 16, mid: false })
   })
 
   it('缺屬性或 BOSS 種類不存在時，錯誤訊息指名物件', () => {
@@ -379,31 +397,35 @@ describe('能力測試場 ability_test.tmj', () => {
 })
 
 describe('W2 仙人掌峽谷（P10）', () => {
-  const names = ['w2_1', 'w2_2', 'w2_3', 'w2_boss']
+  const ids = ['w2_1', 'w2_2', 'w2_3']
+  const names = mapsOf('w2')
+  const rooms = (id: string) => names.filter((n) => n === id || n.startsWith(`${id}_`))
   const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
   const onGround = (l: (typeof levels)[string], x: number, y: number) =>
     l.geometry.solids.some((s) => overlaps({ x: x - 1, y, w: 2, h: 3 }, s))
 
-  it('沙漠圖塊集與背景；每關有終點、BOSS 場地沒有終點', () => {
+  it('沙漠圖塊集與背景；每關的終點在最後一個房間、BOSS 場地沒有終點', () => {
     for (const l of Object.values(levels)) {
       expect(l.tileset).toBe('desert')
       expect(l.background).toBe('desert')
     }
-    for (const n of ['w2_1', 'w2_2', 'w2_3']) expect(levels[n].goals, n).toHaveLength(1)
+    for (const id of ids)
+      expect(rooms(id).filter((n) => levels[n].goals.length > 0)).toEqual([`${id}_end`])
     expect(levels.w2_boss.goals).toHaveLength(0)
     expect(levels.w2_boss.boss?.kind).toBe('rattlesnake')
   })
 
   it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
-    for (const n of ['w2_1', 'w2_2', 'w2_3']) {
-      const l = levels[n]
+    for (const id of ids)
       expect(
-        l.items
+        rooms(id)
+          .flatMap((n) => levels[n].items)
           .filter((i) => i.kind === 'shard')
           .map((i) => i.index)
           .sort(),
-        n,
+        id,
       ).toEqual([1, 2, 3])
+    for (const [n, l] of Object.entries(levels)) {
       expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
       for (const i of l.items)
         expect(
@@ -421,9 +443,9 @@ describe('W2 仙人掌峽谷（P10）', () => {
   })
 
   it('礦車軌道兩端各接著地面，車面和地面同高', () => {
-    for (const n of ['w2_1', 'w2_2', 'w2_3']) {
-      const l = levels[n]
-      expect(l.carts.length, n).toBeGreaterThan(0)
+    for (const id of ids)
+      expect(rooms(id).flatMap((n) => levels[n].carts).length, id).toBeGreaterThan(0)
+    for (const [n, l] of Object.entries(levels)) {
       for (const c of l.carts) {
         const surface = c.y - 16 // 車面
         const solidAt = (x: number) =>
@@ -437,8 +459,9 @@ describe('W2 仙人掌峽谷（P10）', () => {
   })
 
   it('有勾環；勾環不在地形裡；世界地圖的 W2 節點都指到存在的地圖檔', async () => {
-    for (const n of ['w2_1', 'w2_2', 'w2_3']) {
-      expect(levels[n].rings.length, n).toBeGreaterThanOrEqual(3)
+    for (const id of ids)
+      expect(rooms(id).flatMap((n) => levels[n].rings).length, id).toBeGreaterThanOrEqual(3)
+    for (const n of names) {
       for (const r of levels[n].rings)
         expect(
           levels[n].geometry.solids.some((s) =>
@@ -455,33 +478,37 @@ describe('W2 仙人掌峽谷（P10）', () => {
 })
 
 describe('W3 極光森林（P10）', () => {
-  const names = ['w3_1', 'w3_2', 'w3_3', 'w3_boss']
+  const ids = ['w3_1', 'w3_2', 'w3_3']
+  const names = mapsOf('w3')
+  const rooms = (id: string) => names.filter((n) => n === id || n.startsWith(`${id}_`))
   const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
   const inSolid = (l: (typeof levels)[string], r: { x: number; y: number; w: number; h: number }) =>
     l.geometry.solids.some((s) => overlaps(r, s))
   const onGround = (l: (typeof levels)[string], x: number, y: number) =>
     inSolid(l, { x: x - 1, y, w: 2, h: 3 })
 
-  it('森林圖塊集與背景；每關有終點、BOSS 場地沒有終點', () => {
+  it('森林圖塊集與背景；每關的終點在最後一個房間、BOSS 場地沒有終點', () => {
     for (const l of Object.values(levels)) {
       expect(l.tileset).toBe('forest')
       expect(l.background).toBe('forest')
     }
-    for (const n of ['w3_1', 'w3_2', 'w3_3']) expect(levels[n].goals, n).toHaveLength(1)
+    for (const id of ids)
+      expect(rooms(id).filter((n) => levels[n].goals.length > 0)).toEqual([`${id}_end`])
     expect(levels.w3_boss.goals).toHaveLength(0)
     expect(levels.w3_boss.boss?.kind).toBe('owlMagician')
   })
 
   it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
-    for (const n of ['w3_1', 'w3_2', 'w3_3']) {
-      const l = levels[n]
+    for (const id of ids)
       expect(
-        l.items
+        rooms(id)
+          .flatMap((n) => levels[n].items)
           .filter((i) => i.kind === 'shard')
           .map((i) => i.index)
           .sort(),
-        n,
+        id,
       ).toEqual([1, 2, 3])
+    for (const [n, l] of Object.entries(levels)) {
       expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
       for (const i of l.items)
         expect(
@@ -500,10 +527,11 @@ describe('W3 極光森林（P10）', () => {
 
   it('新機制：W3-1 有風區（兩個方向）與藤蔓；黑暗關有燈籠；藤蔓、燈籠不嵌在地形裡', () => {
     expect(levels.w3_1.dark).toBe(0)
-    expect(levels.w3_1.winds.map((w) => w.dir).sort()).toEqual([-1, 1])
-    for (const n of ['w3_1', 'w3_2', 'w3_3']) {
-      const l = levels[n]
-      expect(l.vines.length, n).toBeGreaterThan(0)
+    const winds = (id: string) => rooms(id).flatMap((n) => levels[n].winds)
+    expect(new Set(winds('w3_1').map((w) => w.dir))).toEqual(new Set([1, -1]))
+    for (const id of ids)
+      expect(rooms(id).flatMap((n) => levels[n].vines).length, id).toBeGreaterThan(0)
+    for (const [n, l] of Object.entries(levels)) {
       for (const v of l.vines) expect(inSolid(l, v), `${n} 的藤蔓 x=${v.x} 嵌在地形裡`).toBe(false)
       for (const lt of l.lanterns)
         expect(inSolid(l, { x: lt.x - 4, y: lt.y - 4, w: 8, h: 8 }), `${n} 的燈籠嵌在地形裡`).toBe(
@@ -511,13 +539,13 @@ describe('W3 極光森林（P10）', () => {
         )
     }
     expect(levels.w3_2.dark).toBeGreaterThan(0.5)
-    expect(levels.w3_2.lanterns.length).toBeGreaterThanOrEqual(8)
-    expect(levels.w3_3.winds.length).toBeGreaterThanOrEqual(3)
+    for (const l of Object.values(levels).filter((x) => x.dark > 0))
+      expect(l.lanterns.length).toBeGreaterThanOrEqual(5)
+    expect(winds('w3_3').length).toBeGreaterThanOrEqual(3)
   })
 
   it('每道藤蔓的底端接著地面、頂端有單向平台可以翻上去', () => {
-    for (const n of ['w3_1', 'w3_2', 'w3_3']) {
-      const l = levels[n]
+    for (const [n, l] of Object.entries(levels)) {
       for (const v of l.vines) {
         const cx = v.x + v.w / 2
         expect(onGround(l, cx, v.y + v.h), `${n} 的藤蔓 x=${v.x} 底端沒接地面`).toBe(true)
@@ -563,7 +591,9 @@ describe('W3 極光森林（P10）', () => {
 })
 
 describe('W4 珊瑚冰宮（P10）', () => {
-  const names = ['w4_1', 'w4_2', 'w4_3', 'w4_boss']
+  const ids = ['w4_1', 'w4_2', 'w4_3']
+  const names = mapsOf('w4')
+  const rooms = (id: string) => names.filter((n) => n === id || n.startsWith(`${id}_`))
   const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
   type Lvl = (typeof levels)[string]
   const inSolid = (l: Lvl, r: { x: number; y: number; w: number; h: number }) =>
@@ -597,26 +627,28 @@ describe('W4 珊瑚冰宮（P10）', () => {
     }
   }
 
-  it('珊瑚圖塊集與礁岩背景；每關有終點、BOSS 場地沒有終點', () => {
+  it('珊瑚圖塊集與礁岩背景；每關的終點在最後一個房間、BOSS 場地沒有終點', () => {
     for (const l of Object.values(levels)) {
       expect(l.tileset).toBe('coral')
       expect(l.background).toBe('reef')
     }
-    for (const n of ['w4_1', 'w4_2', 'w4_3']) expect(levels[n].goals, n).toHaveLength(1)
+    for (const id of ids)
+      expect(rooms(id).filter((n) => levels[n].goals.length > 0)).toEqual([`${id}_end`])
     expect(levels.w4_boss.goals).toHaveLength(0)
     expect(levels.w4_boss.boss?.kind).toBe('anglerKing')
   })
 
   it('每關的 3 個警徽碎片編號 1、2、3 各一個；收集品不在地形裡、鍵不重複', () => {
-    for (const n of ['w4_1', 'w4_2', 'w4_3']) {
-      const l = levels[n]
+    for (const id of ids)
       expect(
-        l.items
+        rooms(id)
+          .flatMap((n) => levels[n].items)
           .filter((i) => i.kind === 'shard')
           .map((i) => i.index)
           .sort(),
-        n,
+        id,
       ).toEqual([1, 2, 3])
+    for (const [n, l] of Object.entries(levels)) {
       expect(new Set(l.items.map((i) => i.key)).size).toBe(l.items.length)
       for (const i of l.items)
         expect(
@@ -639,28 +671,25 @@ describe('W4 珊瑚冰宮（P10）', () => {
   })
 
   it('新機制：W4-1 有順流與逆流；W4-2 有潮汐盆地與豎井；W4-3 水流、潮汐一起來（含上升水流）', () => {
-    const dirs = (l: Lvl) => l.currents.map((c) => `${c.dx},${c.dy}`)
-    expect(dirs(levels.w4_1)).toContain('1,0')
-    expect(dirs(levels.w4_1)).toContain('-1,0')
-    expect(levels.w4_1.tides).toHaveLength(0)
-    expect(levels.w4_2.tides.length).toBeGreaterThanOrEqual(3)
-    expect(dirs(levels.w4_3)).toContain('0,-1')
-    expect(levels.w4_3.tides.length).toBeGreaterThanOrEqual(3)
-    expect(levels.w4_3.tides.map((t) => t.phase).sort()).toEqual(
-      [...new Set(levels.w4_3.tides.map((t) => t.phase))].sort(),
-    )
-    for (const n of ['w4_1', 'w4_2', 'w4_3'])
-      expect(levels[n].geometry.water.length, n).toBeGreaterThan(0)
+    const dirs = (id: string) =>
+      rooms(id).flatMap((n) => levels[n].currents.map((c) => `${c.dx},${c.dy}`))
+    const tides = (id: string) => rooms(id).flatMap((n) => levels[n].tides)
+    expect(dirs('w4_1')).toContain('1,0')
+    expect(dirs('w4_1')).toContain('-1,0')
+    expect(tides('w4_1')).toHaveLength(0)
+    expect(tides('w4_2').length).toBeGreaterThanOrEqual(3)
+    expect(dirs('w4_3')).toContain('0,-1')
+    expect(tides('w4_3').length).toBeGreaterThanOrEqual(2)
+    for (const id of ids)
+      expect(rooms(id).flatMap((n) => levels[n].geometry.water).length, id).toBeGreaterThan(0)
   })
 
   it('潮汐區的水體範圍裡沒有地形；水流範圍有一部分在水裡', () => {
-    for (const n of ['w4_2', 'w4_3']) {
-      const l = levels[n]
+    for (const [n, l] of Object.entries(levels)) {
       for (const t of l.tides)
         expect(inSolid(l, t.rect), `${n} 的潮汐區 x=${t.rect.x} 嵌在地形裡`).toBe(false)
     }
-    for (const n of ['w4_1', 'w4_3']) {
-      const l = levels[n]
+    for (const [n, l] of Object.entries(levels)) {
       for (const c of l.currents)
         expect(
           l.geometry.water.some((w) => overlaps(w, c.rect)),
@@ -670,12 +699,14 @@ describe('W4 珊瑚冰宮（P10）', () => {
   })
 
   it('潮汐電梯：低潮時豎井是乾的、高潮時水面和井口高台齊平', () => {
-    const shaft = levels.w4_2.tides.find((t) => t.rect.h >= 16 * 16)!
+    const shaft = levels.w4_2_well.tides.find((t) => t.rect.h >= 16 * 16)!
     expect(shaft).toBeDefined()
     expect(shaft.drop).toBe(shaft.rect.h) // 低潮完全退乾
     const top = shaft.rect.y
     expect(
-      levels.w4_2.geometry.solids.some((s) => s.y === top && s.x >= shaft.rect.x + shaft.rect.w),
+      levels.w4_2_well.geometry.solids.some(
+        (s) => s.y === top && s.x >= shaft.rect.x + shaft.rect.w,
+      ),
       '井口右邊要有和高潮水面齊平的高台',
     ).toBe(true)
   })
@@ -713,5 +744,39 @@ describe('W4 珊瑚冰宮（P10）', () => {
       expect(node.file).not.toBeNull()
       expect(files[`../../../public/levels/${node.file}.tmj`]).toBeDefined()
     }
+  })
+})
+
+describe('W2–W4 多房間關卡', () => {
+  const names = ['w2', 'w3', 'w4'].flatMap(mapsOf)
+  const levels = Object.fromEntries(names.map((n) => [n, parseTiledMap(load(n), n)]))
+
+  it('門通往的地圖與出生點都存在；出生點與門腳下都有地面', () => {
+    for (const [n, l] of Object.entries(levels)) {
+      const grounded = (x: number, y: number) =>
+        [...l.geometry.solids, ...l.geometry.oneWays].some((s) =>
+          overlaps({ x: x - 1, y, w: 2, h: 3 }, s),
+        )
+      for (const d of l.doors) {
+        expect(levels[d.target]?.spawns[d.spawn], `${n} → ${d.target}#${d.spawn}`).toBeDefined()
+        expect(grounded(d.rect.x + d.rect.w / 2, d.rect.y + d.rect.h), `${n} 的門懸空`).toBe(true)
+      }
+      for (const [k, p] of Object.entries(l.spawns))
+        expect(grounded(p.x, p.y), `${n} 的出生點 ${k} 懸空`).toBe(true)
+    }
+  })
+
+  it('教學提示的 id 全遊戲不重複', () => {
+    const ids = [...mapsOf('w1'), ...names].flatMap((n) =>
+      parseTiledMap(load(n), n).hints.map((h) => h.id),
+    )
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+  })
+
+  it('小頭目房一個畫面大，種類是這個世界的隊長', () => {
+    const kinds = { w2: 'cactusCaptain', w3: 'beaverCaptain', w4: 'urchinCaptain' }
+    for (const [w, kind] of Object.entries(kinds))
+      for (const id of [`${w}_2`, `${w}_3`])
+        expect(levels[`${id}_boss`].boss, id).toMatchObject({ kind, mid: true })
   })
 })

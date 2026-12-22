@@ -111,6 +111,12 @@ export class LevelScene extends Phaser.Scene {
     number,
     { view: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle; x: number; y: number }
   >()
+  private doorViews: {
+    view: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle
+    rect: Rect
+  }[] = []
+  /** 站在開著的門前時，門上方的「按 ↑ 進入」箭頭 */
+  private doorPrompt?: Phaser.GameObjects.Text
   private parallax: { sprites: Phaser.GameObjects.Image[]; width: number; factor: number }[] = []
   private follow!: FollowCamera
   private water?: Water
@@ -171,6 +177,8 @@ export class LevelScene extends Phaser.Scene {
     this.collectibles = []
     this.itemMeta = new Map()
     this.checkpointViews = new Map()
+    this.doorViews = []
+    this.doorPrompt = undefined
     this.parallax = []
     this.iceWalls = []
     this.barriers = []
@@ -252,6 +260,8 @@ export class LevelScene extends Phaser.Scene {
       resetRun(this.levelName)
       session.reset()
     }
+    // 打倒過的小頭目，這一輪再進房間不會重來
+    this.bossDefeated = this.level.boss !== null && run.collected.has(this.level.boss.key)
 
     this.follow = new FollowCamera({
       viewW: GAME_WIDTH,
@@ -285,7 +295,7 @@ export class LevelScene extends Phaser.Scene {
     createForestTextures(this.textures)
     createFxTextures(this.textures)
     this.buildBackground()
-    if (this.level.background === 'snow') snowfall(this)
+    if (this.level.background === 'snow' && !this.level.indoor) snowfall(this)
     this.buildTiles(raw.data)
     this.buildMarkers()
     this.updateParallax()
@@ -506,10 +516,17 @@ export class LevelScene extends Phaser.Scene {
       if (overlaps(pb, cp.rect)) this.activateCheckpoint(cp.id)
     if (this.level.goals.some((g) => overlaps(pb, g))) return this.startFinish()
 
-    if (this.gameInput.justPressed('up') && player.isOnFloor) {
-      const door = this.level.doors.find((d) => overlaps(pb, d.rect))
-      if (door) this.enterDoor(door.target, door.spawn)
-    }
+    const door = this.doorsLocked ? undefined : this.level.doors.find((d) => overlaps(pb, d.rect))
+    const atDoor = door !== undefined && player.isOnFloor
+    this.doorPrompt?.setVisible(atDoor)
+    if (!atDoor) return
+    this.doorPrompt?.setPosition(door.rect.x + door.rect.w / 2, door.rect.y - 10)
+    if (this.gameInput.justPressed('up')) this.enterDoor(door.target, door.spawn)
+  }
+
+  /** 小頭目還沒倒下：房裡的門都打不開。 */
+  private get doorsLocked() {
+    return this.level.boss?.mid === true && !this.bossDefeated
   }
 
   private activateCheckpoint(id: number) {
@@ -554,7 +571,7 @@ export class LevelScene extends Phaser.Scene {
       stars: run.stars,
       shards: [...useSessionStore.getState().shards].sort(),
       time: run.elapsed,
-      aurora: this.level.boss !== null,
+      aurora: this.level.boss?.mid === false,
     }
     EventBus.emit(Events.LevelComplete, result)
   }
@@ -599,9 +616,7 @@ export class LevelScene extends Phaser.Scene {
     for (const r of this.rockFalls) r.update(dt)
     const pb = this.playerBounds()
     for (const c of this.carts) {
-      const riding = pb !== null && c.carries(pb)
-      if (riding) this.player?.nudge(c.deltaX) // 站在車上：跟著車一起走
-      c.update(dt, riding)
+      c.update(dt, pb !== null && c.carries(pb)) // 站在車上的人由 Arcade 的摩擦力帶著走
     }
     if (pb && this.fans.some((f) => f.lifts(pb))) this.player?.limitVy(-FAN_LIFT)
     for (const t of this.tides) t.update(dt)
@@ -632,6 +647,16 @@ export class LevelScene extends Phaser.Scene {
 
   /** 背景：單色漸層打底；視差圖（art/bg/<組名>_far|mid|near.png）有放才疊上去。 */
   private buildBackground() {
+    if (this.level.indoor) {
+      // 洞壁：比地形暗很多的同色系，看得出是挖空的
+      const wall = Phaser.Display.Color.IntegerToColor(terrainBodyColor(this.level.tileset))
+      this.add
+        .rectangle(SCREEN_X, SCREEN_Y, GAME_WIDTH, GAME_HEIGHT, wall.darken(45).color)
+        .setOrigin(0)
+        .setScrollFactor(0)
+        .setDepth(-20)
+      return
+    }
     const desert = this.level.background === 'desert'
     const forest = this.level.background === 'forest'
     const reef = this.level.background === 'reef'
@@ -806,7 +831,25 @@ export class LevelScene extends Phaser.Scene {
         .setTileScale(1 / ART_SCALE)
         .setDepth(3)
 
-    for (const d of this.level.doors) marker(FLAG_ART.door, d.rect, 0x6b4226, 1)
+    const text = (x: number, y: number, s: string) =>
+      this.add
+        .text(x, y, s, {
+          fontFamily: 'sans-serif',
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: '#fff6dc',
+          stroke: '#3a2a20',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5, 1)
+        .setResolution(RENDER_SCALE)
+        .setDepth(3)
+    for (const { rect, label } of this.level.doors) {
+      const view = marker(FLAG_ART.door, rect, 0x6b4226, this.doorsLocked ? 0.35 : 1)
+      this.doorViews.push({ view, rect })
+      if (label) text(rect.x + rect.w / 2, rect.y - 24, label)
+    }
+    this.doorPrompt = text(0, 0, '▲').setVisible(false)
     for (const g of this.level.goals) marker(FLAG_ART.goal, g, 0xffd96b, 1)
     for (const { id, rect } of this.level.checkpoints) {
       const x = rect.x + rect.w / 2
@@ -998,6 +1041,7 @@ export class LevelScene extends Phaser.Scene {
     this.bossDefeated = true
     this.boss = undefined
     useSessionStore.getState().setBoss(null)
+    if (this.level.boss?.mid) return this.unlockDoors(this.level.boss.key)
     // 掉在地面上（站著就撿得到）
     const y = (this.level.boss?.feetY ?? 0) - 18
     const view = this.add
@@ -1013,6 +1057,20 @@ export class LevelScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     })
     this.aurora = { x, y, view }
+  }
+
+  /** 小頭目倒下：記進這一輪的進度，房裡的門打開。 */
+  private unlockDoors(bossKey: string) {
+    run.collected.add(bossKey)
+    for (const { view, rect } of this.doorViews) {
+      view.setAlpha(1)
+      burst(this, rect.x + rect.w / 2, rect.y + rect.h / 2, {
+        count: 12,
+        colors: [0xffd96b, 0xffffff],
+        spread: 34,
+        star: true,
+      })
+    }
   }
 
   /** 收起目前的教學提示（過關、死亡時）；顯示過的記成看過。 */

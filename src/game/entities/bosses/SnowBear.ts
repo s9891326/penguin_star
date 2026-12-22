@@ -160,7 +160,7 @@ class Icicle implements Hazard {
   }
 }
 
-const SNOWBALL: EnemyDef = {
+export const SNOWBALL: EnemyDef = {
   texture: BOSS_TEX.snowball,
   w: 14,
   h: 14,

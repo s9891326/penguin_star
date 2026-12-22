@@ -22,7 +22,7 @@ const SNAKE: EnemyDef = {
   drop: 'star',
 }
 
-const TUMBLEWEED: EnemyDef = {
+export const TUMBLEWEED: EnemyDef = {
   texture: BOSS_TEX.tumbleweed,
   w: 14,
   h: 14,

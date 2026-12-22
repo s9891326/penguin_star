@@ -54,13 +54,25 @@ export interface LevelItem {
 }
 
 /** 關卡裡的 BOSS 種類（entities/bosses/ 各有一個類別）。 */
-export type BossKind = 'snowBear' | 'rattlesnake' | 'owlMagician' | 'anglerKing'
+export type BossKind = 'snowBear' | 'rattlesnake' | 'owlMagician' | 'anglerKing' | MidBossKind
+/** 小頭目：關卡中途的房間，打倒後打開房裡的門（不掉極光碎片、不過關）。每個世界一種外型。 */
+export type MidBossKind = 'spriteCaptain' | 'cactusCaptain' | 'beaverCaptain' | 'urchinCaptain'
 const BOSS_KINDS: Record<BossKind, true> = {
   snowBear: true,
   rattlesnake: true,
   owlMagician: true,
   anglerKing: true,
+  spriteCaptain: true,
+  cactusCaptain: true,
+  beaverCaptain: true,
+  urchinCaptain: true,
 }
+const MID_BOSSES = new Set<BossKind>([
+  'spriteCaptain',
+  'cactusCaptain',
+  'beaverCaptain',
+  'urchinCaptain',
+])
 
 /** P9 機關（entities/mechanisms.ts） */
 export type BarrierSpawnKind = 'stake' | 'cracked_wall'
@@ -75,7 +87,8 @@ export interface LevelData {
   spawns: Record<string, { x: number; y: number }>
   enemies: { kind: EnemyKind; x: number; feetY: number }[]
   items: LevelItem[]
-  doors: { rect: Rect; target: string; spawn: string }[]
+  /** label = 門上方的標示（可空） */
+  doors: { rect: Rect; target: string; spawn: string; label: string }[]
   checkpoints: { id: number; rect: Rect }[]
   goals: Rect[]
   /** 教學提示區：玩家站進矩形就顯示 text（第一次遇到某機制時） */
@@ -108,8 +121,13 @@ export interface LevelData {
   currents: { rect: Rect; dx: number; dy: number }[]
   /** W3 黑暗程度 0–1（地圖屬性 dark 是百分比）：0 = 不黑；黑暗中只有玩家與亮著的燈籠周圍看得到 */
   dark: number
-  /** BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal，打倒後掉極光碎片 */
-  boss: { kind: BossKind; x: number; feetY: number } | null
+  /** 洞穴 / 室內（地圖屬性 indoor）：背景換成洞壁、不下雪 */
+  indoor: boolean
+  /**
+   * BOSS（x = 中心、feetY = 腳底）；有 BOSS 的地圖沒有 goal。
+   * 世界 BOSS 打倒後掉極光碎片；mid = 小頭目，打倒前房裡的門全部鎖住。
+   */
+  boss: { key: string; kind: BossKind; x: number; feetY: number; mid: boolean } | null
   /** 背景視差圖組名稱（public/art/bg/<名稱>_far|mid|near.png） */
   background: string
   /** 圖塊集名稱（public/art/tilesets/<名稱>.png），預設 snow */
@@ -270,6 +288,7 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
     tides: [],
     currents: [],
     dark: mapDark(map),
+    indoor: map.properties?.find((p) => p.name === 'indoor')?.value === true,
     boss: null,
     background: mapBackground(map),
     tileset: mapTileset(map),
@@ -307,6 +326,7 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
           rect,
           target: requireString(name, o, 'target'),
           spawn: String(prop(o, 'spawn') ?? DEFAULT_SPAWN),
+          label: String(prop(o, 'label') ?? ''),
         })
         break
       case 'checkpoint':
@@ -381,7 +401,13 @@ export function parseTiledMap(map: TiledMap, name: string): LevelData {
       case 'boss': {
         const boss = requireString(name, o, 'kind')
         if (!(boss in BOSS_KINDS)) throw new Error(`${where(name, o)} 的 kind「${boss}」不存在`)
-        level.boss = { kind: boss as BossKind, x: o.x, feetY: o.y }
+        level.boss = {
+          key,
+          kind: boss as BossKind,
+          x: o.x,
+          feetY: o.y,
+          mid: MID_BOSSES.has(boss as BossKind),
+        }
         break
       }
       default:

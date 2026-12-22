@@ -1,5 +1,5 @@
 // 關卡產生腳本共用的 Level 類別：用「格」（16px）描述地形與物件，輸出標準 .tmj。
-// gen_w1_levels.mjs、gen_w2_levels.mjs 共用；圖塊編號與圖層規範見 docs/LEVEL_GUIDE.md。
+// gen_w1～w4_levels.mjs 共用；圖塊編號與圖層規範見 docs/LEVEL_GUIDE.md。
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,7 +31,16 @@ export class Level {
     this.waterG = grid()
     this.objects = []
     this.nextId = 1
+    this.indoor = false // 洞穴 / 室內：背景換成洞壁、不下雪
     this.dark = 0 // 黑暗程度（百分比）；0 = 不黑
+  }
+
+  /** 變成洞穴房間：整張填滿岩石，之後用 clear() 挖走道；dark = 黑暗程度（百分比）。 */
+  cave(dark = 0) {
+    this.indoor = true
+    this.dark = dark
+    this.snow(0, this.w - 1, 0)
+    return this
   }
 
   // ───── 地形 ─────
@@ -132,8 +141,17 @@ export class Level {
     this.add('goal', col * 16, (row - 2) * 16, 16, 48)
   }
   /** 門：1.5 格寬 2 格高，底邊貼著 row 這一列的下緣 */
-  door(col, row, target, spawn, name = 'door') {
-    this.add('door', col * 16 - 4, (row - 1) * 16, 24, 32, { target, spawn }, name)
+  door(col, row, target, spawn, name = 'door', label = '') {
+    const props = { target, spawn, ...(label ? { label } : {}) }
+    this.add('door', col * 16 - 4, (row - 1) * 16, 24, 32, props, name)
+  }
+  /**
+   * 雙向門：這扇門通往 target，同一格也是「從 target 回來」的落點。
+   * 兩張地圖各放一次就會互相接上；同一對地圖之間有兩組門時用 tag 區分（兩邊填一樣的）。
+   */
+  link(col, row, target, { label = '', tag = '' } = {}) {
+    this.door(col, row, target, `from_${this.name}${tag}`, `to_${target}${tag}`, label)
+    this.start(col, row, `from_${target}${tag}`)
   }
   /** 教學提示：矩形 [col1, col2] × [row1, row2]；text 裡 {jump}{action}{down}{up}{drop}{left}{right} 會換成目前的按鍵 */
   hint(id, text, col1, col2, row1, row2) {
@@ -150,6 +168,15 @@ export class Level {
   /** 冰牆：[col1,col2] × [row1,row2] */
   iceWall(col1, col2, row1, row2) {
     this.add('ice_wall', col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16)
+  }
+
+  /** 擋路的機關：[col1,col2] × [row1,row2]；type = 'stake' | 'cracked_wall' | 'gate'（gate 要 props.id） */
+  block(type, col1, col2, row1, row2, props = {}) {
+    this.add(type, col1 * 16, row1 * 16, (col2 - col1 + 1) * 16, (row2 - row1 + 1) * 16, props)
+  }
+  /** 開關（1 格寬 2 格高，底邊貼著 row 這一列的下緣）：needs = 'zap' | 'cork'，打開同 id 的 gate */
+  power(id, needs, col, row) {
+    this.add('switch', col * 16, (row - 1) * 16, 16, 32, { id, needs })
   }
 
   /** 套索盪勾環：中心在 (col, row) 這格的中心 */
@@ -230,6 +257,7 @@ export class Level {
       nextobjectid: this.nextId,
       properties: [
         { name: 'background', type: 'string', value: this.background },
+        ...(this.indoor ? [{ name: 'indoor', type: 'bool', value: true }] : []),
         ...(this.dark > 0 ? [{ name: 'dark', type: 'int', value: this.dark }] : []),
         ...(this.tileset === 'snow'
           ? []
@@ -323,6 +351,7 @@ export class Level {
       grapple_ring: 'O',
       minecart: 'M',
       lantern: 'L',
+      switch: 'K',
       vine: null,
       wind: null,
       tide: null,
@@ -332,7 +361,7 @@ export class Level {
       if (o.type === 'enemy') put(o.x, o.y - 1, o.properties[0].value[0].toUpperCase())
       else if (o.type === 'player_start') put(o.x, o.y - 1, 'P')
       else if (o.type === 'boss') put(o.x, o.y - 1, 'B')
-      else if (o.type === 'ice_wall') {
+      else if (['ice_wall', 'stake', 'cracked_wall', 'gate'].includes(o.type)) {
         for (let c = o.x; c < o.x + o.width; c += 16)
           for (let r = o.y; r < o.y + o.height; r += 16) put(c, r, 'X')
       } else if (o.type === 'vine') {
@@ -366,4 +395,31 @@ export class Level {
     mkdirSync(OUT, { recursive: true })
     writeFileSync(join(OUT, `${this.name}.tmj`), JSON.stringify(this.toTiled()) + '\n')
   }
+}
+
+/** 小頭目房：在 40×24 的空地圖上放場地（一個畫面大）；打倒前兩扇門都鎖著。 */
+export function captainRoom(L, kind, back, onward) {
+  L.snow(0, 39, 20)
+  L.snow(0, 0, 0, 19)
+  L.snow(39, 39, 0, 19)
+  L.plat(7, 11, 17)
+  L.plat(28, 32, 17)
+  L.link(4, 19, back)
+  L.link(35, 19, onward)
+  L.boss(kind, 27, 19)
+  L.fish(20, 19)
+  return L
+}
+
+/** 依序產生並存檔；加上 --ascii 會在終端機印出每張圖。 */
+export function saveAll(makes) {
+  const levels = makes.map((make) => make())
+  for (const level of levels) {
+    level.save()
+    if (process.argv.includes('--ascii')) {
+      console.log(`\n=== ${level.name} (${level.w}×${level.h}) ===`)
+      console.log(level.ascii())
+    }
+  }
+  console.log(`已輸出：${levels.map((l) => l.name).join(' ')}`)
 }

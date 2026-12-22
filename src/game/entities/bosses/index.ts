@@ -4,6 +4,7 @@ import type { BossBase, BossContext } from './BossBase'
 import { OwlMagician } from './OwlMagician'
 import { Rattlesnake } from './Rattlesnake'
 import { SnowBear } from './SnowBear'
+import { SpriteCaptain } from './SpriteCaptain'
 
 /** 依種類生成 BOSS。x = 中心、feetY = 腳底；quick = 重生後的重打，入場演出縮短。 */
 export function createBoss(
@@ -22,5 +23,10 @@ export function createBoss(
       return new OwlMagician(ctx, x, feetY, quick)
     case 'anglerKing':
       return new AnglerKing(ctx, x, feetY, quick)
+    case 'spriteCaptain':
+    case 'cactusCaptain':
+    case 'beaverCaptain':
+    case 'urchinCaptain':
+      return new SpriteCaptain(ctx, kind, x, feetY, quick)
   }
 }

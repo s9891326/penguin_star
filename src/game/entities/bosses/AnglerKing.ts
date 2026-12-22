@@ -22,7 +22,7 @@ const ANGLER: EnemyDef = {
   drop: 'star',
 }
 
-const PUFFER: EnemyDef = {
+export const PUFFER: EnemyDef = {
   texture: BOSS_TEX.pufferOrb,
   w: 14,
   h: 14,

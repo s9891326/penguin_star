@@ -57,13 +57,10 @@ export class MineCart {
     this.draw()
   }
 
-  /** 這幀礦車水平移動了多少（站在上面的人要跟著動）。 */
-  get deltaX() {
-    return this.body.deltaX()
-  }
-
   /** 玩家（腳底）是不是站在車上？ */
   carries(player: Rect): boolean {
+    // 等整個人上車才發車：一隻腳還在地面時開走，會把人留在原地掉下去
+    if (this.state === 'wait' && player.x < this.body.x) return false
     const top = this.body.top
     return (
       player.y + player.h >= top - 2 &&

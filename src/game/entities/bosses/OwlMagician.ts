@@ -19,7 +19,7 @@ const OWL: EnemyDef = {
   drop: 'star',
 }
 
-const ORB: EnemyDef = {
+export const ORB: EnemyDef = {
   texture: BOSS_TEX.magicOrb,
   w: 14,
   h: 14,
