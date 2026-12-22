@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { HIDDEN_WORLD, WORLDS } from '../game/levels/worlds'
 
 const CREDITS: [role: string, names: string[]][] = [
   ['主角', ['藍企鵝', '黑企鵝警長']],
   ['夥伴與對手', ['海象男爵', '海盜小兵', '暗霧星靈']],
-  ['旅程', ['冰雪村莊', '西部沙漠', '蘑菇森林', '珊瑚海岸', '齒輪鐘塔', '暴風要塞']],
+  ['旅程', WORLDS.filter((w) => w.id !== HIDDEN_WORLD).map((w) => w.name)],
   ['製作', ['企鵝之星製作團隊']],
   ['特別感謝', ['陪藍企鵝走到最後的你']],
 ]
