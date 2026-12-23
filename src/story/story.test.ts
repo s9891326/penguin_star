@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pendingStory, replayableStories, SCRIPTS, seenFlag } from './index'
+import { imageFile, pendingStory, replayableStories, SCRIPTS, seenFlag } from './index'
 import { advance, allFlags, START, visibleChars } from './runner'
 import type { Block, Cursor } from './runner'
 import { validateScript } from './schema'
@@ -43,9 +43,9 @@ describe('劇本驗證', () => {
   })
 
   it('劇本用到的背景插圖都有檔案', () => {
-    const files = Object.keys(import.meta.glob('/public/art/story/*.png'))
+    const files = Object.keys(import.meta.glob('/public/art/story/*.{png,webp}'))
     const used = SCRIPTS.flatMap((s) => s.commands).flatMap((c) =>
-      c.type === 'image' && c.src ? [`/public/art/story/${c.src}.png`] : [],
+      c.type === 'image' && c.src ? [`/public/art/story/${imageFile(c.src)}`] : [],
     )
     expect(used.filter((f) => !files.includes(f))).toEqual([])
   })
@@ -152,24 +152,28 @@ describe('劇情觸發', () => {
   it('新遊戲先播前傳、再播序章，播過就不再播', () => {
     expect(pendingStory(slot())).toBe('prequel')
     expect(pendingStory(slot([], ['prequel']))).toBe('prologue')
-    expect(pendingStory(slot([], ['prologue']))).toBeNull()
+    expect(pendingStory(slot([], ['prequel', 'prologue']))).toBeNull()
+    // 前傳推出前的舊存檔：補播前傳
+    expect(pendingStory(slot(['w1-1'], ['prologue']))).toBe('prequel')
     expect(pendingStory(null)).toBeNull()
   })
 
   it('打倒世界 BOSS 後播該世界的通關劇情，看過就不再播', () => {
-    expect(pendingStory(slot(['w1-1', 'w1-boss'], ['prologue']))).toBe('w1_clear')
-    expect(pendingStory(slot(['w1-boss'], ['prologue', 'w1_clear']))).toBeNull()
-    expect(pendingStory(slot(['w1-boss', 'w2-boss'], ['prologue', 'w1_clear']))).toBe('w2_clear')
+    expect(pendingStory(slot(['w1-1', 'w1-boss'], ['prequel', 'prologue']))).toBe('w1_clear')
+    expect(pendingStory(slot(['w1-boss'], ['prequel', 'prologue', 'w1_clear']))).toBeNull()
+    expect(pendingStory(slot(['w1-boss', 'w2-boss'], ['prequel', 'prologue', 'w1_clear']))).toBe(
+      'w2_clear',
+    )
   })
 
   it('打倒最終 BOSS 後播結局，看過就不再播', () => {
-    expect(pendingStory(slot(['w6-boss'], ['prologue']))).toBe('ending')
-    expect(pendingStory(slot(['w6-boss'], ['prologue', 'ending']))).toBeNull()
+    expect(pendingStory(slot(['w6-boss'], ['prequel', 'prologue']))).toBe('ending')
+    expect(pendingStory(slot(['w6-boss'], ['prequel', 'prologue', 'ending']))).toBeNull()
   })
 
   it('隱藏世界：結局之後、開放了才播開場；打倒暗影藍企鵝播通關劇情', () => {
-    expect(pendingStory(slot(['w6-boss'], ['prologue']), true)).toBe('ending')
-    const seen = ['prologue', 'ending']
+    expect(pendingStory(slot(['w6-boss'], ['prequel', 'prologue']), true)).toBe('ending')
+    const seen = ['prequel', 'prologue', 'ending']
     expect(pendingStory(slot(['w6-boss'], seen), true)).toBe('w7_open')
     const done = slot(['w6-boss', 'w7-boss'], [...seen, 'w7_open'])
     expect(pendingStory(done, true)).toBe('w7_clear')

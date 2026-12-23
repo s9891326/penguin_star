@@ -39,7 +39,7 @@ export type StoryCommand =
   /** 鏡頭：焦點 x / y（0–1，預設 0.5）、倍率 zoom（預設 1）、ms = 推移時間 */
   | { type: 'camera'; x?: number; y?: number; zoom?: number; ms?: number }
   | { type: 'wait'; ms: number }
-  /** 背景插圖（public/art/story/<名稱>.png）；省略 = 回到預設夜空 */
+  /** 背景插圖（public/art/story/<名稱>，沒寫副檔名 = .png）；省略 = 回到預設夜空 */
   | { type: 'image'; src?: string }
   | { type: 'setFlag'; flag: string }
   | { type: 'sfx'; name: string }

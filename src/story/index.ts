@@ -59,6 +59,9 @@ export const SCRIPT_TITLES: Record<string, string> = {
   black_w6: '黑企鵝：再訪要塞',
 }
 
+/** 過場插圖的檔名（在 public/art/story/）；沒寫副檔名就是 .png。 */
+export const imageFile = (src: string): string => (src.includes('.') ? src : `${src}.png`)
+
 /** 看過的劇情記在存檔旗標 story:<id>。 */
 export const seenFlag = (id: string): string => `story:${id}`
 
@@ -71,12 +74,13 @@ export const hasSeen = (slot: SlotLike | null, id: string): boolean =>
   !!slot && slot.flags[seenFlag(id)] === true
 
 /**
- * 現在該播哪一段劇情（沒有就 null）：新遊戲先播前傳、再播序章（看過序章的舊存檔不補播前傳）；打倒 W1–W5 的 BOSS 後播該世界的通關劇情。
+ * 現在該播哪一段劇情（沒有就 null）：沒看過前傳就先播（舊存檔也會補播一次），新遊戲再接序章；打倒 W1–W5 的 BOSS 後播該世界的通關劇情。
  * 破關後隱藏世界開放（darkOpen）時播暗面星的開場。一次只回一段，播完寫入旗標後再問一次就會是下一段。
  */
 export function pendingStory(slot: SlotLike | null, darkOpen = false): string | null {
   if (!slot) return null
-  if (!hasSeen(slot, 'prologue')) return hasSeen(slot, 'prequel') ? 'prologue' : 'prequel'
+  if (!hasSeen(slot, 'prequel')) return 'prequel'
+  if (!hasSeen(slot, 'prologue')) return 'prologue'
   for (let w = 1; w <= 5; w++) {
     const id = `w${w}_clear`
     if (`w${w}-boss` in slot.levels && !hasSeen(slot, id)) return id

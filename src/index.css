@@ -1140,6 +1140,16 @@ body,
   inset: 0;
 }
 
+.cutscene-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #0d1b3a;
+  color: #fff6dd;
+}
+
 .cutscene-image {
   position: absolute;
   inset: 0;

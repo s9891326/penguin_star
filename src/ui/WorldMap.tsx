@@ -29,7 +29,7 @@ import {
   totalShards,
 } from '../store/progressLogic'
 import { selectActiveSlot, useProgressStore } from '../store/progressStore'
-import { blackStory, pendingStory } from '../story'
+import { blackStory, hasSeen, pendingStory } from '../story'
 import { AchievementList } from './AchievementList'
 import { CharacterPicker } from './CharacterPicker'
 import { CoopKeys } from './CoopKeys'
@@ -303,7 +303,8 @@ export function WorldMap() {
             scriptId={story}
             onDone={() => {
               setEnding(story === 'ending')
-              setStory(story === 'prequel' ? 'prologue' : null) // 前傳播完接序章
+              // 新遊戲：前傳播完接序章
+              setStory(story === 'prequel' && !hasSeen(slot, 'prologue') ? 'prologue' : null)
               if (pendingLevel) useAppStore.getState().startLevel(pendingLevel)
             }}
           />

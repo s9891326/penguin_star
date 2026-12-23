@@ -47,7 +47,7 @@ test('雙人合作：開關、兩組按鍵各自操作、兩條血條', async ({
     const slot = {
       levels: { 'w1-1': { shards: [], bestStars: 0, bestTime: { blue: 99 } } },
       unlockedCharacters: ['blue', 'black'],
-      flags: { 'story:prologue': true },
+      flags: { 'story:prequel': true, 'story:prologue': true },
     }
     localStorage.setItem(
       'penguin-star-progress',
@@ -91,7 +91,7 @@ test('計時挑戰：只能挑通關過的關卡、碼錶、名次寫進排行�
     if (localStorage.getItem('penguin-star-progress')) return
     const slot = {
       levels: { 'w1-1': { shards: [], bestStars: 0, bestTime: { blue: 99 } } },
-      flags: { 'story:prologue': true },
+      flags: { 'story:prequel': true, 'story:prologue': true },
     }
     localStorage.setItem(
       'penguin-star-progress',
@@ -196,7 +196,7 @@ async function enterBossRush(page: Page) {
   await page.addInitScript(() => {
     const slot = {
       levels: { 'w6-boss': { shards: [], bestStars: 0, bestTime: { blue: 99 } } },
-      flags: { 'story:prologue': true, 'story:ending': true },
+      flags: { 'story:prequel': true, 'story:prologue': true, 'story:ending': true },
     }
     localStorage.setItem(
       'penguin-star-progress',

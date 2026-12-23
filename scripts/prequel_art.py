@@ -27,7 +27,7 @@ PORTRAITS = {
 
 for name in SHOTS:
     im = Image.open(SRC / f"{name}.png").convert("RGB")
-    im.save(ART / "story" / f"prequel_{name}.png", optimize=True)
+    im.save(ART / "story" / f"prequel_{name}.webp", quality=90)
     print("OK", name, im.size)
 for name, (shot, x, y, size) in PORTRAITS.items():
     im = Image.open(SRC / f"{shot}.png").convert("RGB").crop((x, y, x + size, y + size))

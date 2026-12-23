@@ -3,7 +3,7 @@
   "commands": [
     {
       "type": "image",
-      "src": "prequel_p1_star"
+      "src": "prequel_p1_star.webp"
     },
     {
       "type": "camera",
@@ -34,7 +34,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p2_meet"
+      "src": "prequel_p2_meet.webp"
     },
     {
       "type": "camera",
@@ -72,7 +72,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p3_lasso"
+      "src": "prequel_p3_lasso.webp"
     },
     {
       "type": "camera",
@@ -103,7 +103,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p4_storm"
+      "src": "prequel_p4_storm.webp"
     },
     {
       "type": "camera",
@@ -139,7 +139,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p5_rescue"
+      "src": "prequel_p5_rescue.webp"
     },
     {
       "type": "camera",
@@ -171,7 +171,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p6_scarf"
+      "src": "prequel_p6_scarf.webp"
     },
     {
       "type": "camera",
@@ -207,7 +207,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p7_badge"
+      "src": "prequel_p7_badge.webp"
     },
     {
       "type": "camera",
@@ -238,7 +238,7 @@
     },
     {
       "type": "image",
-      "src": "prequel_p8_baron"
+      "src": "prequel_p8_baron.webp"
     },
     {
       "type": "camera",
