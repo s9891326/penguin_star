@@ -1,0 +1,275 @@
+{
+  "id": "prequel",
+  "commands": [
+    {
+      "type": "image",
+      "src": "prequel_p1_star"
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.25,
+      "ms": 7000
+    },
+    {
+      "type": "wait",
+      "ms": 900
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "宇宙裡，有一顆靠極光取暖的小星球。"
+    },
+    {
+      "type": "image",
+      "src": "prequel_p2_meet"
+    },
+    {
+      "type": "camera",
+      "x": 0.45,
+      "y": 1,
+      "zoom": 1.2,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.45,
+      "y": 1,
+      "zoom": 1.38,
+      "ms": 7000
+    },
+    {
+      "type": "wait",
+      "ms": 900
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "young",
+      "text": "這裡的極光最漂亮！你也這麼覺得吧？"
+    },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "young",
+      "text": "……嗯。"
+    },
+    {
+      "type": "image",
+      "src": "prequel_p3_lasso"
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 0.35,
+      "zoom": 1,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.48,
+      "y": 0.45,
+      "zoom": 1.15,
+      "ms": 7000
+    },
+    {
+      "type": "wait",
+      "ms": 900
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "一個話很多，一個話很少。"
+    },
+    {
+      "type": "image",
+      "src": "prequel_p4_storm"
+    },
+    {
+      "type": "camera",
+      "x": 0.9,
+      "y": 0.2,
+      "zoom": 1.35,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.55,
+      "y": 0.35,
+      "zoom": 1.05,
+      "ms": 2500
+    },
+    {
+      "type": "wait",
+      "ms": 2000
+    },
+    {
+      "type": "say",
+      "speaker": "black",
+      "expression": "young_brave",
+      "text": "別管我，先救牠！"
+    },
+    {
+      "type": "sfx",
+      "name": "lassoThrow"
+    },
+    {
+      "type": "image",
+      "src": "prequel_p5_rescue"
+    },
+    {
+      "type": "camera",
+      "x": 0.3,
+      "y": 0.6,
+      "zoom": 1.3,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.6,
+      "y": 0.3,
+      "zoom": 1.05,
+      "ms": 2000
+    },
+    {
+      "type": "wait",
+      "ms": 2000
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "young_brave",
+      "text": "別管你？我偏偏辦不到！"
+    },
+    {
+      "type": "image",
+      "src": "prequel_p6_scarf"
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 0.4,
+      "zoom": 1,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 0.45,
+      "zoom": 1.18,
+      "ms": 9000
+    },
+    {
+      "type": "wait",
+      "ms": 900
+    },
+    {
+      "type": "say",
+      "speaker": "blue",
+      "expression": "young_smile",
+      "text": "以後我們就是搭檔了！"
+    },
+    {
+      "type": "wait",
+      "ms": 1800
+    },
+    {
+      "type": "image",
+      "src": "prequel_p7_badge"
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 1,
+      "zoom": 1.12,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.5,
+      "y": 1,
+      "zoom": 1.28,
+      "ms": 7000
+    },
+    {
+      "type": "wait",
+      "ms": 900
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "從那天起，企鵝鎮有了兩位警長。"
+    },
+    {
+      "type": "image",
+      "src": "prequel_p8_baron"
+    },
+    {
+      "type": "camera",
+      "x": 0.1,
+      "y": 0.45,
+      "zoom": 1.5,
+      "ms": 0
+    },
+    {
+      "type": "wait",
+      "ms": 100
+    },
+    {
+      "type": "camera",
+      "x": 0.75,
+      "y": 0.4,
+      "zoom": 1.3,
+      "ms": 6000
+    },
+    {
+      "type": "wait",
+      "ms": 900
+    },
+    {
+      "type": "say",
+      "speaker": "narrator",
+      "text": "他們以為，極光會一直亮著。"
+    },
+    {
+      "type": "wait",
+      "ms": 1200
+    }
+  ]
+}

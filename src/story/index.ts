@@ -1,4 +1,5 @@
 /** 劇本註冊表與觸發規則（純邏輯）。 */
+import prequel from './scripts/prequel.json'
 import prologue from './scripts/prologue.json'
 import w1_clear from './scripts/w1_clear.json'
 import w2_clear from './scripts/w2_clear.json'
@@ -17,6 +18,7 @@ import { validateScript } from './schema'
 import type { StoryScript } from './schema'
 
 const RAW = [
+  prequel,
   prologue,
   w1_clear,
   w2_clear,
@@ -40,6 +42,7 @@ export const getScript = (id: string): StoryScript | undefined => SCRIPTS.find((
 
 /** 劇本的標題（劇情回顧清單用） */
 export const SCRIPT_TITLES: Record<string, string> = {
+  prequel: '前傳：搭檔',
   prologue: '序章：極光祭',
   w1_clear: 'W1 雪松小鎮 通關',
   w2_clear: 'W2 仙人掌峽谷 通關',
@@ -68,12 +71,12 @@ export const hasSeen = (slot: SlotLike | null, id: string): boolean =>
   !!slot && slot.flags[seenFlag(id)] === true
 
 /**
- * 現在該播哪一段劇情（沒有就 null）：新遊戲先播序章；打倒 W1–W5 的 BOSS 後播該世界的通關劇情。
+ * 現在該播哪一段劇情（沒有就 null）：新遊戲先播前傳、再播序章（看過序章的舊存檔不補播前傳）；打倒 W1–W5 的 BOSS 後播該世界的通關劇情。
  * 破關後隱藏世界開放（darkOpen）時播暗面星的開場。一次只回一段，播完寫入旗標後再問一次就會是下一段。
  */
 export function pendingStory(slot: SlotLike | null, darkOpen = false): string | null {
   if (!slot) return null
-  if (!hasSeen(slot, 'prologue')) return 'prologue'
+  if (!hasSeen(slot, 'prologue')) return hasSeen(slot, 'prequel') ? 'prologue' : 'prequel'
   for (let w = 1; w <= 5; w++) {
     const id = `w${w}_clear`
     if (`w${w}-boss` in slot.levels && !hasSeen(slot, id)) return id

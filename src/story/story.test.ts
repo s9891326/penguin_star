@@ -13,6 +13,7 @@ const slot = (levels: string[] = [], seen: string[] = []) => ({
 describe('劇本驗證', () => {
   it('內建劇本全部通過驗證，且都能跑到結尾', () => {
     expect(SCRIPTS.map((s) => s.id)).toEqual([
+      'prequel',
       'prologue',
       'w1_clear',
       'w2_clear',
@@ -45,6 +46,16 @@ describe('劇本驗證', () => {
     const files = Object.keys(import.meta.glob('/public/art/story/*.png'))
     const used = SCRIPTS.flatMap((s) => s.commands).flatMap((c) =>
       c.type === 'image' && c.src ? [`/public/art/story/${c.src}.png`] : [],
+    )
+    expect(used.filter((f) => !files.includes(f))).toEqual([])
+  })
+
+  it('劇本用到的頭像都有檔案', () => {
+    const files = Object.keys(import.meta.glob('/public/art/portraits/*.png'))
+    const used = SCRIPTS.flatMap((s) => s.commands).flatMap((c) =>
+      c.type === 'say' && c.speaker !== 'narrator'
+        ? [`/public/art/portraits/${c.speaker}_${c.expression ?? 'normal'}.png`]
+        : [],
     )
     expect(used.filter((f) => !files.includes(f))).toEqual([])
   })
@@ -138,8 +149,9 @@ describe('打字機', () => {
 })
 
 describe('劇情觸發', () => {
-  it('新遊戲先播序章，播過就不再播', () => {
-    expect(pendingStory(slot())).toBe('prologue')
+  it('新遊戲先播前傳、再播序章，播過就不再播', () => {
+    expect(pendingStory(slot())).toBe('prequel')
+    expect(pendingStory(slot([], ['prequel']))).toBe('prologue')
     expect(pendingStory(slot([], ['prologue']))).toBeNull()
     expect(pendingStory(null)).toBeNull()
   })

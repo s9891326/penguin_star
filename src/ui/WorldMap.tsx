@@ -299,10 +299,11 @@ export function WorldMap() {
         </div>
         {story && (
           <CutscenePlayer
+            key={story}
             scriptId={story}
             onDone={() => {
               setEnding(story === 'ending')
-              setStory(null)
+              setStory(story === 'prequel' ? 'prologue' : null) // 前傳播完接序章
               if (pendingLevel) useAppStore.getState().startLevel(pendingLevel)
             }}
           />

@@ -7,7 +7,7 @@ async function penguin(page: Page) {
   return { x: Number(x), y: Number(y) }
 }
 
-/** 標題 → 新遊戲 → 跳過序章 → 進入 W1-1，等企鵝站好 */
+/** 標題 → 新遊戲 → 跳過前傳與序章 → 進入 W1-1，等企鵝站好 */
 async function enterFirstLevel(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: '開始遊戲' }).click()
@@ -15,6 +15,8 @@ async function enterFirstLevel(page: Page) {
     .getByRole('button', { name: /新遊戲/ })
     .first()
     .click()
+  await page.getByRole('button', { name: /跳過/ }).click()
+  await expect(page.getByText(/極光祭/)).toBeVisible() // 前傳跳過後接著播序章
   await page.getByRole('button', { name: /跳過/ }).click()
   await page.getByRole('button', { name: '進入關卡' }).click()
   await expect.poll(async () => (await penguin(page)).x).toBeGreaterThan(0)
