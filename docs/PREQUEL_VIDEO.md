@@ -260,3 +260,114 @@ bubbles, no UI, no logo, no watermark.
 ```
 
 **檢查**：男爵是**好奇**，不是奸笑（他還沒被操控）；碎屑裡只有一隻眼睛；左邊遠處看得到兩隻小小的企鵝。
+
+# 序章定格圖
+
+序章原本是背景圖加遊戲裡的企鵝，和前傳的繪本風接不起來，所以比照前傳改成把企鵝畫進圖裡。
+海象男爵說話的那一幕沿用原本的 `prologue_capture`（圖上只有船）。存在 `art_src/prologue/`，換圖後一樣跑 `python scripts/prequel_art.py`。
+
+## 9. 極光祭
+
+存成 `art_src/prologue/s1_festival.png`。
+
+**附圖**：(1) `art_src/ui/credits.png`、(2) `art_src/story_1344/prologue_festival.png`
+
+```
+Image 1 is the STYLE REFERENCE: same polished storybook game art, clean dark-brown outlines, soft painterly
+shading, warm golden light against deep navy, sky blue, snow white, gold and green-violet aurora.
+It also shows the two CHARACTERS. Draw exactly these penguins: same faces, same body proportions. The BLUE one has
+the brown cowboy hat and a GOLD star badge on his chest, and NO scarf. The BLACK one has the dark grey cowboy hat, the red
+scarf and a SILVER star badge. Do NOT make them chibi: no oversized head, no tiny body, no flat vector or clip-art look.
+Image 2 is the PLACE: the same village square at night, same houses, stalls, snowmen and lights.
+Scene: the aurora festival. The two penguins stand side by side in the middle of the square, seen from the knees up,
+large, bodies turned slightly toward each other. The BLUE penguin on the LEFT is overjoyed, beak open in a big smile, one wing
+pointing up at the sky. The BLACK penguin on the RIGHT is calm and quiet, looking up with a tiny smile.
+Above them a huge bright green and violet aurora fills the sky.
+Mood: warm, festive, happy.
+Composition: wide cinematic shot. Keep faces and important action out of the bottom THIRD of the picture (only
+snow or ground there), because a dialogue box covers it. One single picture, not a comic page, no split panels.
+Wide 16:9 landscape, highest resolution available. Absolutely no text, no letters, no numbers, no speech
+bubbles, no UI, no logo, no watermark.
+```
+
+**檢查**：藍企鵝在左、黑企鵝在右；領巾只有黑企鵝有；極光很亮。
+
+## 10. 極光熄滅
+
+存成 `art_src/prologue/s2_fog.png`。
+
+**附圖**：(1) `art_src/ui/credits.png`、(2) `art_src/story_1344/prologue_fog.png`
+
+```
+Image 1 is the STYLE REFERENCE: same polished storybook game art, clean dark-brown outlines, soft painterly
+shading, warm golden light against deep navy, sky blue, snow white, gold and green-violet aurora.
+It also shows the two CHARACTERS. Draw exactly these penguins: same faces, same body proportions. The BLUE one has
+the brown cowboy hat and a GOLD star badge on his chest, and NO scarf. The BLACK one has the dark grey cowboy hat, the red
+scarf and a SILVER star badge. Do NOT make them chibi: no oversized head, no tiny body, no flat vector or clip-art look.
+Image 2 is the PLACE: the same village square with the pirate ship in the sky.
+Scene: the aurora is dying. Only a few broken, fading green wisps are left, and heavy black-purple fog pours down from the
+top of the sky. High above the houses the dark wooden pirate ship with torn sails and a walrus figurehead comes out of the fog.
+The two penguins stand in the middle of the square, seen from the knees up, looking up at the ship. The BLUE penguin on the
+LEFT is shocked, eyes wide, beak open. The BLACK penguin on the RIGHT is serious and alert, one wing held out in front of
+the blue one to protect him. The lights on the houses are dim.
+Mood: sudden, ominous, but not scary for children.
+Composition: wide cinematic shot. Keep faces and important action out of the bottom THIRD of the picture (only
+snow or ground there), because a dialogue box covers it. One single picture, not a comic page, no split panels.
+Wide 16:9 landscape, highest resolution available. Absolutely no text, no letters, no numbers, no speech
+bubbles, no UI, no logo, no watermark.
+```
+
+**檢查**：船在天上、兩隻在下方抬頭看；黑企鵝伸翅膀護著藍企鵝。
+
+## 11. 黑企鵝被捲走
+
+存成 `art_src/prologue/s3_taken.png`。
+
+**附圖**：(1) `art_src/ui/credits.png`、(2) `public/art/story/prologue_capture.png`
+
+```
+Image 1 is the STYLE REFERENCE: same polished storybook game art, clean dark-brown outlines, soft painterly
+shading, warm golden light against deep navy, sky blue, snow white, gold and green-violet aurora.
+It also shows the two CHARACTERS. Draw exactly these penguins: same faces, same body proportions. The BLUE one has
+the brown cowboy hat and a GOLD star badge on his chest, and NO scarf. The BLACK one has the dark grey cowboy hat, the red
+scarf and a SILVER star badge. Do NOT make them chibi: no oversized head, no tiny body, no flat vector or clip-art look.
+Image 2 is the PLACE and the SHIP: the same dark night, same pirate ship with the glowing star core held by black fog.
+Scene: the pirate ship flies away in the upper RIGHT of the sky with the glowing star core on board. A long arm of black-purple
+fog reaches down from the ship and has wrapped around the waist of the BLACK penguin, lifting him high into the air in the
+middle of the picture. He stretches one wing back down toward his friend. On the snowy ground on the LEFT, the BLUE penguin
+leaps forward and reaches up with one wing as far as he can, shouting, but their wings do not touch.
+The fog is around the waist only, never around the neck. The village is dark. Cold blue light from the star core.
+Mood: dramatic, heartbreaking, but not scary for children.
+Composition: wide cinematic shot. Keep faces and important action out of the bottom THIRD of the picture (only
+snow or ground there), because a dialogue box covers it. One single picture, not a comic page, no split panels.
+Wide 16:9 landscape, highest resolution available. Absolutely no text, no letters, no numbers, no speech
+bubbles, no UI, no logo, no watermark.
+```
+
+**檢查**：黑霧纏在腰上、不在脖子；兩隻的翅膀沒碰到；星核在船上。
+
+## 12. 出發
+
+存成 `art_src/prologue/s4_depart.png`。
+
+**附圖**：(1) `art_src/ui/credits.png`、(2) `public/art/story/prologue_depart.png`
+
+```
+Image 1 is the STYLE REFERENCE: same polished storybook game art, clean dark-brown outlines, soft painterly
+shading, warm golden light against deep navy, sky blue, snow white, gold and green-violet aurora.
+It also shows the two CHARACTERS. Draw exactly these penguins: same faces, same body proportions. The BLUE one has
+the brown cowboy hat and a GOLD star badge on his chest, and NO scarf. The BLACK one has the dark grey cowboy hat, the red
+scarf and a SILVER star badge. Do NOT make them chibi: no oversized head, no tiny body, no flat vector or clip-art look.
+Image 2 is the PLACE: the same snowy town gate and road to the mountains.
+Scene: first light of dawn. Only the BLUE penguin is in the picture, no black penguin. He stands large, left of center, in
+front of the wooden gate, seen from the knees up in three-quarter view, looking far away to the RIGHT where the road leads
+to the snowy mountains. One wing holds the brim of his hat, a coiled brown lasso hangs at his side, the gold star badge shines.
+His face is brave and determined, a little sad. A soft golden glow rises behind the mountains.
+Mood: lonely but hopeful, the start of an adventure.
+Composition: wide cinematic shot. Keep faces and important action out of the bottom THIRD of the picture (only
+snow or ground there), because a dialogue box covers it. One single picture, not a comic page, no split panels.
+Wide 16:9 landscape, highest resolution available. Absolutely no text, no letters, no numbers, no speech
+bubbles, no UI, no logo, no watermark.
+```
+
+**檢查**：只有藍企鵝；有帽子、金徽章、套索；看向右邊的遠山。

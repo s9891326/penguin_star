@@ -110,6 +110,11 @@ export function CutscenePlayer({ scriptId, onDone }: { scriptId: string; onDone(
             src={storyImagePath(stage.image)}
             alt=""
             decoding="sync"
+            // 寬螢幕會裁掉圖的上下：裁切位置跟著鏡頭的上下焦點，免得要看的地方被裁掉或被對話框蓋住
+            style={{
+              objectPosition: `50% ${cam.y * 100}%`,
+              transition: `object-position ${cam.ms}ms ease-in-out`,
+            }}
             onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
           />
         )}
