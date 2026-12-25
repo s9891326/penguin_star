@@ -779,6 +779,24 @@ body,
   white-space: nowrap;
 }
 
+.title-hall {
+  position: absolute;
+  top: calc(1.6 * var(--u));
+  left: calc(1.6 * var(--u));
+  padding: 0.5em 1em;
+  border: 2px solid #8fc7ee;
+  border-radius: 0.5em;
+  background: #0d1b3a;
+  color: #fff;
+  font-size: max(14px, calc(1.6 * var(--u)));
+  text-decoration: none;
+}
+
+.title-hall:hover,
+.title-hall:focus-visible {
+  border-color: #ffd23f;
+}
+
 .title-nav {
   position: absolute;
   left: calc(6 * var(--u));

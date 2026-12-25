@@ -20,6 +20,11 @@ export function TitleScreen() {
       <div className="game-frame">
         <div className={`screen title-screen view-${view}`}>
           <h1 className="title-heading">企鵝之星 Penguin Star</h1>
+          {view === 'main' && (
+            <a className="title-hall" href="../game-lobby/">
+              回大廳
+            </a>
+          )}
           {view === 'main' ? (
             <nav className="title-nav">
               {latest !== null && <button onClick={() => openSlot(latest)}>繼續</button>}
